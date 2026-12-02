@@ -70,6 +70,20 @@ export interface ImageObject extends BaseDocumentObject {
 
 export type DocumentObject = RectangleObject | EllipseObject | TextObject | ImageObject;
 
+export type DocumentObjectPatch = Partial<ObjectTransform> & {
+  fill?: string;
+  stroke?: string | null;
+  strokeWidth?: number;
+  cornerRadius?: number;
+  text?: string;
+  fontFamily?: string;
+  fontSize?: number;
+  fontWeight?: number;
+  lineHeight?: number;
+  letterSpacing?: number;
+  textAlign?: "left" | "center" | "right";
+};
+
 export type DocumentBackground =
   | { type: "transparent" }
   | { type: "solid"; color: string };
