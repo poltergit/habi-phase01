@@ -91,6 +91,28 @@ export type DocumentObjectPatch = Partial<ObjectTransform> & {
   underline?: boolean;
 };
 
+export type RepeatPatternKind = "dots" | "stripes" | "checker" | "grid" | "confetti";
+
+export interface RepeatPatternConfig {
+  kind: RepeatPatternKind;
+  seed: string;
+  tileWidth: number;
+  tileHeight: number;
+  spacing: number;
+  scale: number;
+  density: number;
+  rotation: number;
+  palette: string[];
+}
+
+export interface RepeatPatternDefinition {
+  id: string;
+  name: string;
+  layerId: string;
+  config: RepeatPatternConfig;
+  objectIds: string[];
+}
+
 export type DocumentBackground =
   | { type: "transparent" }
   | { type: "solid"; color: string };
@@ -110,6 +132,7 @@ export interface HabiDocument {
   background: DocumentBackground;
   layers: DocumentLayer[];
   objects: DocumentObject[];
+  patterns: RepeatPatternDefinition[];
   createdAt: number;
   updatedAt: number;
 }
@@ -166,6 +189,7 @@ export function createDocument(
       blendMode: "normal",
     }],
     objects: [],
+    patterns: [],
     createdAt: now,
     updatedAt: now,
   };

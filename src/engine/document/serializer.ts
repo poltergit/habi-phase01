@@ -6,6 +6,8 @@ import {
   type DocumentLayer,
   type DocumentObject,
   type HabiDocument,
+  type RepeatPatternDefinition,
+  type RepeatPatternKind,
 } from "./model";
 
 const BLEND_MODES: BlendMode[] = ["normal", "multiply", "screen", "overlay"];
@@ -89,6 +91,28 @@ function validateObject(value: unknown): value is DocumentObject {
   }
 }
 
+function validatePattern(value: unknown): value is RepeatPatternDefinition {
+  if (!isRecord(value) || !isRecord(value.config)) return false;
+  const config = value.config;
+  const kinds: RepeatPatternKind[] = ["dots", "stripes", "checker", "grid", "confetti"];
+  return isNonEmptyString(value.id)
+    && isNonEmptyString(value.name)
+    && isNonEmptyString(value.layerId)
+    && kinds.includes(config.kind as RepeatPatternKind)
+    && typeof config.seed === "string" && config.seed.length <= 120
+    && isFiniteNumber(config.tileWidth) && config.tileWidth >= 32 && config.tileWidth <= 10000
+    && isFiniteNumber(config.tileHeight) && config.tileHeight >= 32 && config.tileHeight <= 10000
+    && isFiniteNumber(config.spacing) && config.spacing >= 8 && config.spacing <= 2000
+    && isFiniteNumber(config.scale) && config.scale > 0 && config.scale <= 4
+    && isFiniteNumber(config.density) && config.density >= 0 && config.density <= 1
+    && isFiniteNumber(config.rotation)
+    && Array.isArray(config.palette) && config.palette.length > 0 && config.palette.length <= 8
+    && config.palette.every((color) => typeof color === "string" && /^#[0-9a-f]{6}$/i.test(color))
+    && Array.isArray(value.objectIds)
+    && value.objectIds.every(isNonEmptyString)
+    && new Set(value.objectIds).size === value.objectIds.length;
+}
+
 function validateBackground(value: unknown): value is DocumentBackground {
   if (!isRecord(value)) return false;
   if (value.type === "transparent") return true;
@@ -119,6 +143,9 @@ export function assertValidDocument(value: unknown): asserts value is HabiDocume
   if (!Array.isArray(value.objects) || !value.objects.every(validateObject)) {
     throw new DocumentFormatError("The project contains an invalid object list.");
   }
+  if (!Array.isArray(value.patterns) || !value.patterns.every(validatePattern)) {
+    throw new DocumentFormatError("The project contains an invalid repeat-pattern definition.");
+  }
   if (!isFiniteNumber(value.createdAt) || !isFiniteNumber(value.updatedAt)) {
     throw new DocumentFormatError("The project timestamps are invalid.");
   }
@@ -126,6 +153,12 @@ export function assertValidDocument(value: unknown): asserts value is HabiDocume
   const layerIds = new Set((value.layers as DocumentLayer[]).map((layer) => layer.id));
   if (layerIds.size !== value.layers.length) {
     throw new DocumentFormatError("Layer IDs must be unique.");
+  }
+  const patternIds = new Set<string>();
+  for (const pattern of value.patterns as RepeatPatternDefinition[]) {
+    if (patternIds.has(pattern.id)) throw new DocumentFormatError("Pattern IDs must be unique.");
+    if (!layerIds.has(pattern.layerId)) throw new DocumentFormatError("Every pattern must reference an existing layer.");
+    patternIds.add(pattern.id);
   }
   const objectIds = new Set<string>();
   for (const object of value.objects as DocumentObject[]) {
@@ -149,6 +182,7 @@ export function deserializeDocument(serialized: string): HabiDocument {
   } catch {
     throw new DocumentFormatError("The project file is not valid JSON.");
   }
+  if (isRecord(parsed) && !Array.isArray(parsed.patterns)) parsed.patterns = [];
   if (isRecord(parsed) && Array.isArray(parsed.objects)) {
     parsed.objects = parsed.objects.map((object) => !isRecord(object) || object.type !== "text"
       ? object : { stroke: null, strokeWidth: 0, fontStyle: "normal", underline: false, ...object });
