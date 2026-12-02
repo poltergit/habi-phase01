@@ -1,6 +1,7 @@
-import { Ellipse, Rect } from "fabric";
+import { Canvas, Ellipse, Rect } from "fabric";
 import { describe, expect, it } from "vitest";
-import { createFabricObject, getFabricTextOptions } from "@/engine/canvas/fabric-adapter";
+import { createFabricObject, getFabricTextOptions, renderDocumentObjects, snapshotDocumentFromCanvas } from "@/engine/canvas/fabric-adapter";
+import { createDocument } from "@/engine/document/model";
 import type { DocumentObject } from "@/engine/document/model";
 
 const base = {
