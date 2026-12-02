@@ -1,15 +1,72 @@
 "use client";
 
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { DOCK_MAX, DOCK_MIN, useWorkspace } from "@/state/workspace-store";
-import type { HabiDocument } from "@/engine/document/model";
+import type { HabiDocument, DocumentLayer } from "@/engine/document/model";
 
-export function SideDock({ document }: { document?: HabiDocument }) {
+function createId() { return crypto.randomUUID(); }
+
+export function SideDock({
+  document,
+  onDocumentChange,
+  activeLayerId,
+  onActiveLayerChange,
+}: {
+  document?: HabiDocument;
+  onDocumentChange?: (document: HabiDocument) => void;
+  activeLayerId?: string;
+  onActiveLayerChange?: (id: string) => void;
+}) {
   const visible = useWorkspace((state) => state.dockVisible);
   const width = useWorkspace((state) => state.dockWidth);
   const setWidth = useWorkspace((state) => state.setDockWidth);
   const toggle = useWorkspace((state) => state.toggleDock);
   const drag = useRef<{ x: number; w: number } | null>(null);
+  const [renamingId, setRenamingId] = useState<string | null>(null);
+  const [renameValue, setRenameValue] = useState("");
+
+  const update = (layers: DocumentLayer[], objects = document?.objects) => {
+    if (!document || !onDocumentChange) return;
+    onDocumentChange({ ...document, layers, objects: objects ?? document.objects, updatedAt: Date.now() });
+  };
+
+  const addLayer = () => {
+    if (!document) return;
+    const layer: DocumentLayer = {
+      id: createId(),
+      name: `Layer ${document.layers.length + 1}`,
+      visible: true,
+      locked: false,
+      opacity: 1,
+      blendMode: "normal",
+    };
+    update([layer, ...document.layers]);
+    onActiveLayerChange?.(layer.id);
+  };
+
+  const renameLayer = (layerId: string) => {
+    const name = renameValue.trim();
+    if (!name || !document) return;
+    update(document.layers.map((layer) => layer.id === layerId ? { ...layer, name } : layer));
+    setRenamingId(null);
+  };
+
+  const moveLayer = (index: number, offset: number) => {
+    if (!document) return;
+    const target = index + offset;
+    if (target < 0 || target >= document.layers.length) return;
+    const layers = [...document.layers];
+    [layers[index], layers[target]] = [layers[target]!, layers[index]!];
+    update(layers);
+  };
+
+  const removeLayer = (layerId: string) => {
+    if (!document || document.layers.length <= 1) return;
+    const remaining = document.layers.filter((layer) => layer.id !== layerId);
+    const objects = document.objects.filter((object) => object.layerId !== layerId);
+    update(remaining, objects);
+    if (activeLayerId === layerId) onActiveLayerChange?.(remaining[0]!.id);
+  };
 
   if (!visible) {
     return <button onClick={toggle} aria-label="Show side panels" className="w-5 border-l border-line bg-panel text-muted hover:text-ink">&lsaquo;</button>;
@@ -35,18 +92,38 @@ export function SideDock({ document }: { document?: HabiDocument }) {
       </header>
       <section aria-label="Properties" className="flex min-h-0 flex-1 flex-col border-b border-line">
         <h2 className="px-3 py-1 font-medium">Properties</h2>
-        <p className="px-3 py-2 text-muted">Select an object on the canvas. Editable object properties are the next editor milestone.</p>
+        <p className="px-3 py-2 text-muted">Select an object on the canvas. Object properties are the next editor milestone.</p>
       </section>
       <section aria-label="Layers" className="flex min-h-0 flex-1 flex-col">
-        <h2 className="px-3 py-1 font-medium">Layers</h2>
+        <div className="flex items-center justify-between px-3 py-1">
+          <h2 className="font-medium">Layers</h2>
+          <button type="button" onClick={addLayer} disabled={!document} aria-label="Add layer" className="rounded px-2 py-1 text-accent hover:bg-raised disabled:opacity-40">+ Add</button>
+        </div>
         {document ? (
           <div className="min-h-0 overflow-y-auto px-2 pb-2">
-            {document.layers.map((layer) => {
+            {document.layers.map((layer, index) => {
               const count = document.objects.filter((object) => object.layerId === layer.id).length;
+              const active = activeLayerId === layer.id;
               return (
-                <div key={layer.id} className="flex items-center justify-between gap-2 rounded px-2 py-2 text-xs hover:bg-raised">
-                  <span className="min-w-0 truncate">{layer.name}</span>
-                  <span className="shrink-0 text-muted">{count} {count === 1 ? "object" : "objects"}</span>
+                <div key={layer.id} className={`mb-1 rounded border px-2 py-2 text-xs ${active ? "border-accent bg-raised" : "border-transparent hover:bg-raised"}`}>
+                  <div className="flex items-center gap-1">
+                    <button type="button" onClick={() => onActiveLayerChange?.(layer.id)} aria-pressed={active} className="min-w-0 flex-1 truncate text-left font-medium">
+                      {renamingId === layer.id ? (
+                        <input autoFocus aria-label="Layer name" value={renameValue} onChange={(event) => setRenameValue(event.target.value)} onBlur={() => renameLayer(layer.id)} onKeyDown={(event) => { if (event.key === "Enter") renameLayer(layer.id); if (event.key === "Escape") setRenamingId(null); }} onClick={(event) => event.stopPropagation()} className="w-full rounded bg-canvas px-1 py-0.5" />
+                      ) : layer.name}
+                    </button>
+                    <button type="button" aria-label={`Rename ${layer.name}`} title="Rename layer" onClick={() => { setRenamingId(layer.id); setRenameValue(layer.name); }} className="px-1 text-muted hover:text-ink">✎</button>
+                  </div>
+                  <div className="mt-2 flex items-center justify-between gap-1 text-muted">
+                    <span>{count} {count === 1 ? "object" : "objects"}</span>
+                    <div className="flex items-center gap-1">
+                      <button type="button" aria-label={`${layer.visible ? "Hide" : "Show"} ${layer.name}`} title={layer.visible ? "Hide layer" : "Show layer"} onClick={() => update(document.layers.map((item) => item.id === layer.id ? { ...item, visible: !item.visible } : item))}>{layer.visible ? "◉" : "○"}</button>
+                      <button type="button" aria-label={`${layer.locked ? "Unlock" : "Lock"} ${layer.name}`} title={layer.locked ? "Unlock layer" : "Lock layer"} onClick={() => update(document.layers.map((item) => item.id === layer.id ? { ...item, locked: !item.locked } : item))}>{layer.locked ? "▣" : "▢"}</button>
+                      <button type="button" aria-label={`Move ${layer.name} up`} disabled={index === 0} onClick={() => moveLayer(index, -1)} className="disabled:opacity-30">↑</button>
+                      <button type="button" aria-label={`Move ${layer.name} down`} disabled={index === document.layers.length - 1} onClick={() => moveLayer(index, 1)} className="disabled:opacity-30">↓</button>
+                      <button type="button" aria-label={`Delete ${layer.name}`} disabled={document.layers.length <= 1} onClick={() => removeLayer(layer.id)} className="text-[var(--hb-danger)] disabled:opacity-30">×</button>
+                    </div>
+                  </div>
                 </div>
               );
             })}
