@@ -5,6 +5,7 @@ import { DOCK_MAX, DOCK_MIN, useWorkspace } from "@/state/workspace-store";
 import type { DocumentObject, DocumentObjectPatch, HabiDocument, DocumentLayer } from "@/engine/document/model";
 
 function createId() { return crypto.randomUUID(); }
+function currentTimestamp() { return Date.now(); }
 
 export function SideDock({
   document,
@@ -44,14 +45,14 @@ export function SideDock({
       opacity: 1,
       blendMode: "normal",
     };
-    update([layer, ...document.layers], document.objects, Date.now());
+    update([layer, ...document.layers], document.objects, currentTimestamp());
     onActiveLayerChange?.(layer.id);
   };
 
   const renameLayer = (layerId: string) => {
     const name = renameValue.trim();
     if (!name || !document) return;
-    update(document.layers.map((layer) => layer.id === layerId ? { ...layer, name } : layer), document.objects, Date.now());
+    update(document.layers.map((layer) => layer.id === layerId ? { ...layer, name } : layer), document.objects, currentTimestamp());
     setRenamingId(null);
   };
 
@@ -61,14 +62,14 @@ export function SideDock({
     if (target < 0 || target >= document.layers.length) return;
     const layers = [...document.layers];
     [layers[index], layers[target]] = [layers[target]!, layers[index]!];
-    update(layers, document.objects, Date.now());
+    update(layers, document.objects, currentTimestamp());
   };
 
   const removeLayer = (layerId: string) => {
     if (!document || document.layers.length <= 1) return;
     const remaining = document.layers.filter((layer) => layer.id !== layerId);
     const objects = document.objects.filter((object) => object.layerId !== layerId);
-    update(remaining, objects, Date.now());
+    update(remaining, objects, currentTimestamp());
     if (activeLayerId === layerId) onActiveLayerChange?.(remaining[0]!.id);
   };
 
@@ -210,8 +211,8 @@ export function SideDock({
                   <div className="mt-2 flex items-center justify-between gap-1 text-muted">
                     <span>{count} {count === 1 ? "object" : "objects"}</span>
                     <div className="flex items-center gap-1">
-                      <button type="button" aria-label={`${layer.visible ? "Hide" : "Show"} ${layer.name}`} title={layer.visible ? "Hide layer" : "Show layer"} onClick={() => update(document.layers.map((item) => item.id === layer.id ? { ...item, visible: !item.visible } : item), document.objects, Date.now())}>{layer.visible ? "◉" : "○"}</button>
-                      <button type="button" aria-label={`${layer.locked ? "Unlock" : "Lock"} ${layer.name}`} title={layer.locked ? "Unlock layer" : "Lock layer"} onClick={() => update(document.layers.map((item) => item.id === layer.id ? { ...item, locked: !item.locked } : item), document.objects, Date.now())}>{layer.locked ? "▣" : "▢"}</button>
+                      <button type="button" aria-label={`${layer.visible ? "Hide" : "Show"} ${layer.name}`} title={layer.visible ? "Hide layer" : "Show layer"} onClick={() => update(document.layers.map((item) => item.id === layer.id ? { ...item, visible: !item.visible } : item), document.objects, currentTimestamp())}>{layer.visible ? "◉" : "○"}</button>
+                      <button type="button" aria-label={`${layer.locked ? "Unlock" : "Lock"} ${layer.name}`} title={layer.locked ? "Unlock layer" : "Lock layer"} onClick={() => update(document.layers.map((item) => item.id === layer.id ? { ...item, locked: !item.locked } : item), document.objects, currentTimestamp())}>{layer.locked ? "▣" : "▢"}</button>
                       <button type="button" aria-label={`Move ${layer.name} up`} disabled={index === 0} onClick={() => moveLayer(index, -1)} className="disabled:opacity-30">↑</button>
                       <button type="button" aria-label={`Move ${layer.name} down`} disabled={index === document.layers.length - 1} onClick={() => moveLayer(index, 1)} className="disabled:opacity-30">↓</button>
                       <button type="button" aria-label={`Delete ${layer.name}`} disabled={document.layers.length <= 1} onClick={() => removeLayer(layer.id)} className="text-[var(--hb-danger)] disabled:opacity-30">×</button>
