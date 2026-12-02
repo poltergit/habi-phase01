@@ -10,7 +10,11 @@ export async function listDesignRecipes(): Promise<DesignRecipe[]> {
     }
     return [...STARTER_DESIGN_RECIPES];
   }
-  return current.sort((a, b) => Number(b.builtin) - Number(a.builtin) || a.name.localeCompare(b.name));
+  return current.sort((a, b) => {
+    if (a.builtin && b.builtin) return STARTER_DESIGN_RECIPES.findIndex((item) => item.id === a.id) - STARTER_DESIGN_RECIPES.findIndex((item) => item.id === b.id);
+    if (a.builtin !== b.builtin) return a.builtin ? -1 : 1;
+    return a.name.localeCompare(b.name);
+  });
 }
 
 export async function saveDesignRecipe(recipe: DesignRecipe): Promise<void> {

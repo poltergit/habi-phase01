@@ -36,7 +36,8 @@ export function createDesignRecipeFromObject(name: string, object: DocumentObjec
 }
 
 export function createRecipePatch(recipe: DesignRecipe, object: DocumentObject): DocumentObjectPatch {
-  const patch: DocumentObjectPatch = { fill: recipe.palette.primary };
+  const patch: DocumentObjectPatch = {};
+  if ("fill" in object) patch.fill = recipe.palette.primary;
   if ("stroke" in object) { patch.stroke = recipe.shape.stroke; patch.strokeWidth = recipe.shape.strokeWidth; }
   if (object.type === "rectangle") patch.cornerRadius = recipe.shape.cornerRadius;
   if (object.type === "text") {
