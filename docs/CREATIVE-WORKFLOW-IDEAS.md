@@ -26,6 +26,7 @@ Generative should mean more than random decoration. A generator must produce edi
 - Keep text editable as text wherever possible.
 - Add curved and path-following type only after a proper vector path model exists.
 - Provide a live type specimen with the selected font and actual project colors.
+- Initial implementation includes editable player-number, varsity-outline, speedline, condensed-stack, outline-study, and editorial-label treatments with tracking, line-height, italic, underline, and outline controls.
 
 ### 4. Repeat Pattern Lab
 - Generate seamless geometric, stripe, grid, dot, wave, and abstract repeat patterns.

@@ -35,6 +35,14 @@ describe("document model", () => {
     expect(() => deserializeDocument(JSON.stringify({ format: "other", version: 1 }))).toThrow(DocumentFormatError);
   });
 
+  it("migrates legacy text objects with additive typography defaults", () => {
+    const document=createDocument(input,{id:"doc-legacy",layerId:"layer-legacy",now:123});
+    const legacy={...document,objects:[{id:"txt",layerId:"layer-legacy",name:"Old text",type:"text",x:0,y:0,width:300,height:80,rotation:0,opacity:1,visible:true,locked:false,text:"OLD",fontFamily:"Arial",fontSize:48,fontWeight:700,lineHeight:1.16,letterSpacing:0,textAlign:"left",fill:"#fff"}]};
+    const restored=deserializeDocument(JSON.stringify(legacy));
+    expect(restored.objects[0]).toMatchObject({type:"text",stroke:null,strokeWidth:0,fontStyle:"normal",underline:false});
+    expect(deserializeDocument(serializeDocument(restored))).toEqual(restored);
+  });
+
   it("rejects objects that point to missing layers", () => {
     const document = createDocument(input, { id: "doc-1", layerId: "layer-1", now: 123 });
     const invalid = {

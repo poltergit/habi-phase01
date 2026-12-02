@@ -1,4 +1,4 @@
-import { Ellipse, Rect } from "fabric";
+import { Ellipse, IText, Rect } from "fabric";
 import { describe, expect, it } from "vitest";
 import { createFabricObject } from "@/engine/canvas/fabric-adapter";
 import type { DocumentObject } from "@/engine/document/model";
@@ -58,6 +58,15 @@ describe("Fabric canvas adapter", () => {
     expect(rendered?.selectable).toBe(false);
     expect(rendered?.evented).toBe(false);
     expect(rendered?.opacity).toBe(0.5);
+  });
+
+  it("renders editable text outline and finish styling", () => {
+    const rendered=createFabricObject({...base,type:"text",text:"42",fontFamily:"Impact",fontSize:180,fontWeight:900,lineHeight:0.9,letterSpacing:-2,textAlign:"center",fill:"#f7f4e9",stroke:"#17263d",strokeWidth:5,fontStyle:"italic",underline:true});
+    expect(rendered).toBeInstanceOf(IText);
+    expect((rendered as IText).stroke).toBe("#17263d");
+    expect((rendered as IText).strokeWidth).toBe(5);
+    expect((rendered as IText).fontStyle).toBe("italic");
+    expect((rendered as IText).underline).toBe(true);
   });
 
   it("does not pretend image rendering exists before the asset pipeline", () => {

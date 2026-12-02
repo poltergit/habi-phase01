@@ -49,3 +49,12 @@ Latest GitHub Actions run #47 passed: typecheck, ESLint, 35 unit/integration tes
 - Project import/export and native .habi packaging are not implemented.
 - No verified garment flat templates, presentation mockups, or 3D garment models are bundled yet.
 - Manual visual review on the user's target device is still recommended; automated browser tests do not replace design/production validation.
+
+
+## Typography composition
+
+Text remains a first-class editable document object. `src/engine/text/typography.ts`
+provides deterministic apparel type treatments. Fabric renders text fill, stroke, font style,
+underline, line height, and tracking. The serializer supplies additive defaults for older text
+objects, and outlines remain editable text strokes rather than flattened artwork. Curved type
+remains deferred until a vector path model exists.

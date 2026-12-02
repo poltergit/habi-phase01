@@ -87,8 +87,6 @@ export type DocumentObjectPatch = Partial<ObjectTransform> & {
   lineHeight?: number;
   letterSpacing?: number;
   textAlign?: "left" | "center" | "right";
-  stroke?: string | null;
-  strokeWidth?: number;
   fontStyle?: "normal" | "italic";
   underline?: boolean;
 };
