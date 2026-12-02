@@ -6,6 +6,8 @@ import type { DocumentObject, DocumentObjectPatch, HabiDocument, DocumentLayer }
 import { createDesignRecipeFromObject, createRecipePatch, type DesignRecipe } from "@/engine/styles/design-recipes";
 import { deleteDesignRecipe, listDesignRecipes, saveDesignRecipe } from "@/storage/indexeddb/recipes";
 import { createTypographyPresetPatch, TYPOGRAPHY_PRESETS } from "@/engine/text/typography";
+import type { RepeatPatternDefinition, RepeatPatternKind } from "@/engine/document/model";
+import { generateRepeatPattern, REPEAT_PATTERN_PALETTES, type RepeatPatternPalette } from "@/engine/patterns/repeat-pattern";
 
 function createId() { return crypto.randomUUID(); }
 function currentTimestamp() { return Date.now(); }
@@ -35,6 +37,15 @@ export function SideDock({
   const [recipes, setRecipes] = useState<DesignRecipe[]>([]);
   const [recipeName, setRecipeName] = useState("");
   const [recipeMessage, setRecipeMessage] = useState("Loading style kits…");
+  const [patternKind, setPatternKind] = useState<RepeatPatternKind>("dots");
+  const [patternSeed, setPatternSeed] = useState("HABI-01");
+  const [patternTileSize, setPatternTileSize] = useState(600);
+  const [patternSpacing, setPatternSpacing] = useState(150);
+  const [patternScale, setPatternScale] = useState(1);
+  const [patternDensity, setPatternDensity] = useState(0.2);
+  const [patternRotation, setPatternRotation] = useState(0);
+  const [patternPalette, setPatternPalette] = useState<RepeatPatternPalette>("Signal");
+  const [patternMessage, setPatternMessage] = useState("");
 
   useEffect(() => {
     let cancelled = false;
@@ -81,6 +92,63 @@ export function SideDock({
     }
   };
 
+  const generatePattern = () => {
+    if (!document || !onDocumentChange) return;
+    const layer = document.layers.find((item) => item.id === activeLayerId) ?? document.layers[0];
+    if (!layer) return;
+    const seed = patternSeed.trim() || "HABI";
+    const definition: RepeatPatternDefinition = {
+      id: createId(),
+      name: `${patternKind.charAt(0).toUpperCase() + patternKind.slice(1)} · ${seed}`,
+      layerId: layer.id,
+      config: {
+        kind: patternKind, seed, tileWidth: patternTileSize, tileHeight: patternTileSize,
+        spacing: patternSpacing, scale: patternScale, density: patternDensity,
+        rotation: patternRotation, palette: [...REPEAT_PATTERN_PALETTES[patternPalette]],
+      },
+      objectIds: [],
+    };
+    const objects = generateRepeatPattern(definition, document.pixelWidth, document.pixelHeight);
+    if (objects.length === 0) {
+      setPatternMessage("No shapes generated. Increase density or adjust spacing.");
+      return;
+    }
+    const savedDefinition = { ...definition, objectIds: objects.map((object) => object.id) };
+    onDocumentChange({
+      ...document,
+      objects: [...document.objects, ...objects],
+      patterns: [...document.patterns, savedDefinition],
+      updatedAt: currentTimestamp(),
+    });
+    setPatternMessage(`${objects.length} editable shapes generated · seed ${seed}`);
+  };
+
+  const regeneratePattern = (pattern: RepeatPatternDefinition) => {
+    if (!document || !onDocumentChange) return;
+    const objects = generateRepeatPattern(pattern, document.pixelWidth, document.pixelHeight);
+    const oldIds = new Set(pattern.objectIds);
+    const nextPattern = { ...pattern, objectIds: objects.map((object) => object.id) };
+    onDocumentChange({
+      ...document,
+      objects: [...document.objects.filter((object) => !oldIds.has(object.id)), ...objects],
+      patterns: document.patterns.map((item) => item.id === pattern.id ? nextPattern : item),
+      updatedAt: currentTimestamp(),
+    });
+    setPatternMessage(`Regenerated ${pattern.name} from seed ${pattern.config.seed}`);
+  };
+
+  const removePattern = (pattern: RepeatPatternDefinition) => {
+    if (!document || !onDocumentChange) return;
+    const ids = new Set(pattern.objectIds);
+    onDocumentChange({
+      ...document,
+      objects: document.objects.filter((object) => !ids.has(object.id)),
+      patterns: document.patterns.filter((item) => item.id !== pattern.id),
+      updatedAt: currentTimestamp(),
+    });
+    setPatternMessage(`${pattern.name} removed`);
+  };
+
   const update = (layers: DocumentLayer[], objects = document?.objects, updatedAt = document?.updatedAt ?? 0) => {
     if (!document || !onDocumentChange) return;
     onDocumentChange({ ...document, layers, objects: objects ?? document.objects, updatedAt });
@@ -120,7 +188,7 @@ export function SideDock({
     if (!document || document.layers.length <= 1) return;
     const remaining = document.layers.filter((layer) => layer.id !== layerId);
     const objects = document.objects.filter((object) => object.layerId !== layerId);
-    update(remaining, objects, currentTimestamp());
+    update(remaining, objects, currentTimestamp(), document.patterns.filter((pattern) => pattern.layerId !== layerId));
     if (activeLayerId === layerId) onActiveLayerChange?.(remaining[0]!.id);
   };
 
@@ -268,6 +336,37 @@ export function SideDock({
             </article>
           ))}
           {recipeMessage && <p role="status" className="text-[10px] text-muted">{recipeMessage}</p>}
+        </div>
+      </section>
+      <section aria-label="Repeat Pattern Lab" className="flex max-h-[320px] shrink-0 flex-col border-b border-line">
+        <div className="flex items-center justify-between px-3 py-2">
+          <h2 className="font-medium">Repeat Pattern Lab</h2>
+          <span className="text-[10px] text-muted">{document?.patterns.length ?? 0} saved</span>
+        </div>
+        <div className="min-h-0 space-y-2 overflow-y-auto px-3 pb-3 text-xs">
+          <div className="grid grid-cols-2 gap-2">
+            <label className="space-y-1"><span className="text-muted">Motif</span><select aria-label="Pattern motif" value={patternKind} onChange={(event) => setPatternKind(event.target.value as RepeatPatternKind)} className="w-full rounded border border-line bg-canvas px-2 py-1.5 text-ink"><option value="dots">Dot field</option><option value="stripes">Stripes</option><option value="checker">Checker</option><option value="grid">Grid</option><option value="confetti">Confetti</option></select></label>
+            <label className="space-y-1"><span className="text-muted">Palette</span><select aria-label="Pattern palette" value={patternPalette} onChange={(event) => setPatternPalette(event.target.value as RepeatPatternPalette)} className="w-full rounded border border-line bg-canvas px-2 py-1.5 text-ink">{Object.keys(REPEAT_PATTERN_PALETTES).map((name) => <option key={name} value={name}>{name}</option>)}</select></label>
+          </div>
+          <label className="block space-y-1"><span className="text-muted">Seed</span><input aria-label="Pattern seed" value={patternSeed} onChange={(event) => setPatternSeed(event.target.value)} maxLength={120} className="w-full rounded border border-line bg-canvas px-2 py-1.5 text-ink" /></label>
+          <div className="grid grid-cols-2 gap-2">
+            <label className="space-y-1"><span className="text-muted">Tile size · px</span><input aria-label="Pattern tile size" type="number" min="32" max="10000" step="16" value={patternTileSize} onChange={(event) => setPatternTileSize(Math.min(10000, Math.max(32, Number(event.target.value))))} className="w-full rounded border border-line bg-canvas px-2 py-1.5 text-ink" /></label>
+            <label className="space-y-1"><span className="text-muted">Spacing · px</span><input aria-label="Pattern spacing" type="number" min="8" max="2000" step="8" value={patternSpacing} onChange={(event) => setPatternSpacing(Math.min(2000, Math.max(8, Number(event.target.value))))} className="w-full rounded border border-line bg-canvas px-2 py-1.5 text-ink" /></label>
+          </div>
+          <label className="block space-y-1"><span className="flex justify-between text-muted"><span>Density</span><span>{Math.round(patternDensity * 100)}%</span></span><input aria-label="Pattern density" type="range" min="0.05" max="1" step="0.05" value={patternDensity} onChange={(event) => setPatternDensity(Number(event.target.value))} className="w-full accent-[var(--hb-accent)]" /></label>
+          <div className="grid grid-cols-2 gap-2">
+            <label className="space-y-1"><span className="text-muted">Motif scale</span><input aria-label="Pattern scale" type="number" min="0.1" max="4" step="0.1" value={patternScale} onChange={(event) => setPatternScale(Math.min(4, Math.max(0.1, Number(event.target.value))))} className="w-full rounded border border-line bg-canvas px-2 py-1.5 text-ink" /></label>
+            <label className="space-y-1"><span className="text-muted">Rotation</span><input aria-label="Pattern rotation" type="number" min="-180" max="180" step="5" value={patternRotation} onChange={(event) => setPatternRotation(Math.max(-180, Math.min(180, Number(event.target.value))))} className="w-full rounded border border-line bg-canvas px-2 py-1.5 text-ink" /></label>
+          </div>
+          <button type="button" onClick={generatePattern} disabled={!document || !onDocumentChange} className="w-full rounded bg-accent px-3 py-2 font-medium text-[var(--hb-accent-ink)] disabled:opacity-40">Generate editable repeat</button>
+          {patternMessage && <p role="status" className="text-[10px] text-muted">{patternMessage}</p>}
+          <div className="space-y-1">
+            {(document?.patterns ?? []).map((pattern) => (
+              <article key={pattern.id} className="rounded border border-line bg-canvas/60 p-2">
+                <div className="flex items-center justify-between gap-2"><div className="min-w-0"><p className="truncate font-medium">{pattern.name}</p><p className="text-[10px] text-muted">{pattern.objectIds.length} editable objects · seed {pattern.config.seed}</p></div><div className="flex gap-1"><button type="button" aria-label={`Regenerate ${pattern.name}`} onClick={() => regeneratePattern(pattern)} className="rounded border border-line px-2 py-1">↻</button><button type="button" aria-label={`Remove ${pattern.name}`} onClick={() => removePattern(pattern)} className="rounded border border-line px-2 py-1 text-[var(--hb-danger)]">×</button></div></div>
+              </article>
+            ))}
+          </div>
         </div>
       </section>
       <section aria-label="Layers" className="flex min-h-0 flex-1 flex-col">
