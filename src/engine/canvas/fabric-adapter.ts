@@ -120,7 +120,7 @@ export function snapshotDocumentFromCanvas(canvas: Canvas, document: HabiDocumen
         cornerRadius: object.rx ?? 0,
       });
     } else if (object instanceof Ellipse) {
-      snapshots.set(object.habiId, {
+      snapshots.set(objectId, {
         ...base,
         type: "ellipse",
         fill: typeof object.fill === "string" ? object.fill : "#7f9cf5",
