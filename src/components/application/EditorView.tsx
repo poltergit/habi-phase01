@@ -25,7 +25,7 @@ export function EditorView({ id }: { id: string }) {
   const [selectedObject, setSelectedObject] = useState<DocumentObject | null>(null);
   const historyRef = useRef(new DocumentHistory(100, 800));
   const currentDocumentRef = useRef<HabiDocument | null>(null);
-  const [historyState, setHistoryState] = useState(historyRef.current.availability());
+  const [historyState, setHistoryState] = useState({ canUndo: false, canRedo: false, undoLabel: null as string | null, redoLabel: null as string | null });
 
   useEffect(() => {
     let cancelled = false;
