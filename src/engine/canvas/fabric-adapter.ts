@@ -83,10 +83,11 @@ export function snapshotDocumentFromCanvas(canvas: Canvas, document: HabiDocumen
 
   // Preserve objects that are not currently represented on the canvas (e.g. hidden
   // layers and image assets awaiting the asset pipeline) instead of silently deleting them.
-  const objects: DocumentObject[] = document.objects.filter((item) => {
+  const snapshots = new Map<string, DocumentObject>();
+  for (const item of document.objects) {
     const layer = document.layers.find((candidate) => candidate.id === item.layerId);
-    return item.type === "image" || !layer?.visible;
-  });
+    if (item.type === "image" || !layer?.visible) snapshots.set(item.id, item);
+  }
 
   for (const raw of canvas.getObjects()) {
     const object = raw as HabiFabricObject;
@@ -108,7 +109,7 @@ export function snapshotDocumentFromCanvas(canvas: Canvas, document: HabiDocumen
     };
 
     if (object instanceof Rect) {
-      objects.push({
+      snapshots.set(object.habiId, {
         ...base,
         type: "rectangle",
         fill: typeof object.fill === "string" ? object.fill : "#7f9cf5",
@@ -117,7 +118,7 @@ export function snapshotDocumentFromCanvas(canvas: Canvas, document: HabiDocumen
         cornerRadius: object.rx ?? 0,
       });
     } else if (object instanceof Ellipse) {
-      objects.push({
+      snapshots.set(object.habiId, {
         ...base,
         type: "ellipse",
         fill: typeof object.fill === "string" ? object.fill : "#7f9cf5",
@@ -128,7 +129,7 @@ export function snapshotDocumentFromCanvas(canvas: Canvas, document: HabiDocumen
       const alignment = ["left", "center", "right"].includes(object.textAlign)
         ? object.textAlign as "left" | "center" | "right"
         : "left";
-      objects.push({
+      snapshots.set(object.habiId, {
         ...base,
         type: "text",
         text: object.text,
@@ -143,5 +144,9 @@ export function snapshotDocumentFromCanvas(canvas: Canvas, document: HabiDocumen
     }
   }
 
-  return { ...document, objects, updatedAt: Date.now() };
+  // Keep the document's original object order so overlapping artwork retains its z-order.
+  const existingIds = new Set(document.objects.map((object) => object.id));
+  const ordered = document.objects.map((object) => snapshots.get(object.id) ?? object);
+  const added = [...snapshots.values()].filter((object) => !existingIds.has(object.id));
+  return { ...document, objects: [...ordered, ...added], updatedAt: Date.now() };
 }
