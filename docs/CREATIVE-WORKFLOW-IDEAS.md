@@ -124,3 +124,8 @@ Generative should mean more than random decoration. A generator must produce edi
 - Never expose unsupported tools as working buttons.
 - Never fabricate supplier measurements, asset provenance, licensing, print accuracy, or 3D coverage.
 - Local-first remains the default; cloud features are optional and should not block core design work.
+
+
+Colorway Studio adds document-level home/away/third/stealth/heritage variants with semantic
+body, sleeve, trim, accent, number, lettering, and detail roles. Assigned artwork remains
+editable and is recolored from the active variant.

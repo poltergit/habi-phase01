@@ -57,6 +57,17 @@ describe("document model", () => {
     expect(deserializeDocument(JSON.stringify(legacy)).patterns).toEqual([]);
   });
 
+  it("migrates legacy documents with default colorways and preserves semantic roles", () => {
+    const document = createDocument(input, { id: "color-doc", layerId: "color-layer", now: 123 });
+    const legacy = { ...document } as Record<string, unknown>;
+    delete legacy.colorways; delete legacy.activeColorwayId;
+    const restored = deserializeDocument(JSON.stringify(legacy));
+    expect(restored.colorways.length).toBeGreaterThan(0);
+    expect(restored.activeColorwayId).toBe(restored.colorways[0]?.id);
+    const tagged = { ...restored, objects: [{ id: "body", layerId: "color-layer", name: "Body", type: "rectangle", x: 0, y: 0, width: 100, height: 100, rotation: 0, opacity: 1, visible: true, locked: false, fill: "#111827", stroke: null, strokeWidth: 0, cornerRadius: 0, colorRole: "body" }] };
+    expect(deserializeDocument(serializeDocument(tagged)).objects[0]).toMatchObject({ colorRole: "body" });
+  });
+
   it("rejects objects that point to missing layers", () => {
     const document = createDocument(input, { id: "doc-1", layerId: "layer-1", now: 123 });
     const invalid = {

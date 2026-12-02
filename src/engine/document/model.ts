@@ -6,6 +6,17 @@ export const DOCUMENT_FORMAT = "apparel-design-document" as const;
 export const DOCUMENT_SCHEMA_VERSION = PROJECT_FORMAT_VERSION;
 
 export type BlendMode = "normal" | "multiply" | "screen" | "overlay";
+export const GARMENT_COLOR_ROLES = ["body", "sleeve", "trim", "accent", "number", "lettering", "detail"] as const;
+export type GarmentColorRole = (typeof GARMENT_COLOR_ROLES)[number];
+export interface ColorwayPalette { body: string; sleeve: string; trim: string; accent: string; number: string; lettering: string; detail: string; }
+export interface DocumentColorway { id: string; name: string; description: string; builtin: boolean; colors: ColorwayPalette; createdAt: number; updatedAt: number; }
+export const DEFAULT_COLORWAYS: DocumentColorway[] = [
+{ id:"colorway-home",name:"Home · Voltage",description:"Electric navy with bright team contrast",builtin:true,colors:{body:"#111827",sleeve:"#1F3A5F",trim:"#F5B942",accent:"#7F9CF5",number:"#FFFFFF",lettering:"#E8F1FF",detail:"#A8B7D8"},createdAt:0,updatedAt:0 },
+{ id:"colorway-away",name:"Away · Chalk",description:"Clean light base with decisive dark details",builtin:true,colors:{body:"#F4F5F7",sleeve:"#DDE3EA",trim:"#17263D",accent:"#D83A42",number:"#17263D",lettering:"#26384F",detail:"#7B8794"},createdAt:0,updatedAt:0 },
+{ id:"colorway-third",name:"Third · Signal",description:"Warm signal tones for a standout alternate",builtin:true,colors:{body:"#24313B",sleeve:"#354C56",trim:"#F0A35E",accent:"#E36B5D",number:"#FFF1D6",lettering:"#F7D7B5",detail:"#9FB5B2"},createdAt:0,updatedAt:0 },
+{ id:"colorway-stealth",name:"Stealth · Mono",description:"Monochrome foundation with restrained metallic contrast",builtin:true,colors:{body:"#17191D",sleeve:"#292D33",trim:"#777F89",accent:"#B9C0C9",number:"#F2F3F4",lettering:"#D7DBE0",detail:"#8C949E"},createdAt:0,updatedAt:0 },
+{ id:"colorway-club",name:"Club · Heritage",description:"Classic athletic colors with a confident warm accent",builtin:true,colors:{body:"#173B35",sleeve:"#24584D",trim:"#E8D9B5",accent:"#D46A45",number:"#FFF8E9",lettering:"#E8D9B5",detail:"#91B3A2"},createdAt:0,updatedAt:0 }
+];
 
 export interface DocumentLayer {
   id: string;
@@ -29,6 +40,7 @@ export interface ObjectTransform {
 
 interface BaseDocumentObject extends ObjectTransform {
   id: string;
+  colorRole?: GarmentColorRole;
   layerId: string;
   name: string;
 }
@@ -76,6 +88,7 @@ export type DocumentObject = RectangleObject | EllipseObject | TextObject | Imag
 
 export type DocumentObjectPatch = Partial<ObjectTransform> & {
   name?: string;
+  colorRole?: GarmentColorRole;
   fill?: string;
   stroke?: string | null;
   strokeWidth?: number;
@@ -133,6 +146,8 @@ export interface HabiDocument {
   layers: DocumentLayer[];
   objects: DocumentObject[];
   patterns: RepeatPatternDefinition[];
+  colorways: DocumentColorway[];
+  activeColorwayId: string;
   createdAt: number;
   updatedAt: number;
 }
@@ -190,6 +205,8 @@ export function createDocument(
     }],
     objects: [],
     patterns: [],
+    colorways: DEFAULT_COLORWAYS.map((item) => ({ ...item, colors: { ...item.colors } })),
+    activeColorwayId: DEFAULT_COLORWAYS[0]!.id,
     createdAt: now,
     updatedAt: now,
   };

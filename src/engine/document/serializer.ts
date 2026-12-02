@@ -1,5 +1,8 @@
 import {
   DOCUMENT_FORMAT,
+  DEFAULT_COLORWAYS,
+  GARMENT_COLOR_ROLES,
+  type DocumentColorway,
   DOCUMENT_SCHEMA_VERSION,
   type BlendMode,
   type DocumentBackground,
@@ -54,7 +57,8 @@ function validateObject(value: unknown): value is DocumentObject {
     && isFiniteNumber(value.rotation)
     && isFiniteNumber(value.opacity) && value.opacity >= 0 && value.opacity <= 1
     && typeof value.visible === "boolean"
-    && typeof value.locked === "boolean";
+    && typeof value.locked === "boolean"
+    && (value.colorRole === undefined || GARMENT_COLOR_ROLES.includes(value.colorRole as (typeof GARMENT_COLOR_ROLES)[number]));
 
   if (!baseValid) return false;
 
@@ -113,6 +117,13 @@ function validatePattern(value: unknown): value is RepeatPatternDefinition {
     && new Set(value.objectIds).size === value.objectIds.length;
 }
 
+function validateColorway(value: unknown): value is DocumentColorway {
+  if (!isRecord(value) || !isRecord(value.colors)) return false;
+  return isNonEmptyString(value.id) && isNonEmptyString(value.name)
+    && typeof value.description === "string" && typeof value.builtin === "boolean"
+    && isFiniteNumber(value.createdAt) && isFiniteNumber(value.updatedAt)
+    && GARMENT_COLOR_ROLES.every((role) => typeof value.colors?.[role] === "string" && /^#[0-9a-f]{6}$/i.test(value.colors[role] as string));
+}
 function validateBackground(value: unknown): value is DocumentBackground {
   if (!isRecord(value)) return false;
   if (value.type === "transparent") return true;
@@ -145,6 +156,12 @@ export function assertValidDocument(value: unknown): asserts value is HabiDocume
   }
   if (!Array.isArray(value.patterns) || !value.patterns.every(validatePattern)) {
     throw new DocumentFormatError("The project contains an invalid repeat-pattern definition.");
+  }
+  if (!Array.isArray(value.colorways) || value.colorways.length === 0 || !value.colorways.every(validateColorway) || !isNonEmptyString(value.activeColorwayId)) {
+    throw new DocumentFormatError("The project contains an invalid colorway collection.");
+  }
+  if (new Set((value.colorways as DocumentColorway[]).map((item) => item.id)).size !== value.colorways.length || !(value.colorways as DocumentColorway[]).some((item) => item.id === value.activeColorwayId)) {
+    throw new DocumentFormatError("Colorway IDs must be unique and the active colorway must exist.");
   }
   if (!isFiniteNumber(value.createdAt) || !isFiniteNumber(value.updatedAt)) {
     throw new DocumentFormatError("The project timestamps are invalid.");
@@ -183,6 +200,10 @@ export function deserializeDocument(serialized: string): HabiDocument {
     throw new DocumentFormatError("The project file is not valid JSON.");
   }
   if (isRecord(parsed) && !Array.isArray(parsed.patterns)) parsed.patterns = [];
+  if (isRecord(parsed) && (!Array.isArray(parsed.colorways) || parsed.colorways.length === 0)) {
+    parsed.colorways = DEFAULT_COLORWAYS.map((item) => ({ ...item, colors: { ...item.colors } }));
+    parsed.activeColorwayId = DEFAULT_COLORWAYS[0]!.id;
+  }
   if (isRecord(parsed) && Array.isArray(parsed.objects)) {
     parsed.objects = parsed.objects.map((object) => !isRecord(object) || object.type !== "text"
       ? object : { stroke: null, strokeWidth: 0, fontStyle: "normal", underline: false, ...object });

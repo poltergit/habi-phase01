@@ -135,3 +135,29 @@ test("generates and persists a seeded editable repeat pattern",async({page})=>{
  expect(saved.patterns[0]?.objectIds.length).toBeGreaterThan(0);
  expect(saved.objects.filter(object=>saved.patterns[0]?.objectIds.includes(object.id))).toHaveLength(saved.patterns[0]!.objectIds.length);
 });
+
+
+test("assigns semantic garment roles and switches saved colorways", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "New project" }).click();
+  await page.getByLabel("Name").fill("Colorway Study");
+  await page.getByRole("button", { name: "Create project" }).click();
+  await page.getByRole("main").getByRole("button", { name: "Rectangle", exact: true }).click();
+  await page.getByLabel("Garment color role").selectOption("body");
+  await expect(page.getByLabel("Fill color")).toHaveValue("#111827");
+  const studio = page.getByRole("region", { name: "Colorway Studio" });
+  await studio.getByLabel("Active colorway").selectOption("colorway-away");
+  await expect(page.getByLabel("Fill color")).toHaveValue("#f4f5f7");
+  await studio.getByLabel("Custom colorway name").fill("Tournament Away");
+  await studio.getByRole("button", { name: "Save copy" }).click();
+  await expect(studio.getByRole("status")).toContainText("Saved Tournament Away");
+  await page.getByRole("main").getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.locator('span[role="status"]')).toHaveText("Saved on this device");
+  const saved = await page.evaluate(async () => {
+    const db = await new Promise<IDBDatabase>((resolve, reject) => { const request = indexedDB.open("habi", 2); request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error); });
+    const json = await new Promise<string>((resolve, reject) => { const tx = db.transaction("projects", "readonly"); const request = tx.objectStore("projects").getAll(); request.onsuccess = () => { const record = request.result.find((item: { name: string; documentJson?: string }) => item.name === "Colorway Study"); if (!record?.documentJson) { reject(new Error("Saved document not found")); return; } resolve(record.documentJson); }; request.onerror = () => reject(request.error); });
+    db.close(); return JSON.parse(json) as { activeColorwayId: string; colorways: Array<{ id: string; name: string }>; objects: Array<{ colorRole?: string; fill?: string }> };
+  });
+  expect(saved.colorways.some((item) => item.name === "Tournament Away")).toBe(true);
+  expect(saved.objects[0]).toMatchObject({ colorRole: "body", fill: "#f4f5f7" });
+});

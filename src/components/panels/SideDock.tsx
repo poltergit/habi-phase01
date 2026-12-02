@@ -6,7 +6,9 @@ import type { DocumentObject, DocumentObjectPatch, HabiDocument, DocumentLayer }
 import { createDesignRecipeFromObject, createRecipePatch, type DesignRecipe } from "@/engine/styles/design-recipes";
 import { deleteDesignRecipe, listDesignRecipes, saveDesignRecipe } from "@/storage/indexeddb/recipes";
 import { createTypographyPresetPatch, TYPOGRAPHY_PRESETS } from "@/engine/text/typography";
-import type { RepeatPatternDefinition, RepeatPatternKind } from "@/engine/document/model";
+import type { RepeatPatternDefinition, RepeatPatternKind, GarmentColorRole, DocumentColorway } from "@/engine/document/model";
+import { GARMENT_COLOR_ROLES } from "@/engine/document/model";
+import { applyColorwayToObjects, cloneColorway } from "@/engine/colorways/colorway-engine";
 import { generateRepeatPattern, REPEAT_PATTERN_PALETTES, type RepeatPatternPalette } from "@/engine/patterns/repeat-pattern";
 
 function createId() { return crypto.randomUUID(); }
@@ -46,6 +48,9 @@ export function SideDock({
   const [patternRotation, setPatternRotation] = useState(0);
   const [patternPalette, setPatternPalette] = useState<RepeatPatternPalette>("Signal");
   const [patternMessage, setPatternMessage] = useState("");
+  const [colorwayName, setColorwayName] = useState("");
+  const [colorwayMessage, setColorwayMessage] = useState("");
+  const activeColorway = document?.colorways.find((item) => item.id === document.activeColorwayId) ?? document?.colorways[0];
 
   useEffect(() => {
     let cancelled = false;
@@ -90,6 +95,36 @@ export function SideDock({
     } catch (error) {
       setRecipeMessage(error instanceof Error ? error.message : "Could not remove this style kit.");
     }
+  };
+
+  const selectColorway = (colorwayId: string) => {
+    if (!document || !onDocumentChange) return;
+    const colorway = document.colorways.find((item) => item.id === colorwayId);
+    if (!colorway) return;
+    onDocumentChange({ ...document, activeColorwayId: colorway.id, objects: applyColorwayToObjects(document.objects, colorway), updatedAt: currentTimestamp() });
+    setColorwayMessage(`Applied ${colorway.name} across tagged artwork.`);
+  };
+  const updateColorwayColor = (role: GarmentColorRole, color: string) => {
+    if (!document || !onDocumentChange || !activeColorway) return;
+    const updated: DocumentColorway = { ...activeColorway, colors: { ...activeColorway.colors, [role]: color }, updatedAt: currentTimestamp() };
+    onDocumentChange({ ...document, colorways: document.colorways.map((item) => item.id === updated.id ? updated : item), objects: applyColorwayToObjects(document.objects, updated), updatedAt: currentTimestamp() });
+    setColorwayMessage(`Updated ${role} and refreshed assigned artwork.`);
+  };
+  const saveColorwayCopy = () => {
+    if (!document || !onDocumentChange || !activeColorway) return;
+    try {
+      const copy = cloneColorway(colorwayName || `${activeColorway.name} · Custom`, activeColorway);
+      onDocumentChange({ ...document, colorways: [...document.colorways, copy], activeColorwayId: copy.id, updatedAt: currentTimestamp() });
+      setColorwayName("");
+      setColorwayMessage(`Saved ${copy.name} as a custom variant.`);
+    } catch (error) { setColorwayMessage(error instanceof Error ? error.message : "Could not save this colorway."); }
+  };
+  const removeColorway = (colorway: DocumentColorway) => {
+    if (!document || !onDocumentChange || colorway.builtin || document.colorways.length <= 1) return;
+    const remaining = document.colorways.filter((item) => item.id !== colorway.id);
+    const next = remaining.find((item) => item.id === document.activeColorwayId) ?? remaining[0]!;
+    onDocumentChange({ ...document, colorways: remaining, activeColorwayId: next.id, objects: applyColorwayToObjects(document.objects, next), updatedAt: currentTimestamp() });
+    setColorwayMessage(`Removed ${colorway.name}; applied ${next.name}.`);
   };
 
   const generatePattern = () => {
@@ -254,6 +289,18 @@ export function SideDock({
                   <input aria-label="Fill color" type="color" value={selectedObject.fill} onChange={(event) => onObjectUpdate(selectedObject.id, { fill: event.target.value })} className="h-7 w-12 cursor-pointer rounded border border-line bg-canvas" />
                 </label>
               )}
+              {"fill" in selectedObject && (
+                <label className="mb-2 flex items-center justify-between gap-2">
+                  <span className="text-muted">Garment color role</span>
+                  <select aria-label="Garment color role" value={selectedObject.colorRole ?? ""} onChange={(event) => {
+                    const role = event.target.value as GarmentColorRole | "";
+                    onObjectUpdate(selectedObject.id, { colorRole: role || undefined, ...(role && activeColorway ? { fill: activeColorway.colors[role] } : {}) });
+                  }} className="max-w-[145px] rounded border border-line bg-canvas px-2 py-1.5 text-ink">
+                    <option value="">Unassigned</option>
+                    {GARMENT_COLOR_ROLES.map((role) => <option key={role} value={role}>{role.charAt(0).toUpperCase() + role.slice(1)}</option>)}
+                  </select>
+                </label>
+              )}
               {"stroke" in selectedObject && (
                 <>
                   <label className="mb-2 flex items-center justify-between gap-2">
@@ -299,6 +346,23 @@ export function SideDock({
             <p className="mt-1 text-[10px]">Geometry, color, and type tools adapt to your selection.</p>
           </div>
         )}
+      </section>
+      <section aria-label="Colorway Studio" className="flex max-h-[280px] shrink-0 flex-col border-b border-line">
+        <div className="flex items-center justify-between px-3 py-2"><h2 className="font-medium">Colorway Studio</h2><span className="text-[10px] text-muted">{document?.colorways.length ?? 0} variants</span></div>
+        <div className="min-h-0 space-y-2 overflow-y-auto px-3 pb-3 text-xs">
+          <label className="block space-y-1"><span className="text-muted">Active colorway</span>
+            <select aria-label="Active colorway" value={activeColorway?.id ?? ""} onChange={(event) => selectColorway(event.target.value)} className="w-full rounded border border-line bg-canvas px-2 py-1.5 text-ink">
+              {(document?.colorways ?? []).map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+            </select>
+          </label>
+          {activeColorway && <div className="grid grid-cols-2 gap-x-3 gap-y-2">
+            {GARMENT_COLOR_ROLES.map((role) => <label key={role} className="flex items-center justify-between gap-2"><span className="capitalize text-muted">{role}</span><input aria-label={`Colorway ${role} color`} type="color" value={activeColorway.colors[role]} onChange={(event) => updateColorwayColor(role, event.target.value)} className="h-6 w-10 cursor-pointer rounded border border-line bg-canvas" /></label>)}
+          </div>}
+          <div className="flex gap-1"><input aria-label="Custom colorway name" value={colorwayName} onChange={(event) => setColorwayName(event.target.value)} placeholder="Name a variant copy" maxLength={60} className="min-w-0 flex-1 rounded border border-line bg-canvas px-2 py-1.5 text-ink" /><button type="button" onClick={saveColorwayCopy} disabled={!activeColorway} className="rounded border border-accent px-2 py-1 text-accent disabled:opacity-40">Save copy</button></div>
+          {activeColorway && !activeColorway.builtin && <button type="button" onClick={() => removeColorway(activeColorway)} className="w-full rounded border border-line px-2 py-1 text-[var(--hb-danger)]">Delete custom variant</button>}
+          <p className="text-[10px] text-muted">Assign semantic roles to artwork in Properties. Switching or editing a colorway recolors assigned objects while keeping them editable.</p>
+          {colorwayMessage && <p role="status" className="text-[10px] text-muted">{colorwayMessage}</p>}
+        </div>
       </section>
       <section aria-label="Style Kits" className="flex max-h-[180px] shrink-0 flex-col border-b border-line">
         <div className="flex items-center justify-between px-3 py-2">

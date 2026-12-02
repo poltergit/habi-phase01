@@ -69,3 +69,12 @@ editable rectangle and ellipse objects across the document field. The object cou
 to protect canvas responsiveness. Regeneration replaces only objects owned by that definition;
 removal deletes its generated objects and definition. Older documents are upgraded with an
 empty pattern-definition list.
+
+
+## Colorway model
+
+Documents contain named colorway variants with semantic garment color roles (body, sleeve,
+trim, accent, number, lettering, and detail). Fill-capable artwork objects may be assigned
+one role. Applying or editing a colorway updates only assigned objects, preserving native
+editable geometry and typography. Colorway definitions and the active variant are stored in
+the document. Legacy documents receive the starter colorway set during deserialization.
