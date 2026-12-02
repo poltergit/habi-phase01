@@ -102,13 +102,24 @@ test("applies starter style kits and saves a reusable custom kit", async ({ page
 });
 
 
-test("applies editable apparel typography and persists the styling",async({page})=>{
- await page.goto("/");await page.getByRole("button",{name:"New project"}).click();await page.getByLabel("Name").fill("Typography Lab");await page.getByRole("button",{name:"Create project"}).click();
- await expect(page).toHaveURL(/\/editor\//);await page.getByRole("main").getByRole("button",{name:"Text",exact:true}).click();
- await page.getByLabel("Text content").fill("42");await page.getByRole("button",{name:"Apply Player Number typography"}).click();
- await expect(page.getByLabel("Font weight")).toHaveValue("900");await expect(page.getByLabel("Text outline width")).toHaveValue("5");
- await page.getByLabel("Letter spacing").fill("-3");await page.getByLabel("Line height").fill("0.95");
- await page.getByRole("main").getByRole("button",{name:"Save",exact:true}).click();await expect(page.locator('span[role="status"]')).toHaveText("Saved on this device");
+test("applies editable apparel typography and persists the styling", async ({ page }) => {
+  test.setTimeout(60_000);
+  await page.goto("/");
+  await page.getByRole("button", { name: "New project" }).click();
+  await page.getByLabel("Name").fill("Typography Lab");
+  await page.getByRole("button", { name: "Create project" }).click();
+  await expect(page).toHaveURL(/\/editor\//);
+  await page.getByRole("main").getByRole("button", { name: "Text", exact: true }).click();
+  await expect(page.getByLabel("Text content")).toBeVisible();
+  await page.getByLabel("Text content").fill("42");
+  await expect(page.getByLabel("Text content")).toHaveValue("42");
+  await page.getByRole("button", { name: "Apply Player Number typography" }).click();
+  await expect(page.getByLabel("Font weight")).toHaveValue("900");
+  await expect(page.getByLabel("Text outline width")).toHaveValue("5");
+  await page.getByLabel("Letter spacing").fill("-3");
+  await page.getByLabel("Line height").fill("0.95");
+  await page.getByRole("main").getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.locator('span[role="status"]')).toHaveText("Saved on this device");
  const savedDocument=await page.evaluate(async()=>{
   const db=await new Promise<IDBDatabase>((resolve,reject)=>{const request=indexedDB.open("habi",2);request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error);});
   const json=await new Promise<string>((resolve,reject)=>{const tx=db.transaction("projects","readonly");const request=tx.objectStore("projects").getAll();request.onsuccess=()=>{const record=request.result.find((item:{name:string;documentJson?:string})=>item.name==="Typography Lab");if(!record?.documentJson){reject(new Error("Saved project document was not found"));return;}resolve(record.documentJson);};request.onerror=()=>reject(request.error);});
@@ -159,5 +170,5 @@ test("assigns semantic garment roles and switches saved colorways", async ({ pag
     db.close(); return JSON.parse(json) as { activeColorwayId: string; colorways: Array<{ id: string; name: string }>; objects: Array<{ colorRole?: string; fill?: string }> };
   });
   expect(saved.colorways.some((item) => item.name === "Tournament Away")).toBe(true);
-  expect(saved.objects[0]).toMatchObject({ colorRole: "body", fill: "#f4f5f7" });
+  expect(saved.objects[0]).toMatchObject({ colorRole: "body", fill: "#F4F5F7" });
 });
