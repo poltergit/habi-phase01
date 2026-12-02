@@ -46,6 +46,7 @@ export function EditorCanvas({
   const [guidesEnabled, setGuidesEnabled] = useState(true);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [guides, setGuides] = useState<{ vertical: number | null; horizontal: number | null } | null>(null);
+  const [viewportTransform, setViewportTransform] = useState([1, 0, 0, 1, 0, 0]);
   const snapEnabledRef = useRef(true);
   const guidesEnabledRef = useRef(true);
   const [message, setMessage] = useState("All changes are local until saved.");
@@ -120,11 +121,9 @@ export function EditorCanvas({
       canvas.setDimensions({ width, height });
       const scale = Math.min((width - 96) / document.pixelWidth, (height - 96) / document.pixelHeight, 1);
       const safeScale = Math.max(0.02, scale);
-      canvas.setViewportTransform([
-        safeScale, 0, 0, safeScale,
-        (width - document.pixelWidth * safeScale) / 2,
-        (height - document.pixelHeight * safeScale) / 2,
-      ]);
+      const transform = [safeScale, 0, 0, safeScale, (width - document.pixelWidth * safeScale) / 2, (height - document.pixelHeight * safeScale) / 2];
+      canvas.setViewportTransform(transform);
+      setViewportTransform(transform);
       canvas.requestRenderAll();
     };
 
@@ -317,8 +316,6 @@ export function EditorCanvas({
     }
   }
 
-  const viewportTransform = fabricRef.current?.viewportTransform;
-
   return (
     <section className="flex h-full min-h-0 flex-col">
       <div className="flex h-10 shrink-0 items-center gap-2 overflow-x-auto whitespace-nowrap border-b border-line bg-panel px-3">
@@ -347,14 +344,12 @@ export function EditorCanvas({
       </div>
       <div ref={stageRef} className="habi-canvas-stage relative min-h-0 flex-1 overflow-hidden">
         <canvas ref={elementRef} aria-label="Design canvas" />
-        {guides && viewportTransform && (() => {
+        {guides && (() => {
           const transform = viewportTransform;
-          const stageWidth = stageRef.current?.clientWidth ?? 0;
-          const stageHeight = stageRef.current?.clientHeight ?? 0;
           return (
             <svg aria-hidden="true" className="pointer-events-none absolute inset-0 z-10 h-full w-full">
-              {guides.vertical !== null && <line x1={transform[4] + guides.vertical * transform[0]} x2={transform[4] + guides.vertical * transform[0]} y1="0" y2={stageHeight} stroke="#ff6b9d" strokeWidth="1" strokeDasharray="4 3" />}
-              {guides.horizontal !== null && <line x1="0" x2={stageWidth} y1={transform[5] + guides.horizontal * transform[3]} y2={transform[5] + guides.horizontal * transform[3]} stroke="#ff6b9d" strokeWidth="1" strokeDasharray="4 3" />}
+              {guides.vertical !== null && <line x1={transform[4] + guides.vertical * transform[0]} x2={transform[4] + guides.vertical * transform[0]} y1="0" y2="100%" stroke="#ff6b9d" strokeWidth="1" strokeDasharray="4 3" />}
+              {guides.horizontal !== null && <line x1="0" x2="100%" y1={transform[5] + guides.horizontal * transform[3]} y2={transform[5] + guides.horizontal * transform[3]} stroke="#ff6b9d" strokeWidth="1" strokeDasharray="4 3" />}
             </svg>
           );
         })()}
