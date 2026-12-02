@@ -33,8 +33,19 @@ async function withStore<T>(
     return await new Promise<T>((resolve, reject) => {
       const transaction = db.transaction(STORE, mode);
       const request = fn(transaction.objectStore(STORE));
-      request.onsuccess = () => resolve(request.result);
+      let result: T;
+      let requestCompleted = false;
+
+      request.onsuccess = () => {
+        result = request.result;
+        requestCompleted = true;
+      };
       request.onerror = () => reject(request.error ?? new Error("Local storage request failed."));
+      transaction.oncomplete = () => {
+        if (requestCompleted) resolve(result);
+        else reject(new Error("Local storage transaction completed without a result."));
+      };
+      transaction.onerror = () => reject(transaction.error ?? new Error("Local storage transaction failed."));
       transaction.onabort = () => reject(transaction.error ?? new Error("Local storage transaction aborted."));
     });
   } finally {
