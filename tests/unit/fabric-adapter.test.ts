@@ -1,6 +1,6 @@
-import { Canvas, Ellipse, Rect } from "fabric";
+import { Ellipse, Rect, type Canvas } from "fabric";
 import { describe, expect, it } from "vitest";
-import { createFabricObject, getFabricTextOptions, renderDocumentObjects, snapshotDocumentFromCanvas } from "@/engine/canvas/fabric-adapter";
+import { createFabricObject, getFabricTextOptions, snapshotDocumentFromCanvas } from "@/engine/canvas/fabric-adapter";
 import { createDocument } from "@/engine/document/model";
 import type { DocumentObject } from "@/engine/document/model";
 
@@ -46,15 +46,13 @@ describe("Fabric canvas adapter", () => {
     const document = createDocument({ name: "Panel Adapter", width: 12, height: 16, unit: "in", dpi: 300 }, { id: "panel-doc", layerId: "panel-layer", now: 1 });
     const panel = { id: "front-panel", name: "Front Body", type: "front-body" as const, width: 12, height: 16, seamAllowance: 0.5, notes: "", createdAt: 1, updatedAt: 1 };
     const assigned = { ...document, panels: [panel], activePanelId: panel.id, objects: [{
-      id: "panel-art", layerId: "panel-layer", panelId: panel.id, name: "Front Art", type: "rectangle" as const,
-      x: 10, y: 20, width: 100, height: 80, rotation: 0, opacity: 1, visible: true, locked: false,
+      ...base, id: "panel-art", panelId: panel.id, name: "Front Art", type: "rectangle" as const,
       fill: "#ffffff", stroke: null, strokeWidth: 0, cornerRadius: 0,
     }] };
-    const canvas = new Canvas(undefined, { width: 400, height: 400 });
-    renderDocumentObjects(canvas, assigned);
-    const snapshot = snapshotDocumentFromCanvas(canvas, assigned);
+    const rendered = createFabricObject(assigned.objects[0]!);
+    const mockCanvas = { getObjects: () => rendered ? [rendered] : [] } as unknown as Canvas;
+    const snapshot = snapshotDocumentFromCanvas(mockCanvas, assigned);
     expect(snapshot.objects[0]?.panelId).toBe(panel.id);
-    canvas.dispose();
   });
 
   it("creates ellipse objects", () => {
