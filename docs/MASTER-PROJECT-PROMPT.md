@@ -654,7 +654,7 @@ Build with clear boundaries and reliable communication. Do not complete every ad
 
 **Last updated:** 2026-12-02  
 **Current phase:** Phase 02 (document model, persistence, and initial Fabric canvas on main)  
-**Current milestone:** Persist editable documents in IndexedDB and render/manipulate basic shape and text objects through the Fabric adapter. The document-model milestone was user-validated. Main-branch persistence/canvas code passes GitHub Actions typecheck, lint, 26 unit/integration tests, and production build; interactive browser/E2E verification remains.  
+**Current milestone:** Build a usable object-editing loop with active layers, context-aware properties, bounded undo/redo, and reliable save/reopen. Latest main CI passed typecheck, ESLint, 30 unit/integration tests, 2 Playwright browser tests, and production build.  
 **Product name status:** Working name "Habi" (not final)
 
 Legend: `[ ]` not started, `[~]` in progress, `[x]` done and verified (tests actually run)
@@ -668,8 +668,8 @@ Legend: `[ ]` not started, `[~]` in progress, `[x]` done and verified (tests act
 - [x] Folder architecture created
 - [x] `src/lib/brand.ts` (single source of product name and file extension)
 - [x] Design tokens (dark theme)
-- [~] Vitest / RTL / Playwright / ESLint configured (Vitest, ESLint, tsc, build verified; Playwright configured, browsers not installed, no e2e run yet)
-- [~] `docs/ARCHITECTURE.md` exists; a dedicated implementation roadmap is still needed
+- [x] Vitest / RTL / Playwright / ESLint configured (typecheck, lint, unit/integration, browser e2e, and production build pass in CI)
+- [x] `docs/ARCHITECTURE.md` and `docs/CREATIVE-WORKFLOW-IDEAS.md` document architecture and prioritized generative/apparel workflows
 - [x] `docs/MOCKUP-COVERAGE.md` created (all asset coverage currently none)
 - [x] `public/assets/licenses/` created
 
@@ -684,9 +684,9 @@ Legend: `[ ]` not started, `[~]` in progress, `[x]` done and verified (tests act
 - [x] Versioned document model + serializer (user validated and verified; merged to main)
 - [x] IndexedDB document persistence and legacy metadata upgrade (covered by integration tests)
 - [x] Fabric.js adapter and rectangle/ellipse/editable-text rendering (typecheck, lint, tests, build pass)
-- [~] Browser verification of selection, move, rotate, scale, text editing, and save/reopen
-- [ ] Layer panel (full operations)
-- [ ] Command-based undo/redo
+- [~] Browser verification of selection, move, rotate, scale, text editing, and save/reopen (automated coverage verifies creation, property editing, history, and save/reopen; pointer transform coverage remains)
+- [x] Layer panel operations: create, rename, reorder, hide/show, lock/unlock, delete
+- [x] Bounded undo/redo history with property-edit coalescing and keyboard shortcuts
 - [x] IndexedDB save/open of editable document JSON (manual save; autosave and crash recovery remain later work)
 
 ### Phase 03: Graphic Design Tools
@@ -777,14 +777,14 @@ UI exposure rule: a category is shown only when **Flat = verified** and **Mockup
 - [ ] Font licensing approach
 
 ## Known limitations / gaps
-- Playwright e2e (tests/e2e/workspace.spec.ts) has never been executed; no browser available in the build sandbox.
-- Toolbar tools are disabled placeholders with honest tooltips until Phases 02-03.
-- Properties panel remains a placeholder; Layers panel lists document layers and object counts but does not yet support layer operations.
+- The automated Playwright suite runs in GitHub Actions and currently covers project creation/validation, object property editing, undo/redo, layer create/rename/hide/show/lock/unlock/delete, save, reload, and reopen. Pointer-based transform and text-editing scenarios still need dedicated browser assertions.
+- The left ToolBar still contains disabled tools until their real implementations are delivered; the canvas toolbar's rectangle, ellipse, text, save, undo, and redo controls are functional.
+- Properties are currently single-object controls. Multi-selection, groups, gradients, advanced typography, and full text-on-path are future work.
+- Undo/redo is an in-memory, bounded 100-entry document snapshot history. It is not persisted across reloads.
 - Open tabs are in memory only (reload keeps the current project tab).
-- Editable document JSON is now stored alongside project metadata in IndexedDB; older metadata-only projects are initialized on first open.
-- The initial Fabric canvas renders rectangle, ellipse, and editable text objects. Image assets, autosave, layer operations, editable properties, and undo/redo remain outstanding.
-- GitHub Actions CI is configured; latest run passed typecheck, lint, all 26 unit/integration tests, and production build. Playwright E2E and hands-on browser interaction have not yet been run.
-- UI was never viewed in a real browser by the agent.
+- Editable document JSON is stored alongside project metadata in IndexedDB; older metadata-only projects are initialized on first open.
+- The Fabric canvas renders rectangle, ellipse, and editable text objects. Image assets, autosave, crash recovery, project import/export, and garment assets remain outstanding.
+- Latest GitHub Actions run passed typecheck, ESLint, 30 unit/integration tests, 2 Playwright browser tests, and production build. Automated browser tests are not a substitute for manual visual and print-production validation.
 
 ## Session log
 
@@ -792,7 +792,8 @@ UI exposure rule: a category is shown only when **Flat = verified** and **Mockup
 |---|---|---|---|---|
 | 2026-12-02 | 00 | Scaffolded Next 16, TS strict, Tailwind 4, Zustand, Fabric 7, Vitest, Playwright, tokens, brand.ts, docs | tsc, eslint, vitest (2 pass), next build | Phase 01 workspace shell; install Playwright browsers 
 | 2026-12-02 | 01 | Command registry, shortcut matcher, workspace store, menu bar, tabs, toolbar (tools disabled until their phase), resizable/collapsible dock, project browser, New project dialog with validation, IndexedDB project records, /editor/[id] route | tsc, eslint, vitest (15 pass), next build, curl smoke test (pages return 200). Playwright e2e written but NOT run: browser download blocked in sandbox | Run `npx playwright install chromium` locally, then `npm run test:e2e`; then Phase 02 |
-| 2026-12-02 | 02 | Merged the validated document model; implemented IndexedDB document persistence and legacy upgrade, Fabric adapter, rectangle/ellipse/editable-text creation and transforms, delete key, document-aware layer listing, and GitHub Actions CI directly on main | CI passed: typecheck, ESLint, 26 unit/integration tests, production build. Playwright E2E/browser interaction not run | Perform browser interaction verification; then implement full layer controls, object properties, and command-based undo/redo |
+| 2026-12-02 | 02 | Merged the validated document model; implemented IndexedDB document persistence and legacy upgrade, Fabric adapter, rectangle/ellipse/editable-text creation and transforms, delete key, and GitHub Actions CI directly on main | CI passed: typecheck, ESLint, 26 unit/integration tests, production build; earlier E2E locator issue identified | Implement full layer controls and object properties |
+| 2026-12-02 | 02 | Implemented full layer operations, active-layer object creation, context-aware properties, centering controls, bounded undo/redo with coalescing, keyboard shortcuts, controlled canvas refresh guard, and creative workflow idea roadmap | Latest CI passed: typecheck, ESLint, 30 unit/integration tests, 2 Playwright e2e tests (including properties/history/layers/save-reopen), production build | Add pointer-transform/text-edit E2E coverage, then smart guides/snapping and reusable design recipes |
 
 ---
 
