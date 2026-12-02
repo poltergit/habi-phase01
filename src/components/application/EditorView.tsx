@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { AppShell } from "@/components/application/EditorShell";
 import { EditorCanvas } from "@/components/editor/EditorCanvas";
 import { getProject, getProjectDocument } from "@/storage/indexeddb/projects";
 import { useWorkspace } from "@/state/workspace-store";
 import type { DocumentObject, DocumentObjectPatch, HabiDocument } from "@/engine/document/model";
+import { DocumentHistory } from "@/engine/history/document-history";
 import type { ProjectRecord } from "@/types/project";
 
 function currentTimestamp() { return Date.now(); }
@@ -22,6 +23,9 @@ export function EditorView({ id }: { id: string }) {
   const [state, setState] = useState<EditorState>({ status: "loading" });
   const [activeLayerId, setActiveLayerId] = useState<string | undefined>();
   const [selectedObject, setSelectedObject] = useState<DocumentObject | null>(null);
+  const historyRef = useRef(new DocumentHistory(100, 800));
+  const currentDocumentRef = useRef<HabiDocument | null>(null);
+  const [historyState, setHistoryState] = useState(historyRef.current.availability());
 
   useEffect(() => {
     let cancelled = false;
@@ -46,6 +50,10 @@ export function EditorView({ id }: { id: string }) {
           unit: project.unit,
         });
         setActiveLayerId(document.layers[0]?.id);
+        currentDocumentRef.current = document;
+        historyRef.current.reset();
+        setHistoryState(historyRef.current.availability());
+        setSelectedObject(null);
         setState({ status: "ready", project, document });
       })
       .catch((error: unknown) => {
@@ -61,28 +69,51 @@ export function EditorView({ id }: { id: string }) {
 
   const project = state.status === "ready" ? state.project : null;
   const document = state.status === "ready" ? state.document : null;
-  const handleDocumentChange = (next: HabiDocument) => {
+  const commitDocument = (next: HabiDocument, label: string, coalesceKey?: string) => {
+    const previous = currentDocumentRef.current;
+    if (previous) {
+      historyRef.current.record(previous, next, label, {
+        coalesceKey,
+        timestamp: currentTimestamp(),
+      });
+    }
+    currentDocumentRef.current = next;
     setState((current) => current.status === "ready" ? { ...current, document: next } : current);
+    setHistoryState(historyRef.current.availability());
     if (!next.layers.some((layer) => layer.id === activeLayerId)) {
       setActiveLayerId(next.layers[0]?.id);
     }
     setSelectedObject((current) => current ? next.objects.find((item) => item.id === current.id) ?? null : null);
   };
 
-  const handleObjectUpdate = (objectId: string, patch: DocumentObjectPatch) => {
-    setState((current) => {
-      if (current.status !== "ready") return current;
-      const nextDocument: HabiDocument = {
-        ...current.document,
-        objects: current.document.objects.map((item) =>
-          item.id === objectId ? { ...item, ...patch } as DocumentObject : item
-        ),
-        updatedAt: currentTimestamp(),
-      };
-      return { ...current, document: nextDocument };
-    });
-    setSelectedObject((current) => current?.id === objectId ? { ...current, ...patch } as DocumentObject : current);
+  const handleDocumentChange = (next: HabiDocument) => {
+    commitDocument(next, "Canvas or layer edit");
   };
+
+  const handleObjectUpdate = (objectId: string, patch: DocumentObjectPatch) => {
+    const previous = currentDocumentRef.current;
+    if (!previous) return;
+    const nextDocument: HabiDocument = {
+      ...previous,
+      objects: previous.objects.map((item) =>
+        item.id === objectId ? { ...item, ...patch } as DocumentObject : item
+      ),
+      updatedAt: currentTimestamp(),
+    };
+    const coalesceKey = "property:" + objectId + ":" + Object.keys(patch).sort().join(",");
+    commitDocument(nextDocument, "Edit object property", coalesceKey);
+  };
+
+  const restoreHistoryDocument = (next: HabiDocument | null) => {
+    if (!next) return;
+    currentDocumentRef.current = next;
+    setState((current) => current.status === "ready" ? { ...current, document: next } : current);
+    setSelectedObject((current) => current ? next.objects.find((item) => item.id === current.id) ?? null : null);
+    setHistoryState(historyRef.current.availability());
+  };
+
+  const undo = () => restoreHistoryDocument(historyRef.current.undo());
+  const redo = () => restoreHistoryDocument(historyRef.current.redo());
 
   return (
     <AppShell
@@ -116,6 +147,10 @@ export function EditorView({ id }: { id: string }) {
             activeLayerId={activeLayerId}
             onDocumentChange={handleDocumentChange}
             onSelectionChange={setSelectedObject}
+            canUndo={historyState.canUndo}
+            canRedo={historyState.canRedo}
+            onUndo={undo}
+            onRedo={redo}
           />
         )}
       </div>
