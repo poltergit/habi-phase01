@@ -1,0 +1,146 @@
+import { Canvas, Ellipse, FabricText, Rect, type FabricObject } from "fabric";
+import type { DocumentObject, HabiDocument } from "@/engine/document/model";
+
+type HabiFabricObject = FabricObject & {
+  habiId?: string;
+  habiType?: DocumentObject["type"];
+};
+
+export function createFabricObject(object: DocumentObject, layerOpacity = 1): FabricObject | null {
+  const common = {
+    left: object.x,
+    top: object.y,
+    angle: object.rotation,
+    opacity: object.opacity * layerOpacity,
+    visible: object.visible,
+    selectable: !object.locked,
+    evented: !object.locked && object.visible,
+    objectCaching: false,
+  };
+
+  let rendered: FabricObject;
+  switch (object.type) {
+    case "rectangle":
+      rendered = new Rect({
+        ...common,
+        width: object.width,
+        height: object.height,
+        fill: object.fill,
+        stroke: object.stroke ?? undefined,
+        strokeWidth: object.strokeWidth,
+        rx: object.cornerRadius,
+        ry: object.cornerRadius,
+      });
+      break;
+    case "ellipse":
+      rendered = new Ellipse({
+        ...common,
+        width: object.width,
+        height: object.height,
+        fill: object.fill,
+        stroke: object.stroke ?? undefined,
+        strokeWidth: object.strokeWidth,
+      });
+      break;
+    case "text":
+      rendered = new FabricText(object.text, {
+        ...common,
+        width: object.width,
+        height: object.height,
+        fontFamily: object.fontFamily,
+        fontSize: object.fontSize,
+        fontWeight: object.fontWeight,
+        lineHeight: object.lineHeight,
+        charSpacing: object.fontSize > 0 ? (object.letterSpacing / object.fontSize) * 1000 : 0,
+        textAlign: object.textAlign,
+        fill: object.fill,
+      });
+      break;
+    case "image":
+      // Image assets are intentionally deferred until the asset store is implemented.
+      return null;
+  }
+
+  const tagged = rendered as HabiFabricObject;
+  tagged.habiId = object.id;
+  tagged.habiType = object.type;
+  return rendered;
+}
+
+export function renderDocumentObjects(canvas: Canvas, document: HabiDocument): void {
+  for (const object of document.objects) {
+    const layer = document.layers.find((item) => item.id === object.layerId);
+    if (!layer || !layer.visible) continue;
+    const rendered = createFabricObject(object, layer.opacity);
+    if (rendered) canvas.add(rendered);
+  }
+}
+
+export function snapshotDocumentFromCanvas(canvas: Canvas, document: HabiDocument): HabiDocument {
+  const defaultLayer = document.layers[0];
+  if (!defaultLayer) return document;
+
+  // Preserve objects that are not currently represented on the canvas (e.g. hidden
+  // layers and image assets awaiting the asset pipeline) instead of silently deleting them.
+  const objects: DocumentObject[] = document.objects.filter((item) => {
+    const layer = document.layers.find((candidate) => candidate.id === item.layerId);
+    return item.type === "image" || !layer?.visible;
+  });
+
+  for (const raw of canvas.getObjects()) {
+    const object = raw as HabiFabricObject;
+    if (!object.habiId || !object.habiType) continue;
+
+    const original = document.objects.find((item) => item.id === object.habiId);
+    const base = {
+      id: object.habiId,
+      layerId: original?.layerId ?? defaultLayer.id,
+      name: original?.name ?? object.habiType[0].toUpperCase() + object.habiType.slice(1),
+      x: object.left ?? 0,
+      y: object.top ?? 0,
+      width: Math.max(1, (object.width ?? 1) * (object.scaleX ?? 1)),
+      height: Math.max(1, (object.height ?? 1) * (object.scaleY ?? 1)),
+      rotation: object.angle ?? 0,
+      opacity: object.opacity ?? 1,
+      visible: object.visible ?? true,
+      locked: !object.selectable,
+    };
+
+    if (object instanceof Rect) {
+      objects.push({
+        ...base,
+        type: "rectangle",
+        fill: typeof object.fill === "string" ? object.fill : "#7f9cf5",
+        stroke: typeof object.stroke === "string" ? object.stroke : null,
+        strokeWidth: object.strokeWidth ?? 0,
+        cornerRadius: object.rx ?? 0,
+      });
+    } else if (object instanceof Ellipse) {
+      objects.push({
+        ...base,
+        type: "ellipse",
+        fill: typeof object.fill === "string" ? object.fill : "#7f9cf5",
+        stroke: typeof object.stroke === "string" ? object.stroke : null,
+        strokeWidth: object.strokeWidth ?? 0,
+      });
+    } else if (object instanceof FabricText) {
+      const alignment = ["left", "center", "right"].includes(object.textAlign)
+        ? object.textAlign as "left" | "center" | "right"
+        : "left";
+      objects.push({
+        ...base,
+        type: "text",
+        text: object.text,
+        fontFamily: object.fontFamily || "Arial",
+        fontSize: object.fontSize ?? 48,
+        fontWeight: Number(object.fontWeight) || 400,
+        lineHeight: object.lineHeight ?? 1.16,
+        letterSpacing: ((object.charSpacing ?? 0) / 1000) * (object.fontSize ?? 48),
+        textAlign: alignment,
+        fill: typeof object.fill === "string" ? object.fill : "#ffffff",
+      });
+    }
+  }
+
+  return { ...document, objects, updatedAt: Date.now() };
+}
