@@ -73,12 +73,14 @@ export function EditorCanvas({
     };
     const onAdded = () => setMessage("Unsaved changes");
     canvas.on("object:modified", onModified);
+    canvas.on("object:removed", onModified);
     canvas.on("text:changed", onModified);
     canvas.on("object:added", onAdded);
 
     return () => {
       observer.disconnect();
       canvas.off("object:modified", onModified);
+      canvas.off("object:removed", onModified);
       canvas.off("text:changed", onModified);
       canvas.off("object:added", onAdded);
       fabricRef.current = null;
@@ -86,6 +88,23 @@ export function EditorCanvas({
     };
   // One Fabric instance is created per document. Document changes are applied through canvas events.
   // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [document.id]);
+
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Delete" && event.key !== "Backspace") return;
+      const target = event.target as HTMLElement | null;
+      if (target?.matches("input, textarea, select, [contenteditable='true']")) return;
+      const canvas = fabricRef.current;
+      const active = canvas?.getActiveObject();
+      if (!canvas || !active || (active as typeof active & { isEditing?: boolean }).isEditing) return;
+      event.preventDefault();
+      canvas.remove(active);
+      canvas.discardActiveObject();
+      canvas.requestRenderAll();
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
   }, [document.id]);
 
   const addObject = useCallback((object: DocumentObject) => {
