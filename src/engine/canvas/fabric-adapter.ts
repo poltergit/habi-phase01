@@ -91,13 +91,15 @@ export function snapshotDocumentFromCanvas(canvas: Canvas, document: HabiDocumen
 
   for (const raw of canvas.getObjects()) {
     const object = raw as HabiFabricObject;
-    if (!object.habiId || !object.habiType) continue;
+    const objectId = object.habiId;
+    const objectType = object.habiType;
+    if (!objectId || !objectType) continue;
 
-    const original = document.objects.find((item) => item.id === object.habiId);
+    const original = document.objects.find((item) => item.id === objectId);
     const base = {
-      id: object.habiId,
+      id: objectId,
       layerId: original?.layerId ?? defaultLayer.id,
-      name: original?.name ?? object.habiType[0].toUpperCase() + object.habiType.slice(1),
+      name: original?.name ?? objectType.slice(0, 1).toUpperCase() + objectType.slice(1),
       x: object.left ?? 0,
       y: object.top ?? 0,
       width: Math.max(1, (object.width ?? 1) * (object.scaleX ?? 1)),
@@ -109,7 +111,7 @@ export function snapshotDocumentFromCanvas(canvas: Canvas, document: HabiDocumen
     };
 
     if (object instanceof Rect) {
-      snapshots.set(object.habiId, {
+      snapshots.set(objectId, {
         ...base,
         type: "rectangle",
         fill: typeof object.fill === "string" ? object.fill : "#7f9cf5",
