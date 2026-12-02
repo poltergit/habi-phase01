@@ -19,6 +19,21 @@ test("create a project, edit artwork, save it, and reopen it", async ({ page }) 
   await expect(page.getByLabel("Object name")).toHaveValue("Rectangle");
   await page.getByRole("button", { name: "Redo" }).click();
   await expect(page.getByLabel("Object name")).toHaveValue("Jersey Front");
+
+  await page.getByRole("button", { name: "Add layer" }).click();
+  await page.getByRole("button", { name: "Rename Layer 2" }).click();
+  await page.getByLabel("Layer name").fill("Artwork");
+  await page.getByLabel("Layer name").press("Enter");
+  await expect(page.getByRole("button", { name: "Hide Artwork" })).toBeVisible();
+  await page.getByRole("button", { name: "Hide Artwork" }).click();
+  await expect(page.getByRole("button", { name: "Show Artwork" })).toBeVisible();
+  await page.getByRole("button", { name: "Show Artwork" }).click();
+  await page.getByRole("button", { name: "Lock Artwork" }).click();
+  await expect(page.getByRole("button", { name: "Unlock Artwork" })).toBeVisible();
+  await page.getByRole("button", { name: "Unlock Artwork" }).click();
+  await page.getByRole("button", { name: "Delete Artwork" }).click();
+  await expect(page.getByRole("button", { name: "Rename Artwork" })).toHaveCount(0);
+
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByRole("status")).toHaveText("Saved on this device");
 
