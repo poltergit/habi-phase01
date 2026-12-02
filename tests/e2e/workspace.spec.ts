@@ -201,3 +201,43 @@ test("generates editable player name and number artwork and persists its kit rec
   expect(generated.map((object) => object.text)).toEqual(["QUINIT", "17"]);
   expect(generated.map((object) => object.colorRole)).toEqual(["lettering", "number"]);
 });
+
+
+test("creates measured garment panel records and persists their specifications", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "New project" }).click();
+  await page.getByLabel("Name").fill("Panel Navigator Study");
+  await page.getByRole("button", { name: "Create project" }).click();
+  const navigator = page.getByRole("region", { name: "Garment Panel Navigator" });
+  await navigator.getByRole("button", { name: "Add blank shirt set" }).click();
+  await expect(navigator.getByText("Six blank panel records added. No garment dimensions have been assumed.")).toBeVisible();
+  await navigator.getByLabel("Panel width").fill("24");
+  await navigator.getByLabel("Panel height").fill("28");
+  await navigator.getByLabel("Seam allowance").fill("0.5");
+  await navigator.getByLabel("Panel notes").fill("Measured flat from the approved paper pattern.");
+  await expect(navigator.getByRole("status")).toContainText("User-entered dimensions");
+  await page.getByRole("main").getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.locator('span[role="status"]')).toHaveText("Saved on this device");
+  const saved = await page.evaluate(async () => {
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const request = indexedDB.open("habi", 2);
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+    const json = await new Promise<string>((resolve, reject) => {
+      const tx = db.transaction("projects", "readonly");
+      const request = tx.objectStore("projects").getAll();
+      request.onsuccess = () => {
+        const record = request.result.find((item: { name: string; documentJson?: string }) => item.name === "Panel Navigator Study");
+        if (!record?.documentJson) { reject(new Error("Saved document not found")); return; }
+        resolve(record.documentJson);
+      };
+      request.onerror = () => reject(request.error);
+    });
+    db.close();
+    return JSON.parse(json) as { panels: Array<{ name: string; width: number | null; height: number | null; seamAllowance: number; notes: string }>; activePanelId: string | null };
+  });
+  expect(saved.panels).toHaveLength(6);
+  expect(saved.panels[0]).toMatchObject({ name: "Front Body", width: 24, height: 28, seamAllowance: 0.5, notes: "Measured flat from the approved paper pattern." });
+  expect(saved.activePanelId).toBe(saved.panels[0]?.id);
+});

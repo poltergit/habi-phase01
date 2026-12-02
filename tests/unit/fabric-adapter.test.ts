@@ -41,6 +41,21 @@ describe("Fabric canvas adapter", () => {
     expect((rendered as (typeof rendered & { habiColorRole?: string })).habiColorRole).toBe("body");
   });
 
+  it("preserves garment panel assignments through Fabric snapshots", () => {
+    const document = createDocument({ name: "Panel Adapter", width: 12, height: 16, unit: "in", dpi: 300 }, { id: "panel-doc", layerId: "panel-layer", now: 1 });
+    const panel = { id: "front-panel", name: "Front Body", type: "front-body" as const, width: 12, height: 16, seamAllowance: 0.5, notes: "", createdAt: 1, updatedAt: 1 };
+    const assigned = { ...document, panels: [panel], activePanelId: panel.id, objects: [{
+      id: "panel-art", layerId: "panel-layer", panelId: panel.id, name: "Front Art", type: "rectangle" as const,
+      x: 10, y: 20, width: 100, height: 80, rotation: 0, opacity: 1, visible: true, locked: false,
+      fill: "#ffffff", stroke: null, strokeWidth: 0, cornerRadius: 0,
+    }] };
+    const canvas = new Canvas(undefined, { width: 400, height: 400 });
+    renderDocumentObjects(canvas, assigned);
+    const snapshot = snapshotDocumentFromCanvas(canvas, assigned);
+    expect(snapshot.objects[0]?.panelId).toBe(panel.id);
+    canvas.dispose();
+  });
+
   it("creates ellipse objects", () => {
     const ellipse = createFabricObject({
       ...base,

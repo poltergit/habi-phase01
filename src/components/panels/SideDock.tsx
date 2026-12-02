@@ -11,7 +11,9 @@ import { GARMENT_COLOR_ROLES } from "@/engine/document/model";
 import { applyColorwayToObjects, cloneColorway } from "@/engine/colorways/colorway-engine";
 import { generateRepeatPattern, REPEAT_PATTERN_PALETTES, type RepeatPatternPalette } from "@/engine/patterns/repeat-pattern";
 import { createPlayerKitArtwork } from "@/engine/apparel/player-kit";
-import type { PlayerKitPlacement, PlayerKitPresetId, DocumentPlayerKit } from "@/engine/document/model";
+import type { PlayerKitPlacement, PlayerKitPresetId, DocumentPlayerKit, GarmentPanelType } from "@/engine/document/model";
+import { GARMENT_PANEL_TYPES } from "@/engine/document/model";
+import { createGarmentPanel, addStarterGarmentPanels, updateGarmentPanel, removeGarmentPanel } from "@/engine/apparel/garment-panels";
 
 function createId() { return crypto.randomUUID(); }
 function currentTimestamp() { return Date.now(); }
@@ -57,6 +59,7 @@ export function SideDock({
   const [playerKitPlacement, setPlayerKitPlacement] = useState<PlayerKitPlacement>("back-center");
   const [playerKitPreset, setPlayerKitPreset] = useState<PlayerKitPresetId>("player-number");
   const [playerKitMessage, setPlayerKitMessage] = useState("");
+  const [panelMessage, setPanelMessage] = useState("");
   const activeColorway = document?.colorways.find((item) => item.id === document.activeColorwayId) ?? document?.colorways[0];
 
   useEffect(() => {
@@ -132,6 +135,36 @@ export function SideDock({
     const next = remaining.find((item) => item.id === document.activeColorwayId) ?? remaining[0]!;
     onDocumentChange({ ...document, colorways: remaining, activeColorwayId: next.id, objects: applyColorwayToObjects(document.objects, next), updatedAt: currentTimestamp() });
     setColorwayMessage(`Removed ${colorway.name}; applied ${next.name}.`);
+  };
+
+  const addPanel = () => {
+    if (!document || !onDocumentChange) return;
+    const panel = createGarmentPanel("Custom Panel", "custom");
+    onDocumentChange({ ...document, panels: [...document.panels, panel], activePanelId: panel.id, updatedAt: currentTimestamp() });
+    setPanelMessage("Panel added. Enter actual measurements when available.");
+  };
+  const addStarterPanels = () => {
+    if (!document || !onDocumentChange || document.panels.length > 0) return;
+    try {
+      onDocumentChange(addStarterGarmentPanels(document));
+      setPanelMessage("Six blank panel records added. No garment dimensions have been assumed.");
+    } catch (error) { setPanelMessage(error instanceof Error ? error.message : "Could not add starter panels."); }
+  };
+  const selectPanel = (panelId: string) => {
+    if (!document || !onDocumentChange) return;
+    onDocumentChange({ ...document, activePanelId: panelId, updatedAt: currentTimestamp() });
+  };
+  const editActivePanel = (patch: Parameters<typeof updateGarmentPanel>[2]) => {
+    if (!document || !onDocumentChange || !document.activePanelId) return;
+    try {
+      onDocumentChange({ ...document, panels: updateGarmentPanel(document.panels, document.activePanelId, patch, currentTimestamp()), updatedAt: currentTimestamp() });
+      setPanelMessage("Panel specification updated.");
+    } catch (error) { setPanelMessage(error instanceof Error ? error.message : "Could not update panel."); }
+  };
+  const deletePanel = (panelId: string) => {
+    if (!document || !onDocumentChange) return;
+    onDocumentChange(removeGarmentPanel(document, panelId, currentTimestamp()));
+    setPanelMessage("Panel removed. Assigned artwork was kept and unassigned.");
   };
 
   const generatePlayerKit = () => {
@@ -331,6 +364,13 @@ export function SideDock({
                   <input aria-label="Fill color" type="color" value={selectedObject.fill} onChange={(event) => onObjectUpdate(selectedObject.id, { fill: event.target.value })} className="h-7 w-12 cursor-pointer rounded border border-line bg-canvas" />
                 </label>
               )}
+              <label className="mb-2 flex items-center justify-between gap-2">
+                <span className="text-muted">Garment panel</span>
+                <select aria-label="Garment panel assignment" value={selectedObject.panelId ?? ""} onChange={(event) => onObjectUpdate(selectedObject.id, { panelId: event.target.value || undefined })} className="max-w-[145px] rounded border border-line bg-canvas px-2 py-1.5 text-ink">
+                  <option value="">Unassigned</option>
+                  {(document?.panels ?? []).map((panel) => <option key={panel.id} value={panel.id}>{panel.name}</option>)}
+                </select>
+              </label>
               {"fill" in selectedObject && (
                 <label className="mb-2 flex items-center justify-between gap-2">
                   <span className="text-muted">Garment color role</span>
@@ -388,6 +428,36 @@ export function SideDock({
             <p className="mt-1 text-[10px]">Geometry, color, and type tools adapt to your selection.</p>
           </div>
         )}
+      </section>
+      <section aria-label="Garment Panel Navigator" className="flex max-h-[310px] shrink-0 flex-col border-b border-line">
+        <div className="flex items-center justify-between px-3 py-2"><h2 className="font-medium">Garment Panel Navigator</h2><span className="text-[10px] text-muted">{document?.panels.length ?? 0} panels</span></div>
+        <div className="min-h-0 space-y-2 overflow-y-auto px-3 pb-3 text-xs">
+          <div className="flex gap-1">
+            <button type="button" onClick={addStarterPanels} disabled={!document || !onDocumentChange || document.panels.length > 0} className="flex-1 rounded border border-line px-2 py-1.5 disabled:opacity-40">Add blank shirt set</button>
+            <button type="button" onClick={addPanel} disabled={!document || !onDocumentChange} className="flex-1 rounded border border-accent px-2 py-1.5 text-accent disabled:opacity-40">+ Custom panel</button>
+          </div>
+          <p className="text-[10px] text-muted">Starter panels are blank records only. Dimensions must come from your actual pattern or garment measurements.</p>
+          {(document?.panels ?? []).map((panel) => <div key={panel.id} className={`flex items-center gap-1 rounded border px-2 py-1.5 ${document?.activePanelId === panel.id ? "border-accent bg-raised" : "border-line"}`}>
+            <button type="button" onClick={() => selectPanel(panel.id)} aria-pressed={document?.activePanelId === panel.id} className="min-w-0 flex-1 text-left"><span className="block truncate font-medium">{panel.name}</span><span className="block text-[10px] text-muted">{panel.width !== null && panel.height !== null ? `${panel.width} × ${panel.height} ${document?.unit}` : "Dimensions not entered"}</span></button>
+            <button type="button" aria-label={`Remove ${panel.name}`} onClick={() => deletePanel(panel.id)} className="px-1 text-[var(--hb-danger)]">×</button>
+          </div>)}
+          {(() => {
+            const panel = document?.panels.find((item) => item.id === document.activePanelId);
+            if (!panel) return <p className="text-[10px] text-muted">Choose a panel to edit its specification.</p>;
+            return <div className="space-y-2 rounded border border-line bg-canvas/60 p-2">
+              <label className="block space-y-1"><span className="text-muted">Panel name</span><input aria-label="Panel name" value={panel.name} onChange={(event) => editActivePanel({ name: event.target.value })} maxLength={60} className="w-full rounded border border-line bg-canvas px-2 py-1.5 text-ink" /></label>
+              <label className="block space-y-1"><span className="text-muted">Panel type</span><select aria-label="Panel type" value={panel.type} onChange={(event) => editActivePanel({ type: event.target.value as GarmentPanelType })} className="w-full rounded border border-line bg-canvas px-2 py-1.5 text-ink">{GARMENT_PANEL_TYPES.map((type) => <option key={type} value={type}>{type.replace("-", " ")}</option>)}</select></label>
+              <div className="grid grid-cols-2 gap-2">
+                <label className="space-y-1"><span className="text-muted">Width · {document?.unit}</span><input aria-label="Panel width" type="number" min="0.01" step="0.01" value={panel.width ?? ""} onChange={(event) => editActivePanel({ width: event.target.value === "" ? null : Number(event.target.value) })} className="w-full rounded border border-line bg-canvas px-2 py-1.5 text-ink" /></label>
+                <label className="space-y-1"><span className="text-muted">Height · {document?.unit}</span><input aria-label="Panel height" type="number" min="0.01" step="0.01" value={panel.height ?? ""} onChange={(event) => editActivePanel({ height: event.target.value === "" ? null : Number(event.target.value) })} className="w-full rounded border border-line bg-canvas px-2 py-1.5 text-ink" /></label>
+              </div>
+              <label className="block space-y-1"><span className="text-muted">Seam allowance · {document?.unit}</span><input aria-label="Seam allowance" type="number" min="0" step="0.1" value={panel.seamAllowance} onChange={(event) => editActivePanel({ seamAllowance: Number(event.target.value) })} className="w-full rounded border border-line bg-canvas px-2 py-1.5 text-ink" /></label>
+              <label className="block space-y-1"><span className="text-muted">Construction / measurement notes</span><textarea aria-label="Panel notes" rows={2} value={panel.notes} onChange={(event) => editActivePanel({ notes: event.target.value })} maxLength={1000} className="w-full resize-y rounded border border-line bg-canvas px-2 py-1.5 text-ink" /></label>
+              <p role="status" className="text-[10px] text-muted">{panel.width !== null && panel.height !== null ? "User-entered dimensions · not independently verified" : panel.width !== null || panel.height !== null ? "Partial measurement · complete the remaining dimension" : "Unmeasured · enter dimensions when known"}</p>
+              {panelMessage && <p className="text-[10px] text-muted">{panelMessage}</p>}
+            </div>;
+          })()}
+        </div>
       </section>
       <section aria-label="Colorway Studio" className="flex max-h-[280px] shrink-0 flex-col border-b border-line">
         <div className="flex items-center justify-between px-3 py-2"><h2 className="font-medium">Colorway Studio</h2><span className="text-[10px] text-muted">{document?.colorways.length ?? 0} variants</span></div>

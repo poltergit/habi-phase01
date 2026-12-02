@@ -654,7 +654,7 @@ Build with clear boundaries and reliable communication. Do not complete every ad
 
 **Last updated:** 2026-12-02  
 **Current phase:** Phase 02 (document model, persistence, and initial Fabric canvas on main)  
-**Current milestone:** Smart snapping/guides, multi-selection alignment/distribution, Style Kits, Typography Composition Lab, Repeat Pattern Lab, Colorway Studio, and the first Jersey Number & Player Kit Builder are implemented on main. Player kits create editable name/number text objects and persist player metadata; canvas placement presets are proportional aids, not verified garment templates. Latest browser/production CI verification is pending.  
+**Current milestone:** Smart snapping/guides, multi-selection alignment/distribution, Style Kits, Typography Composition Lab, Repeat Pattern Lab, Colorway Studio, and the first Jersey Number & Player Kit Builder and the first Garment Panel Navigator schema are implemented on main. Player kits create editable name/number text objects and persist player metadata; canvas placement presets are proportional aids, not verified garment templates. Latest browser/production CI verification is pending.  
 **Product name status:** Working name "Habi" (not final)
 
 Legend: `[ ]` not started, `[~]` in progress, `[x]` done and verified (tests actually run)

@@ -81,6 +81,23 @@ describe("document model", () => {
     expect(deserializeDocument(serializeDocument(withKit)).playerKits).toEqual([playerKit]);
   });
 
+  it("migrates legacy documents without garment panels and validates panel assignments", () => {
+    const document = createDocument(input, { id: "panel-doc", layerId: "panel-layer", now: 123 });
+    const legacy = { ...document } as Record<string, unknown>;
+    delete legacy.panels; delete legacy.activePanelId;
+    const restored = deserializeDocument(JSON.stringify(legacy));
+    expect(restored.panels).toEqual([]);
+    expect(restored.activePanelId).toBeNull();
+    const panel = { id: "front", name: "Front Body", type: "front-body", width: 24, height: 28, seamAllowance: 0.5, notes: "Measured flat", createdAt: 123, updatedAt: 123 };
+    const assigned = { ...document, panels: [panel], activePanelId: "front", objects: [{
+      id: "art", layerId: "panel-layer", panelId: "front", name: "Front print", type: "rectangle",
+      x: 0, y: 0, width: 100, height: 100, rotation: 0, opacity: 1, visible: true, locked: false,
+      fill: "#ffffff", stroke: null, strokeWidth: 0, cornerRadius: 0,
+    }] };
+    expect(deserializeDocument(serializeDocument(assigned))).toEqual(assigned);
+    expect(() => serializeDocument({ ...assigned, objects: assigned.objects.map((object) => ({ ...object, panelId: "missing" })) })).toThrow(DocumentFormatError);
+  });
+
   it("rejects objects that point to missing layers", () => {
     const document = createDocument(input, { id: "doc-1", layerId: "layer-1", now: 123 });
     const invalid = {

@@ -5,6 +5,7 @@ type HabiFabricObject = FabricObject & {
   habiId?: string;
   habiType?: DocumentObject["type"];
   habiColorRole?: DocumentObject["colorRole"];
+  habiPanelId?: DocumentObject["panelId"];
 };
 
 export function getFabricTextOptions(object: TextObject) {
@@ -78,6 +79,7 @@ export function createFabricObject(object: DocumentObject, layerOpacity = 1, lay
   tagged.habiId = object.id;
   tagged.habiType = object.type;
   tagged.habiColorRole = object.colorRole;
+  tagged.habiPanelId = object.panelId;
   return rendered;
 }
 
@@ -127,6 +129,7 @@ export function snapshotDocumentFromCanvas(canvas: Canvas, document: HabiDocumen
       visible: object.visible ?? true,
       locked: original?.locked ?? !object.selectable,
       colorRole: object.habiColorRole ?? original?.colorRole,
+      panelId: object.habiPanelId ?? original?.panelId,
     };
 
     if (object instanceof Rect) {

@@ -47,7 +47,7 @@ Latest GitHub Actions run #47 passed: typecheck, ESLint, 35 unit/integration tes
 - Properties remain single-object controls; multi-selection transforms and grouping, advanced fills, gradients, and richer typography remain future work. Alignment/distribution actions operate on Fabric multi-selection and persist object coordinates.
 - Undo/redo history is in-memory, bounded, and not restored across reloads. It stores document snapshots; a more granular command representation may be warranted as asset-heavy documents arrive.
 - Project import/export and native .habi packaging are not implemented.
-- No verified garment flat templates, presentation mockups, or 3D garment models are bundled yet.
+- No verified garment flat templates, presentation mockups, or 3D garment models are bundled yet. The Garment Panel Navigator stores user-entered measurements only; it does not provide production pattern shapes, grading, seam geometry, or verified fit data.
 - Manual visual review on the user's target device is still recommended; automated browser tests do not replace design/production validation.
 
 

@@ -40,6 +40,7 @@ export interface ObjectTransform {
 
 interface BaseDocumentObject extends ObjectTransform {
   id: string;
+  panelId?: string;
   colorRole?: GarmentColorRole;
   layerId: string;
   name: string;
@@ -89,6 +90,7 @@ export type DocumentObject = RectangleObject | EllipseObject | TextObject | Imag
 export type DocumentObjectPatch = Partial<ObjectTransform> & {
   name?: string;
   colorRole?: GarmentColorRole;
+  panelId?: string;
   fill?: string;
   stroke?: string | null;
   strokeWidth?: number;
@@ -138,6 +140,12 @@ export interface DocumentPlayerKit {
   createdAt: number;
   updatedAt: number;
 }
+export const GARMENT_PANEL_TYPES = ["front-body", "back-body", "left-sleeve", "right-sleeve", "collar", "cuff", "pocket", "custom"] as const;
+export type GarmentPanelType = (typeof GARMENT_PANEL_TYPES)[number];
+export interface GarmentPanel {
+  id: string; name: string; type: GarmentPanelType; width: number | null; height: number | null;
+  seamAllowance: number; notes: string; createdAt: number; updatedAt: number;
+}
 
 export type DocumentBackground =
   | { type: "transparent" }
@@ -160,6 +168,8 @@ export interface HabiDocument {
   objects: DocumentObject[];
   patterns: RepeatPatternDefinition[];
   playerKits: DocumentPlayerKit[];
+  panels: GarmentPanel[];
+  activePanelId: string | null;
   colorways: DocumentColorway[];
   activeColorwayId: string;
   createdAt: number;
@@ -220,6 +230,8 @@ export function createDocument(
     objects: [],
     patterns: [],
     playerKits: [],
+    panels: [],
+    activePanelId: null,
     colorways: DEFAULT_COLORWAYS.map((item) => ({ ...item, colors: { ...item.colors } })),
     activeColorwayId: DEFAULT_COLORWAYS[0]!.id,
     createdAt: now,

@@ -12,6 +12,8 @@ import {
   type RepeatPatternDefinition,
   type RepeatPatternKind,
   type DocumentPlayerKit,
+  GARMENT_PANEL_TYPES,
+  type GarmentPanel,
 } from "./model";
 
 const BLEND_MODES: BlendMode[] = ["normal", "multiply", "screen", "overlay"];
@@ -59,7 +61,8 @@ function validateObject(value: unknown): value is DocumentObject {
     && isFiniteNumber(value.opacity) && value.opacity >= 0 && value.opacity <= 1
     && typeof value.visible === "boolean"
     && typeof value.locked === "boolean"
-    && (value.colorRole === undefined || GARMENT_COLOR_ROLES.includes(value.colorRole as (typeof GARMENT_COLOR_ROLES)[number]));
+    && (value.colorRole === undefined || GARMENT_COLOR_ROLES.includes(value.colorRole as (typeof GARMENT_COLOR_ROLES)[number]))
+    && (value.panelId === undefined || isNonEmptyString(value.panelId));
 
   if (!baseValid) return false;
 
@@ -129,6 +132,17 @@ function validatePlayerKit(value: unknown): value is DocumentPlayerKit {
     && isFiniteNumber(value.createdAt) && isFiniteNumber(value.updatedAt);
 }
 
+function validateGarmentPanel(value: unknown): value is GarmentPanel {
+  if (!isRecord(value)) return false;
+  return isNonEmptyString(value.id) && isNonEmptyString(value.name)
+    && GARMENT_PANEL_TYPES.includes(value.type as (typeof GARMENT_PANEL_TYPES)[number])
+    && (value.width === null || (isFiniteNumber(value.width) && value.width > 0))
+    && (value.height === null || (isFiniteNumber(value.height) && value.height > 0))
+    && isFiniteNumber(value.seamAllowance) && value.seamAllowance >= 0
+    && typeof value.notes === "string" && value.notes.length <= 1000
+    && isFiniteNumber(value.createdAt) && isFiniteNumber(value.updatedAt);
+}
+
 function validateColorway(value: unknown): value is DocumentColorway {
   if (!isRecord(value) || !isRecord(value.colors)) return false;
   const colors = value.colors as Record<string, unknown>;
@@ -170,6 +184,16 @@ export function assertValidDocument(value: unknown): asserts value is HabiDocume
   if (!Array.isArray(value.patterns) || !value.patterns.every(validatePattern)) {
     throw new DocumentFormatError("The project contains an invalid repeat-pattern definition.");
   }
+  if (!Array.isArray(value.panels) || !value.panels.every(validateGarmentPanel)
+    || !(value.activePanelId === null || isNonEmptyString(value.activePanelId))) {
+    throw new DocumentFormatError("The project contains an invalid garment panel collection.");
+  }
+  if (new Set((value.panels as GarmentPanel[]).map((item) => item.id)).size !== value.panels.length) {
+    throw new DocumentFormatError("Garment panel IDs must be unique.");
+  }
+  if (value.activePanelId !== null && !(value.panels as GarmentPanel[]).some((item) => item.id === value.activePanelId)) {
+    throw new DocumentFormatError("The active garment panel must exist in the project.");
+  }
   if (!Array.isArray(value.playerKits) || !value.playerKits.every(validatePlayerKit)) {
     throw new DocumentFormatError("The project contains an invalid player-kit collection.");
   }
@@ -196,12 +220,14 @@ export function assertValidDocument(value: unknown): asserts value is HabiDocume
     if (!layerIds.has(pattern.layerId)) throw new DocumentFormatError("Every pattern must reference an existing layer.");
     patternIds.add(pattern.id);
   }
+  const panelIds = new Set((value.panels as GarmentPanel[]).map((panel) => panel.id));
   const objectIds = new Set<string>();
   for (const object of value.objects as DocumentObject[]) {
     if (objectIds.has(object.id)) throw new DocumentFormatError("Object IDs must be unique.");
     if (!layerIds.has(object.layerId)) {
       throw new DocumentFormatError("Every object must reference an existing layer.");
     }
+    if (object.panelId !== undefined && !panelIds.has(object.panelId)) throw new DocumentFormatError("Every panel-assigned object must reference an existing garment panel.");
     objectIds.add(object.id);
   }
 }
@@ -220,6 +246,8 @@ export function deserializeDocument(serialized: string): HabiDocument {
   }
   if (isRecord(parsed) && !Array.isArray(parsed.patterns)) parsed.patterns = [];
   if (isRecord(parsed) && !Array.isArray(parsed.playerKits)) parsed.playerKits = [];
+  if (isRecord(parsed) && !Array.isArray(parsed.panels)) { parsed.panels = []; parsed.activePanelId = null; }
+  if (isRecord(parsed) && parsed.activePanelId === undefined) parsed.activePanelId = null;
   if (isRecord(parsed) && (!Array.isArray(parsed.colorways) || parsed.colorways.length === 0)) {
     parsed.colorways = DEFAULT_COLORWAYS.map((item) => ({ ...item, colors: { ...item.colors } }));
     parsed.activeColorwayId = DEFAULT_COLORWAYS[0]!.id;
