@@ -109,6 +109,6 @@ test("applies editable apparel typography and persists the styling",async({page}
  await expect(page.getByLabel("Font weight")).toHaveValue("900");await expect(page.getByLabel("Text outline width")).toHaveValue("5");
  await page.getByLabel("Letter spacing").fill("-3");await page.getByLabel("Line height").fill("0.95");
  await page.getByRole("main").getByRole("button",{name:"Save",exact:true}).click();await expect(page.getByRole("status")).toHaveText("Saved on this device");
- await page.reload();await page.getByRole("button",{name:/^Typography Lab/}).click();await expect(page).toHaveURL(/\/editor\//);
+ await page.reload();await expect(page).toHaveURL(/\/editor\//);
  await expect(page.getByLabel("Text content")).toHaveValue("42");await expect(page.getByLabel("Font weight")).toHaveValue("900");await expect(page.getByLabel("Text outline width")).toHaveValue("5");
 });
