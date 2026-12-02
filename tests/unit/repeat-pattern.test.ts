@@ -16,7 +16,7 @@ describe("repeat pattern engine", () => {
     const first = generateRepeatPattern(definition, 720, 720);
     const second = generateRepeatPattern(definition, 720, 720);
     const geometry = (objects: ReturnType<typeof generateRepeatPattern>) =>
-      objects.map(({ type, x, y, width, height, rotation, fill }) => ({ type, x, y, width, height, rotation, fill }));
+      objects.map((object) => ({ type: object.type, x: object.x, y: object.y, width: object.width, height: object.height, rotation: object.rotation, fill: "fill" in object ? object.fill : null }));
     expect(first.length).toBeGreaterThan(0);
     expect(geometry(first)).toEqual(geometry(second));
   });
