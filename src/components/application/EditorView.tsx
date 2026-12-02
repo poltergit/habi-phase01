@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { AppShell } from "@/components/application/EditorShell";
 import { EditorCanvas } from "@/components/editor/EditorCanvas";
-import { getProjectDocument } from "@/storage/indexeddb/projects";
+import { getProject, getProjectDocument } from "@/storage/indexeddb/projects";
 import { useWorkspace } from "@/state/workspace-store";
 import type { HabiDocument } from "@/engine/document/model";
 import type { ProjectRecord } from "@/types/project";
@@ -28,7 +28,6 @@ export function EditorView({ id }: { id: string }) {
           setState({ status: "missing" });
           return;
         }
-        const { getProject } = await import("@/storage/indexeddb/projects");
         const project = await getProject(id);
         if (cancelled) return;
         if (!project) {
