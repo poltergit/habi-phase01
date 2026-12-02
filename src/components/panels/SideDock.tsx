@@ -300,7 +300,7 @@ export function SideDock({
           </div>
         )}
       </section>
-      <section aria-label="Style Kits" className="flex max-h-[300px] shrink-0 flex-col border-b border-line">
+      <section aria-label="Style Kits" className="flex max-h-[180px] shrink-0 flex-col border-b border-line">
         <div className="flex items-center justify-between px-3 py-2">
           <h2 className="font-medium">Style Kits</h2>
           <span className="text-[10px] text-muted">{recipes.length} saved</span>
@@ -338,7 +338,7 @@ export function SideDock({
           {recipeMessage && <p role="status" className="text-[10px] text-muted">{recipeMessage}</p>}
         </div>
       </section>
-      <section aria-label="Repeat Pattern Lab" className="flex max-h-[320px] shrink-0 flex-col border-b border-line">
+      <section aria-label="Repeat Pattern Lab" className="flex max-h-[200px] shrink-0 flex-col border-b border-line">
         <div className="flex items-center justify-between px-3 py-2">
           <h2 className="font-medium">Repeat Pattern Lab</h2>
           <span className="text-[10px] text-muted">{document?.patterns.length ?? 0} saved</span>
