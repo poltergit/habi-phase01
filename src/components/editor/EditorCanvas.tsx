@@ -14,16 +14,20 @@ export function EditorCanvas({
   document,
   onDocumentChange,
   activeLayerId,
+  onSelectionChange,
 }: {
   document: HabiDocument;
   onDocumentChange: (document: HabiDocument) => void;
   activeLayerId?: string;
+  onSelectionChange?: (object: DocumentObject | null) => void;
 }) {
   const stageRef = useRef<HTMLDivElement>(null);
   const elementRef = useRef<HTMLCanvasElement>(null);
   const fabricRef = useRef<Canvas | null>(null);
   const documentRef = useRef(document);
   const layersRef = useRef(document.layers);
+  const syncedObjectsRef = useRef(document.objects);
+  const onSelectionChangeRef = useRef(onSelectionChange);
   const onDocumentChangeRef = useRef(onDocumentChange);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("All changes are local until saved.");
@@ -36,19 +40,29 @@ export function EditorCanvas({
     onDocumentChangeRef.current = onDocumentChange;
   }, [onDocumentChange]);
 
+  useEffect(() => {
+    onSelectionChangeRef.current = onSelectionChange;
+  }, [onSelectionChange]);
+
   // Layer edits are applied as a controlled canvas refresh. Ordinary object transforms
   // keep the same layer array reference, so they do not interrupt pointer interaction.
   useEffect(() => {
-    if (layersRef.current === document.layers) return;
+    const layersChanged = layersRef.current !== document.layers;
+    const objectsChanged = syncedObjectsRef.current !== document.objects;
+    if (!layersChanged && !objectsChanged) return;
     layersRef.current = document.layers;
+    syncedObjectsRef.current = document.objects;
     const canvas = fabricRef.current;
     if (!canvas) return;
+    const selectedId = (canvas.getActiveObject() as { habiId?: string } | undefined)?.habiId;
     canvas.clear();
     canvas.backgroundColor = document.background.type === "solid" ? document.background.color : "transparent";
     renderDocumentObjects(canvas, document);
+    const restored = selectedId ? canvas.getObjects().find((item) => (item as typeof item & { habiId?: string }).habiId === selectedId) : undefined;
+    if (restored) canvas.setActiveObject(restored);
     canvas.requestRenderAll();
     setMessage("Unsaved changes");
-  }, [document.layers, document.background, document]);
+  }, [document.layers, document.objects, document.background, document]);
 
   useEffect(() => {
     const element = elementRef.current;
@@ -63,6 +77,8 @@ export function EditorCanvas({
     });
     fabricRef.current = canvas;
     renderDocumentObjects(canvas, document);
+    syncedObjectsRef.current = document.objects;
+    layersRef.current = document.layers;
 
     const fit = () => {
       const width = Math.max(1, stage.clientWidth);
@@ -85,10 +101,21 @@ export function EditorCanvas({
     const onModified = () => {
       const next = snapshotDocumentFromCanvas(canvas, documentRef.current);
       documentRef.current = next;
+      syncedObjectsRef.current = next.objects;
       onDocumentChangeRef.current(next);
       setMessage("Unsaved changes");
     };
     const onAdded = () => setMessage("Unsaved changes");
+    const onSelection = () => {
+      const active = canvas.getActiveObject() as { habiId?: string } | undefined;
+      const selected = active?.habiId
+        ? documentRef.current.objects.find((item) => item.id === active.habiId) ?? null
+        : null;
+      onSelectionChangeRef.current?.(selected);
+    };
+    canvas.on("selection:created", onSelection);
+    canvas.on("selection:updated", onSelection);
+    canvas.on("selection:cleared", onSelection);
     canvas.on("object:modified", onModified);
     canvas.on("object:removed", onModified);
     canvas.on("text:changed", onModified);
@@ -96,6 +123,9 @@ export function EditorCanvas({
 
     return () => {
       observer.disconnect();
+      canvas.off("selection:created", onSelection);
+      canvas.off("selection:updated", onSelection);
+      canvas.off("selection:cleared", onSelection);
       canvas.off("object:modified", onModified);
       canvas.off("object:removed", onModified);
       canvas.off("text:changed", onModified);
@@ -139,9 +169,11 @@ export function EditorCanvas({
       updatedAt: Date.now(),
     };
     documentRef.current = next;
+    syncedObjectsRef.current = next.objects;
     onDocumentChangeRef.current(next);
+    onSelectionChangeRef.current?.(object);
     setMessage("Unsaved changes");
-  }, [activeLayerId]);
+  }, []);
 
   const addRectangle = () => {
     const layer = documentRef.current.layers.find((item) => item.id === activeLayerId) ?? documentRef.current.layers[0];
@@ -188,6 +220,7 @@ export function EditorCanvas({
         : documentRef.current;
       await saveProjectDocument(current.id, current);
       documentRef.current = current;
+      syncedObjectsRef.current = current.objects;
       onDocumentChangeRef.current(current);
       setMessage("Saved on this device");
     } catch (error) {
