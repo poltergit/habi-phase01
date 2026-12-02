@@ -15,11 +15,19 @@ export function EditorCanvas({
   onDocumentChange,
   activeLayerId,
   onSelectionChange,
+  canUndo = false,
+  canRedo = false,
+  onUndo,
+  onRedo,
 }: {
   document: HabiDocument;
   onDocumentChange: (document: HabiDocument) => void;
   activeLayerId?: string;
   onSelectionChange?: (object: DocumentObject | null) => void;
+  canUndo?: boolean;
+  canRedo?: boolean;
+  onUndo?: () => void;
+  onRedo?: () => void;
 }) {
   const stageRef = useRef<HTMLDivElement>(null);
   const elementRef = useRef<HTMLCanvasElement>(null);
@@ -28,6 +36,8 @@ export function EditorCanvas({
   const layersRef = useRef(document.layers);
   const syncedObjectsRef = useRef(document.objects);
   const onSelectionChangeRef = useRef(onSelectionChange);
+  const onUndoRef = useRef(onUndo);
+  const onRedoRef = useRef(onRedo);
   const onDocumentChangeRef = useRef(onDocumentChange);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("All changes are local until saved.");
@@ -43,6 +53,11 @@ export function EditorCanvas({
   useEffect(() => {
     onSelectionChangeRef.current = onSelectionChange;
   }, [onSelectionChange]);
+
+  useEffect(() => {
+    onUndoRef.current = onUndo;
+    onRedoRef.current = onRedo;
+  }, [onUndo, onRedo]);
 
   // Layer edits are applied as a controlled canvas refresh. Ordinary object transforms
   // keep the same layer array reference, so they do not interrupt pointer interaction.
@@ -139,6 +154,12 @@ export function EditorCanvas({
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "z") {
+        event.preventDefault();
+        if (event.shiftKey) onRedoRef.current?.();
+        else onUndoRef.current?.();
+        return;
+      }
       if (event.key !== "Delete" && event.key !== "Backspace") return;
       const target = event.target as HTMLElement | null;
       if (target?.matches("input, textarea, select, [contenteditable='true']")) return;
@@ -221,7 +242,6 @@ export function EditorCanvas({
       await saveProjectDocument(current.id, current);
       documentRef.current = current;
       syncedObjectsRef.current = current.objects;
-      onDocumentChangeRef.current(current);
       setMessage("Saved on this device");
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Could not save this project.");
@@ -233,6 +253,9 @@ export function EditorCanvas({
   return (
     <section className="flex h-full min-h-0 flex-col">
       <div className="flex h-10 shrink-0 items-center gap-2 border-b border-line bg-panel px-3">
+        <button type="button" onClick={onUndo} disabled={!canUndo} title="Undo (Ctrl/Cmd + Z)" aria-label="Undo" className="rounded border border-line px-2 py-1 hover:bg-raised disabled:cursor-not-allowed disabled:opacity-35">↶</button>
+        <button type="button" onClick={onRedo} disabled={!canRedo} title="Redo (Ctrl/Cmd + Shift + Z)" aria-label="Redo" className="rounded border border-line px-2 py-1 hover:bg-raised disabled:cursor-not-allowed disabled:opacity-35">↷</button>
+        <span className="mx-1 h-5 border-l border-line" />
         <button type="button" onClick={addRectangle} className="rounded border border-line px-2 py-1 hover:bg-raised">Rectangle</button>
         <button type="button" onClick={addEllipse} className="rounded border border-line px-2 py-1 hover:bg-raised">Ellipse</button>
         <button type="button" onClick={addText} className="rounded border border-line px-2 py-1 hover:bg-raised">Text</button>
