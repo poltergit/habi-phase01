@@ -119,10 +119,11 @@ function validatePattern(value: unknown): value is RepeatPatternDefinition {
 
 function validateColorway(value: unknown): value is DocumentColorway {
   if (!isRecord(value) || !isRecord(value.colors)) return false;
+  const colors = value.colors as Record<string, unknown>;
   return isNonEmptyString(value.id) && isNonEmptyString(value.name)
     && typeof value.description === "string" && typeof value.builtin === "boolean"
     && isFiniteNumber(value.createdAt) && isFiniteNumber(value.updatedAt)
-    && GARMENT_COLOR_ROLES.every((role) => typeof value.colors?.[role] === "string" && /^#[0-9a-f]{6}$/i.test(value.colors[role] as string));
+    && GARMENT_COLOR_ROLES.every((role) => typeof colors[role] === "string" && /^#[0-9a-f]{6}$/i.test(colors[role] as string));
 }
 function validateBackground(value: unknown): value is DocumentBackground {
   if (!isRecord(value)) return false;
