@@ -653,8 +653,8 @@ Build with clear boundaries and reliable communication. Do not complete every ad
 # 23. PROGRESS TRACKER (UPDATE EVERY SESSION)
 
 **Last updated:** 2026-12-02  
-**Current phase:** Phase 01 (code complete; e2e not yet run)  
-**Current milestone:** _(describe)_  
+**Current phase:** Phase 02 (document model and serializer started on `phase-02/document-model`)  
+**Current milestone:** Establish the versioned editable document model and validated JSON serialization; implementation is committed to the Phase 02 feature branch but has not yet been locally tested.  
 **Product name status:** Working name "Habi" (not final)
 
 Legend: `[ ]` not started, `[~]` in progress, `[x]` done and verified (tests actually run)
@@ -664,14 +664,14 @@ Legend: `[ ]` not started, `[~]` in progress, `[x]` done and verified (tests act
 ### Phase 00: Foundation
 - [x] Environment audit
 - [x] Repo + Next.js + TypeScript (strict)
-- [x] Core dependencies installed and license-checked
+- [~] Core dependencies installed; a complete dependency license audit is not documented yet
 - [x] Folder architecture created
-- [ ] `src/lib/brand.ts` (single source of product name and file extension)
+- [x] `src/lib/brand.ts` (single source of product name and file extension)
 - [x] Design tokens (dark theme)
 - [~] Vitest / RTL / Playwright / ESLint configured (Vitest, ESLint, tsc, build verified; Playwright configured, browsers not installed, no e2e run yet)
-- [ ] `docs/ARCHITECTURE.md` and implementation plan written
-- [ ] `docs/MOCKUP-COVERAGE.md` created (empty matrix)
-- [ ] `public/assets/licenses/` created
+- [~] `docs/ARCHITECTURE.md` exists; a dedicated implementation roadmap is still needed
+- [x] `docs/MOCKUP-COVERAGE.md` created (all asset coverage currently none)
+- [x] `public/assets/licenses/` created
 
 ### Phase 01: Workspace
 - [x] Shell layout (menus, tools, canvas area, panels, status bar)
@@ -681,7 +681,7 @@ Legend: `[ ]` not started, `[~]` in progress, `[x]` done and verified (tests act
 - [x] Document tabs
 
 ### Phase 02: Document and Canvas Engine
-- [ ] Document model + serializer
+- [~] Document model + serializer (implemented on feature branch; pending local typecheck, lint, and tests)
 - [ ] Canvas rendering abstraction over Fabric.js
 - [ ] Selection, move, rotate, scale
 - [ ] Layer panel (full operations)
@@ -770,7 +770,7 @@ UI exposure rule: a category is shown only when **Flat = verified** and **Mockup
 | Other merchandise | none | none | none | | | no |
 
 ## Open decisions
-- [x] Final product name: Habi
+- [ ] Final product name (Habi remains the working name; verify domain, trademark, and app-store availability)
 - [ ] Supplier templates available from the shop (list suppliers, confirm permission)
 - [ ] Real garment measurements to capture in the shop (per category and size)
 - [ ] Font licensing approach
