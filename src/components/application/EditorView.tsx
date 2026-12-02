@@ -9,6 +9,8 @@ import { useWorkspace } from "@/state/workspace-store";
 import type { DocumentObject, DocumentObjectPatch, HabiDocument } from "@/engine/document/model";
 import type { ProjectRecord } from "@/types/project";
 
+function currentTimestamp() { return Date.now(); }
+
 type EditorState =
   | { status: "loading" }
   | { status: "missing" }
@@ -75,7 +77,7 @@ export function EditorView({ id }: { id: string }) {
         objects: current.document.objects.map((item) =>
           item.id === objectId ? { ...item, ...patch } as DocumentObject : item
         ),
-        updatedAt: Date.now(),
+        updatedAt: currentTimestamp(),
       };
       return { ...current, document: nextDocument };
     });
