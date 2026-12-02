@@ -1,4 +1,4 @@
-import { Canvas, Ellipse, FabricText, Rect, type FabricObject } from "fabric";
+import { Canvas, Ellipse, IText, Rect, type FabricObject } from "fabric";
 import type { DocumentObject, HabiDocument } from "@/engine/document/model";
 
 type HabiFabricObject = FabricObject & {
@@ -43,7 +43,7 @@ export function createFabricObject(object: DocumentObject, layerOpacity = 1, lay
       });
       break;
     case "text":
-      rendered = new FabricText(object.text, {
+      rendered = new IText(object.text, {
         ...common,
         width: object.width,
         height: object.height,
@@ -51,6 +51,7 @@ export function createFabricObject(object: DocumentObject, layerOpacity = 1, lay
         fontSize: object.fontSize,
         fontWeight: object.fontWeight,
         lineHeight: object.lineHeight,
+        editable: true,
         charSpacing: object.fontSize > 0 ? (object.letterSpacing / object.fontSize) * 1000 : 0,
         textAlign: object.textAlign,
         fill: object.fill,
@@ -123,7 +124,7 @@ export function snapshotDocumentFromCanvas(canvas: Canvas, document: HabiDocumen
         stroke: typeof object.stroke === "string" ? object.stroke : null,
         strokeWidth: object.strokeWidth ?? 0,
       });
-    } else if (object instanceof FabricText) {
+    } else if (object instanceof IText) {
       const alignment = ["left", "center", "right"].includes(object.textAlign)
         ? object.textAlign as "left" | "center" | "right"
         : "left";
