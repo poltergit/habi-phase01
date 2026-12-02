@@ -6,15 +6,15 @@ type HabiFabricObject = FabricObject & {
   habiType?: DocumentObject["type"];
 };
 
-export function createFabricObject(object: DocumentObject, layerOpacity = 1): FabricObject | null {
+export function createFabricObject(object: DocumentObject, layerOpacity = 1, layerLocked = false): FabricObject | null {
   const common = {
     left: object.x,
     top: object.y,
     angle: object.rotation,
     opacity: object.opacity * layerOpacity,
     visible: object.visible,
-    selectable: !object.locked,
-    evented: !object.locked && object.visible,
+    selectable: !object.locked && !layerLocked,
+    evented: !object.locked && !layerLocked && object.visible,
     objectCaching: false,
   };
 
@@ -71,7 +71,7 @@ export function renderDocumentObjects(canvas: Canvas, document: HabiDocument): v
   for (const object of document.objects) {
     const layer = document.layers.find((item) => item.id === object.layerId);
     if (!layer || !layer.visible) continue;
-    const rendered = createFabricObject(object, layer.opacity);
+    const rendered = createFabricObject(object, layer.opacity, layer.locked);
     if (rendered) canvas.add(rendered);
   }
 }
@@ -101,9 +101,9 @@ export function snapshotDocumentFromCanvas(canvas: Canvas, document: HabiDocumen
       width: Math.max(1, (object.width ?? 1) * (object.scaleX ?? 1)),
       height: Math.max(1, (object.height ?? 1) * (object.scaleY ?? 1)),
       rotation: object.angle ?? 0,
-      opacity: object.opacity ?? 1,
+      opacity: original?.opacity ?? object.opacity ?? 1,
       visible: object.visible ?? true,
-      locked: !object.selectable,
+      locked: original?.locked ?? !object.selectable,
     };
 
     if (object instanceof Rect) {
