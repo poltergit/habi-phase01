@@ -1,3 +1,5 @@
+import type { HabiDocument } from "@/engine/document/model";
+
 export type Unit = "px" | "mm" | "cm" | "in";
 
 export interface ProjectRecord {
@@ -9,4 +11,6 @@ export interface ProjectRecord {
   dpi: number;
   createdAt: number;
   updatedAt: number;
+  /** Versioned editable document payload; absent only on projects created before Phase 02. */
+  documentJson?: string;
 }
