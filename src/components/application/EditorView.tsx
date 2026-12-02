@@ -6,7 +6,7 @@ import { AppShell } from "@/components/application/EditorShell";
 import { EditorCanvas } from "@/components/editor/EditorCanvas";
 import { getProject, getProjectDocument } from "@/storage/indexeddb/projects";
 import { useWorkspace } from "@/state/workspace-store";
-import type { HabiDocument } from "@/engine/document/model";
+import type { DocumentObject, DocumentObjectPatch, HabiDocument } from "@/engine/document/model";
 import type { ProjectRecord } from "@/types/project";
 
 type EditorState =
@@ -19,6 +19,7 @@ export function EditorView({ id }: { id: string }) {
   const openDocument = useWorkspace((state) => state.openDocument);
   const [state, setState] = useState<EditorState>({ status: "loading" });
   const [activeLayerId, setActiveLayerId] = useState<string | undefined>();
+  const [selectedObject, setSelectedObject] = useState<DocumentObject | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -63,6 +64,22 @@ export function EditorView({ id }: { id: string }) {
     if (!next.layers.some((layer) => layer.id === activeLayerId)) {
       setActiveLayerId(next.layers[0]?.id);
     }
+    setSelectedObject((current) => current ? next.objects.find((item) => item.id === current.id) ?? null : null);
+  };
+
+  const handleObjectUpdate = (objectId: string, patch: DocumentObjectPatch) => {
+    setState((current) => {
+      if (current.status !== "ready") return current;
+      const nextDocument: HabiDocument = {
+        ...current.document,
+        objects: current.document.objects.map((item) =>
+          item.id === objectId ? { ...item, ...patch } as DocumentObject : item
+        ),
+        updatedAt: Date.now(),
+      };
+      return { ...current, document: nextDocument };
+    });
+    setSelectedObject((current) => current?.id === objectId ? { ...current, ...patch } as DocumentObject : current);
   };
 
   return (
@@ -71,6 +88,8 @@ export function EditorView({ id }: { id: string }) {
       onDocumentChange={handleDocumentChange}
       activeLayerId={activeLayerId}
       onActiveLayerChange={setActiveLayerId}
+      selectedObject={selectedObject}
+      onObjectUpdate={handleObjectUpdate}
       editor
       status={project ? `${project.name}  |  ${project.width} x ${project.height} ${project.unit}  |  ${project.dpi} DPI` : "Opening project"}
     >
@@ -94,6 +113,7 @@ export function EditorView({ id }: { id: string }) {
             document={document}
             activeLayerId={activeLayerId}
             onDocumentChange={handleDocumentChange}
+            onSelectionChange={setSelectedObject}
           />
         )}
       </div>
