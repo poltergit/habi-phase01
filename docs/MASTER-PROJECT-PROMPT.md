@@ -685,11 +685,9 @@ Legend: `[ ]` not started, `[~]` in progress, `[x]` done and verified (tests act
 - [x] IndexedDB document persistence and legacy metadata upgrade (covered by integration tests)
 - [x] Fabric.js adapter and rectangle/ellipse/editable-text rendering (typecheck, lint, tests, build pass)
 - [~] Browser verification of selection, move, rotate, scale, text editing, and save/reopen
-- [~] Fabric.js rendering adapter isolated in src/engine/canvas/fabric-adapter.ts (basic object types implemented; verify locally)
-- [~] Fabric selection, move, rotate, and scale handles (implemented; verify in browser)
 - [ ] Layer panel (full operations)
 - [ ] Command-based undo/redo
-- [~] IndexedDB save/open of editable document JSON (implemented; autosave and crash recovery remain later work)
+- [x] IndexedDB save/open of editable document JSON (manual save; autosave and crash recovery remain later work)
 
 ### Phase 03: Graphic Design Tools
 - [ ] Text tool + typography controls
