@@ -131,7 +131,7 @@ export function snapshotDocumentFromCanvas(canvas: Canvas, document: HabiDocumen
       const alignment = ["left", "center", "right"].includes(object.textAlign)
         ? object.textAlign as "left" | "center" | "right"
         : "left";
-      snapshots.set(object.habiId, {
+      snapshots.set(objectId, {
         ...base,
         type: "text",
         text: object.text,
