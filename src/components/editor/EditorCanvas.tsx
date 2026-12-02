@@ -73,11 +73,13 @@ export function EditorCanvas({
     };
     const onAdded = () => setMessage("Unsaved changes");
     canvas.on("object:modified", onModified);
+    canvas.on("text:changed", onModified);
     canvas.on("object:added", onAdded);
 
     return () => {
       observer.disconnect();
       canvas.off("object:modified", onModified);
+      canvas.off("text:changed", onModified);
       canvas.off("object:added", onAdded);
       fabricRef.current = null;
       void canvas.dispose();
