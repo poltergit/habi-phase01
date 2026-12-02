@@ -70,7 +70,7 @@ test("duplicates a selected object into a second editable object", async ({ page
   await expect(page).toHaveURL(/\/editor\//);
   await page.getByRole("button", { name: "Rectangle" }).click();
   await expect(page.getByText("1 object")).toBeVisible();
-  await page.getByRole("button", { name: "Duplicate" }).click();
+  await page.getByRole("button", { name: "Duplicate", exact: true }).last().click();
   await expect(page.getByText("2 objects")).toBeVisible();
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByRole("status")).toHaveText("Saved on this device");
