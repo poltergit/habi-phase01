@@ -33,7 +33,7 @@ async function withStore<T>(
     return await new Promise<T>((resolve, reject) => {
       const transaction = db.transaction(STORE, mode);
       const request = fn(transaction.objectStore(STORE));
-      let result: T;
+      let result!: T;
       let requestCompleted = false;
 
       request.onsuccess = () => {
