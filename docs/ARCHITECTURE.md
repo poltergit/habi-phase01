@@ -18,6 +18,8 @@ UI must not reach into rendering internals. Fabric.js is an implementation detai
 - Phase 01: application shell, menus, shortcuts, tabs, resizable/collapsible side dock, project browser, and IndexedDB project metadata.
 - Phase 02: versioned editable document model, validated JSON serialization, IndexedDB document persistence, metadata-only project upgrade on first open, and a Fabric.js canvas adapter.
 - Canvas currently renders rectangle, ellipse, and text objects. Users can add these objects, select them, move/resize/rotate them, and explicitly save the edited document locally.
+- Layer panel now supports creating, renaming, reordering, hiding/showing, locking/unlocking, selecting an active layer, and deleting a layer with its contents. The final remaining layer cannot be deleted.
+- Layer changes refresh the Fabric canvas from the document model; normal object transforms do not trigger that refresh.
 - Image objects are represented in the document schema but are not rendered until asset storage and image import are implemented.
 
 ## Persistence boundaries
@@ -30,13 +32,14 @@ The canvas adapter translates the versioned Habi document model to Fabric object
 
 ## Verification status
 
-The original Phase 01 tracker records TypeScript, ESLint, Vitest, and build checks from the earlier Claude session. The Phase 01 Playwright end-to-end test was written but not executed. The user confirmed the earlier Phase 02 document-model branch was validated locally. The current main additions for IndexedDB persistence and Fabric canvas rendering still require local typecheck, lint, tests, and browser interaction checks; this session's environment cannot resolve github.com for a local checkout.
+TypeScript, ESLint, and 26 unit/integration tests passed on the prior CI run. The latest Playwright run exposed a strict-mode ambiguity in the project-reopen test selector; the selector has been narrowed to the project button's name prefix. Layer-management changes are awaiting a fresh CI run, including browser verification.
 
 ## Known limitations
 
 - Save is currently explicit; autosave and crash recovery are not implemented.
 - Only rectangle, ellipse, and text objects are rendered. Image assets are not yet supported.
-- The side panels are still empty-state shells; layer controls and object properties are not yet wired.
+- The Properties panel remains a placeholder; editable object properties are not yet wired.
 - Undo/redo history is not implemented.
 - Project import/export and native .habi packaging are not implemented.
 - No verified garment flat templates, presentation mockups, or 3D garment models are bundled yet.
+- Browser verification is still required before marking the full layer system complete.
