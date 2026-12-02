@@ -172,3 +172,32 @@ test("assigns semantic garment roles and switches saved colorways", async ({ pag
   expect(saved.colorways.some((item) => item.name === "Tournament Away")).toBe(true);
   expect(saved.objects[0]).toMatchObject({ colorRole: "body", fill: "#F4F5F7" });
 });
+
+
+test("generates editable player name and number artwork and persists its kit record", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "New project" }).click();
+  await page.getByLabel("Name").fill("Player Kit Study");
+  await page.getByRole("button", { name: "Create project" }).click();
+  const builder = page.getByRole("region", { name: "Player Kit Builder" });
+  await builder.getByLabel("Player name").fill("QUINIT");
+  await builder.getByLabel("Jersey number").fill("17");
+  await builder.getByLabel("Number treatment").selectOption("varsity-outline");
+  await builder.getByLabel("Player kit placement").selectOption("front-center");
+  await builder.getByRole("button", { name: "Generate editable player kit" }).click();
+  await expect(builder.getByRole("status")).toContainText("Generated editable kit for QUINIT · #17");
+  await expect(page.getByText("2 objects")).toBeVisible();
+  await page.getByRole("main").getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.locator('span[role="status"]')).toHaveText("Saved on this device");
+  const saved = await page.evaluate(async () => {
+    const db = await new Promise<IDBDatabase>((resolve, reject) => { const request = indexedDB.open("habi", 2); request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error); });
+    const json = await new Promise<string>((resolve, reject) => { const tx = db.transaction("projects", "readonly"); const request = tx.objectStore("projects").getAll(); request.onsuccess = () => { const record = request.result.find((item: { name: string; documentJson?: string }) => item.name === "Player Kit Study"); if (!record?.documentJson) { reject(new Error("Saved document not found")); return; } resolve(record.documentJson); }; request.onerror = () => reject(request.error); });
+    db.close(); return JSON.parse(json) as { playerKits: Array<{ playerName: string; number: string; objectIds: string[] }>; objects: Array<{ id: string; type: string; text?: string; colorRole?: string }> };
+  });
+  expect(saved.playerKits).toHaveLength(1);
+  expect(saved.playerKits[0]).toMatchObject({ playerName: "QUINIT", number: "17" });
+  const generated = saved.objects.filter((object) => saved.playerKits[0]?.objectIds.includes(object.id));
+  expect(generated).toHaveLength(2);
+  expect(generated.map((object) => object.text)).toEqual(["QUINIT", "17"]);
+  expect(generated.map((object) => object.colorRole)).toEqual(["lettering", "number"]);
+});

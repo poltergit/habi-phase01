@@ -11,6 +11,7 @@ import {
   type HabiDocument,
   type RepeatPatternDefinition,
   type RepeatPatternKind,
+  type DocumentPlayerKit,
 } from "./model";
 
 const BLEND_MODES: BlendMode[] = ["normal", "multiply", "screen", "overlay"];
@@ -117,6 +118,17 @@ function validatePattern(value: unknown): value is RepeatPatternDefinition {
     && new Set(value.objectIds).size === value.objectIds.length;
 }
 
+function validatePlayerKit(value: unknown): value is DocumentPlayerKit {
+  if (!isRecord(value) || !Array.isArray(value.objectIds)) return false;
+  return isNonEmptyString(value.id) && isNonEmptyString(value.playerName)
+    && /^[0-9]{1,3}$/.test(String(value.number))
+    && ["front-center", "back-center", "left-sleeve", "right-sleeve"].includes(String(value.placement))
+    && ["player-number", "varsity-outline", "speedline", "condensed-stack"].includes(String(value.presetId))
+    && value.objectIds.length === 2 && value.objectIds.every(isNonEmptyString)
+    && new Set(value.objectIds).size === value.objectIds.length
+    && isFiniteNumber(value.createdAt) && isFiniteNumber(value.updatedAt);
+}
+
 function validateColorway(value: unknown): value is DocumentColorway {
   if (!isRecord(value) || !isRecord(value.colors)) return false;
   const colors = value.colors as Record<string, unknown>;
@@ -157,6 +169,12 @@ export function assertValidDocument(value: unknown): asserts value is HabiDocume
   }
   if (!Array.isArray(value.patterns) || !value.patterns.every(validatePattern)) {
     throw new DocumentFormatError("The project contains an invalid repeat-pattern definition.");
+  }
+  if (!Array.isArray(value.playerKits) || !value.playerKits.every(validatePlayerKit)) {
+    throw new DocumentFormatError("The project contains an invalid player-kit collection.");
+  }
+  if (new Set((value.playerKits as DocumentPlayerKit[]).map((item) => item.id)).size !== value.playerKits.length) {
+    throw new DocumentFormatError("Player-kit IDs must be unique.");
   }
   if (!Array.isArray(value.colorways) || value.colorways.length === 0 || !value.colorways.every(validateColorway) || !isNonEmptyString(value.activeColorwayId)) {
     throw new DocumentFormatError("The project contains an invalid colorway collection.");
@@ -201,6 +219,7 @@ export function deserializeDocument(serialized: string): HabiDocument {
     throw new DocumentFormatError("The project file is not valid JSON.");
   }
   if (isRecord(parsed) && !Array.isArray(parsed.patterns)) parsed.patterns = [];
+  if (isRecord(parsed) && !Array.isArray(parsed.playerKits)) parsed.playerKits = [];
   if (isRecord(parsed) && (!Array.isArray(parsed.colorways) || parsed.colorways.length === 0)) {
     parsed.colorways = DEFAULT_COLORWAYS.map((item) => ({ ...item, colors: { ...item.colors } }));
     parsed.activeColorwayId = DEFAULT_COLORWAYS[0]!.id;

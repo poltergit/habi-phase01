@@ -126,6 +126,19 @@ export interface RepeatPatternDefinition {
   objectIds: string[];
 }
 
+export type PlayerKitPlacement = "front-center" | "back-center" | "left-sleeve" | "right-sleeve";
+export type PlayerKitPresetId = "player-number" | "varsity-outline" | "speedline" | "condensed-stack";
+export interface DocumentPlayerKit {
+  id: string;
+  playerName: string;
+  number: string;
+  placement: PlayerKitPlacement;
+  presetId: PlayerKitPresetId;
+  objectIds: string[];
+  createdAt: number;
+  updatedAt: number;
+}
+
 export type DocumentBackground =
   | { type: "transparent" }
   | { type: "solid"; color: string };
@@ -146,6 +159,7 @@ export interface HabiDocument {
   layers: DocumentLayer[];
   objects: DocumentObject[];
   patterns: RepeatPatternDefinition[];
+  playerKits: DocumentPlayerKit[];
   colorways: DocumentColorway[];
   activeColorwayId: string;
   createdAt: number;
@@ -205,6 +219,7 @@ export function createDocument(
     }],
     objects: [],
     patterns: [],
+    playerKits: [],
     colorways: DEFAULT_COLORWAYS.map((item) => ({ ...item, colors: { ...item.colors } })),
     activeColorwayId: DEFAULT_COLORWAYS[0]!.id,
     createdAt: now,

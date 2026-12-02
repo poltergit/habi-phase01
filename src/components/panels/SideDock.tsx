@@ -10,6 +10,8 @@ import type { RepeatPatternDefinition, RepeatPatternKind, GarmentColorRole, Docu
 import { GARMENT_COLOR_ROLES } from "@/engine/document/model";
 import { applyColorwayToObjects, cloneColorway } from "@/engine/colorways/colorway-engine";
 import { generateRepeatPattern, REPEAT_PATTERN_PALETTES, type RepeatPatternPalette } from "@/engine/patterns/repeat-pattern";
+import { createPlayerKitArtwork } from "@/engine/apparel/player-kit";
+import type { PlayerKitPlacement, PlayerKitPresetId, DocumentPlayerKit } from "@/engine/document/model";
 
 function createId() { return crypto.randomUUID(); }
 function currentTimestamp() { return Date.now(); }
@@ -50,6 +52,11 @@ export function SideDock({
   const [patternMessage, setPatternMessage] = useState("");
   const [colorwayName, setColorwayName] = useState("");
   const [colorwayMessage, setColorwayMessage] = useState("");
+  const [playerName, setPlayerName] = useState("");
+  const [playerNumber, setPlayerNumber] = useState("07");
+  const [playerKitPlacement, setPlayerKitPlacement] = useState<PlayerKitPlacement>("back-center");
+  const [playerKitPreset, setPlayerKitPreset] = useState<PlayerKitPresetId>("player-number");
+  const [playerKitMessage, setPlayerKitMessage] = useState("");
   const activeColorway = document?.colorways.find((item) => item.id === document.activeColorwayId) ?? document?.colorways[0];
 
   useEffect(() => {
@@ -125,6 +132,41 @@ export function SideDock({
     const next = remaining.find((item) => item.id === document.activeColorwayId) ?? remaining[0]!;
     onDocumentChange({ ...document, colorways: remaining, activeColorwayId: next.id, objects: applyColorwayToObjects(document.objects, next), updatedAt: currentTimestamp() });
     setColorwayMessage(`Removed ${colorway.name}; applied ${next.name}.`);
+  };
+
+  const generatePlayerKit = () => {
+    if (!document || !onDocumentChange || !activeColorway) return;
+    const layer = document.layers.find((item) => item.id === activeLayerId) ?? document.layers[0];
+    if (!layer) return;
+    try {
+      const created = createPlayerKitArtwork({
+        document, layerId: layer.id, playerName, number: playerNumber,
+        placement: playerKitPlacement, presetId: playerKitPreset,
+        colors: activeColorway.colors,
+      });
+      onDocumentChange({
+        ...document,
+        objects: [...document.objects, ...created.objects],
+        playerKits: [...document.playerKits, created.playerKit],
+        updatedAt: currentTimestamp(),
+      });
+      setPlayerName("");
+      setPlayerKitMessage(`Generated editable kit for ${created.playerKit.playerName} · #${created.playerKit.number}.`);
+    } catch (error) {
+      setPlayerKitMessage(error instanceof Error ? error.message : "Could not generate this player kit.");
+    }
+  };
+
+  const removePlayerKit = (kit: DocumentPlayerKit) => {
+    if (!document || !onDocumentChange) return;
+    const objectIds = new Set(kit.objectIds);
+    onDocumentChange({
+      ...document,
+      objects: document.objects.filter((object) => !objectIds.has(object.id)),
+      playerKits: document.playerKits.filter((item) => item.id !== kit.id),
+      updatedAt: currentTimestamp(),
+    });
+    setPlayerKitMessage(`Removed ${kit.playerName} · #${kit.number}.`);
   };
 
   const generatePattern = () => {
@@ -232,7 +274,7 @@ export function SideDock({
   }
 
   return (
-    <aside aria-label="Side panels" style={{ width }} className="relative flex shrink-0 flex-col border-l border-line bg-panel">
+    <aside aria-label="Side panels" style={{ width }} className="relative flex h-full min-h-0 shrink-0 flex-col overflow-y-auto border-l border-line bg-panel">
       <div
         role="separator" aria-orientation="vertical" tabIndex={0} aria-label="Resize side panels"
         aria-valuemin={DOCK_MIN} aria-valuemax={DOCK_MAX} aria-valuenow={width}
@@ -249,7 +291,7 @@ export function SideDock({
         <span className="text-muted">Panels</span>
         <button onClick={toggle} aria-label="Hide side panels" className="px-1 text-muted hover:text-ink">&rsaquo;</button>
       </header>
-      <section aria-label="Properties" className="flex min-h-0 flex-1 flex-col border-b border-line">
+      <section aria-label="Properties" className="flex max-h-[42vh] min-h-[220px] shrink-0 flex-col border-b border-line">
         <div className="flex items-center justify-between px-3 py-1">
           <h2 className="font-medium">Properties</h2>
           {selectedObject && <span className="text-[10px] uppercase tracking-wide text-accent">{selectedObject.type}</span>}
@@ -364,6 +406,41 @@ export function SideDock({
           {colorwayMessage && <p role="status" className="text-[10px] text-muted">{colorwayMessage}</p>}
         </div>
       </section>
+      <section aria-label="Player Kit Builder" className="flex max-h-[270px] shrink-0 flex-col border-b border-line">
+        <div className="flex items-center justify-between px-3 py-2">
+          <h2 className="font-medium">Player Kit Builder</h2>
+          <span className="text-[10px] text-muted">{document?.playerKits.length ?? 0} kits</span>
+        </div>
+        <div className="min-h-0 space-y-2 overflow-y-auto px-3 pb-3 text-xs">
+          <label className="block space-y-1"><span className="text-muted">Player name</span>
+            <input aria-label="Player name" value={playerName} onChange={(event) => setPlayerName(event.target.value)} maxLength={24} placeholder="e.g. QUINIT" className="w-full rounded border border-line bg-canvas px-2 py-1.5 text-ink" />
+          </label>
+          <div className="grid grid-cols-2 gap-2">
+            <label className="space-y-1"><span className="text-muted">Jersey number</span>
+              <input aria-label="Jersey number" value={playerNumber} onChange={(event) => setPlayerNumber(event.target.value)} inputMode="numeric" maxLength={3} className="w-full rounded border border-line bg-canvas px-2 py-1.5 text-ink" />
+            </label>
+            <label className="space-y-1"><span className="text-muted">Number treatment</span>
+              <select aria-label="Number treatment" value={playerKitPreset} onChange={(event) => setPlayerKitPreset(event.target.value as PlayerKitPresetId)} className="w-full rounded border border-line bg-canvas px-2 py-1.5 text-ink">
+                <option value="player-number">Player Number</option><option value="varsity-outline">Varsity Outline</option><option value="speedline">Speedline</option><option value="condensed-stack">Condensed Stack</option>
+              </select>
+            </label>
+          </div>
+          <label className="block space-y-1"><span className="text-muted">Canvas placement preset</span>
+            <select aria-label="Player kit placement" value={playerKitPlacement} onChange={(event) => setPlayerKitPlacement(event.target.value as PlayerKitPlacement)} className="w-full rounded border border-line bg-canvas px-2 py-1.5 text-ink">
+              <option value="back-center">Back · Center stack</option><option value="front-center">Front · Center stack</option><option value="left-sleeve">Left sleeve · Compact</option><option value="right-sleeve">Right sleeve · Compact</option>
+            </select>
+          </label>
+          <button type="button" onClick={generatePlayerKit} disabled={!document || !onDocumentChange || !activeColorway} className="w-full rounded bg-accent px-3 py-2 font-medium text-[var(--hb-accent-ink)] disabled:opacity-40">Generate editable player kit</button>
+          <p className="text-[10px] text-muted">Creates separate editable name and number text objects using the active colorway. Placement is proportional to this canvas, not a verified garment template.</p>
+          {playerKitMessage && <p role="status" className="text-[10px] text-muted">{playerKitMessage}</p>}
+          {(document?.playerKits ?? []).map((kit) => (
+            <article key={kit.id} className="flex items-center justify-between gap-2 rounded border border-line bg-canvas/60 p-2">
+              <div className="min-w-0"><p className="truncate font-medium">{kit.playerName} · #{kit.number}</p><p className="text-[10px] text-muted">{kit.placement.replace("-", " ")} · {kit.presetId}</p></div>
+              <button type="button" aria-label={`Remove ${kit.playerName} kit`} onClick={() => removePlayerKit(kit)} className="px-2 text-[var(--hb-danger)]">×</button>
+            </article>
+          ))}
+        </div>
+      </section>
       <section aria-label="Style Kits" className="flex max-h-[180px] shrink-0 flex-col border-b border-line">
         <div className="flex items-center justify-between px-3 py-2">
           <h2 className="font-medium">Style Kits</h2>
@@ -433,7 +510,7 @@ export function SideDock({
           </div>
         </div>
       </section>
-      <section aria-label="Layers" className="flex min-h-0 flex-1 flex-col">
+      <section aria-label="Layers" className="flex max-h-[28vh] shrink-0 flex-col">
         <div className="flex items-center justify-between px-3 py-1">
           <h2 className="font-medium">Layers</h2>
           <button type="button" onClick={addLayer} disabled={!document} aria-label="Add layer" className="rounded px-2 py-1 text-accent hover:bg-raised disabled:opacity-40">+ Add</button>

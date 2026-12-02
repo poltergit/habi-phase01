@@ -34,6 +34,13 @@ describe("Fabric canvas adapter", () => {
     expect(rendered?.selectable).toBe(true);
   });
 
+  it("preserves semantic garment color roles on rendered objects", () => {
+    const rendered = createFabricObject({
+      ...base, type: "rectangle", fill: "#111827", stroke: null, strokeWidth: 0, cornerRadius: 0, colorRole: "body",
+    });
+    expect((rendered as (typeof rendered & { habiColorRole?: string })).habiColorRole).toBe("body");
+  });
+
   it("creates ellipse objects", () => {
     const ellipse = createFabricObject({
       ...base,

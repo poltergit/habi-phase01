@@ -68,6 +68,19 @@ describe("document model", () => {
     expect(deserializeDocument(serializeDocument(tagged)).objects[0]).toMatchObject({ colorRole: "body" });
   });
 
+  it("round-trips player kits and migrates older documents without them", () => {
+    const document = createDocument(input, { id: "player-kit-doc", layerId: "player-kit-layer", now: 123 });
+    const legacy = { ...document } as Record<string, unknown>;
+    delete legacy.playerKits;
+    expect(deserializeDocument(JSON.stringify(legacy)).playerKits).toEqual([]);
+    const playerKit = {
+      id: "kit-1", playerName: "ALEX", number: "07", placement: "back-center", presetId: "player-number",
+      objectIds: ["name-1", "number-1"], createdAt: 123, updatedAt: 123,
+    };
+    const withKit = { ...document, playerKits: [playerKit] };
+    expect(deserializeDocument(serializeDocument(withKit)).playerKits).toEqual([playerKit]);
+  });
+
   it("rejects objects that point to missing layers", () => {
     const document = createDocument(input, { id: "doc-1", layerId: "layer-1", now: 123 });
     const invalid = {

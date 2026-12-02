@@ -49,6 +49,7 @@ Generative should mean more than random decoration. A generator must produce edi
 - Configure front number, back number, player name, sponsor marks, outline layers, and placement guides.
 - Generate a roster from CSV only after the document and asset pipelines can preserve all generated variants.
 - Keep each number, name, and sponsor as editable objects.
+- Initial implementation generates independent editable player-name and number text objects, records player metadata in the document, and applies the active colorway's lettering/number/trim roles. Canvas placement presets are proportional composition aids, not verified garment-panel coordinates; CSV rosters and garment-template placement remain future work.
 
 ### 7. Garment Panel Navigator
 - Represent front, back, sleeves, collar, cuffs, and trims as explicit panels.
