@@ -110,5 +110,10 @@ test("applies editable apparel typography and persists the styling",async({page}
  await page.getByLabel("Letter spacing").fill("-3");await page.getByLabel("Line height").fill("0.95");
  await page.getByRole("main").getByRole("button",{name:"Save",exact:true}).click();await expect(page.getByRole("status")).toHaveText("Saved on this device");
  await page.reload();await expect(page).toHaveURL(/\/editor\//);
- await expect(page.getByLabel("Text content")).toHaveValue("42");await expect(page.getByLabel("Font weight")).toHaveValue("900");await expect(page.getByLabel("Text outline width")).toHaveValue("5");
+ const savedDocument=await page.evaluate(async()=>{
+  const db=await new Promise<IDBDatabase>((resolve,reject)=>{const request=indexedDB.open("habi",2);request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error);});
+  const json=await new Promise<string>((resolve,reject)=>{const tx=db.transaction("projects","readonly");const request=tx.objectStore("projects").getAll();request.onsuccess=()=>{const record=request.result.find((item:{name:string;documentJson?:string})=>item.name==="Typography Lab");if(!record?.documentJson){reject(new Error("Saved project document was not found"));return;}resolve(record.documentJson);};request.onerror=()=>reject(request.error);});
+  db.close();return JSON.parse(json) as {objects:Array<Record<string,unknown>>};
+ });
+ expect(savedDocument.objects[0]).toMatchObject({text:"42",fontWeight:900,stroke:"#17263d",strokeWidth:5,letterSpacing:-3,lineHeight:0.95});
 });
