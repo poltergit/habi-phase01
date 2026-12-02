@@ -104,7 +104,7 @@ test("applies starter style kits and saves a reusable custom kit", async ({ page
 
 test("applies editable apparel typography and persists the styling",async({page})=>{
  await page.goto("/");await page.getByRole("button",{name:"New project"}).click();await page.getByLabel("Name").fill("Typography Lab");await page.getByRole("button",{name:"Create project"}).click();
- await expect(page).toHaveURL(/\/editor\//);await page.getByRole("button",{name:"Text",exact:true}).click();
+ await expect(page).toHaveURL(/\/editor\//);await page.getByRole("main").getByRole("button",{name:"Text",exact:true}).click();
  await page.getByLabel("Text content").fill("42");await page.getByRole("button",{name:"Apply Player Number typography"}).click();
  await expect(page.getByLabel("Font weight")).toHaveValue("900");await expect(page.getByLabel("Text outline width")).toHaveValue("5");
  await page.getByLabel("Letter spacing").fill("-3");await page.getByLabel("Line height").fill("0.95");
