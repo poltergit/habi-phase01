@@ -1,5 +1,3 @@
-import type { HabiDocument } from "@/engine/document/model";
-
 export type Unit = "px" | "mm" | "cm" | "in";
 
 export interface ProjectRecord {
