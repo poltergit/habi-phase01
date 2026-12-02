@@ -1,0 +1,54 @@
+import { describe, expect, it } from "vitest";
+import { createDocument } from "@/engine/document/model";
+import { deserializeDocument, DocumentFormatError, serializeDocument } from "@/engine/document/serializer";
+
+const input = {
+  name: "Team Jersey",
+  width: 12,
+  height: 16,
+  unit: "in" as const,
+  dpi: 300,
+};
+
+describe("document model", () => {
+  it("creates a pixel-sized document while preserving physical dimensions", () => {
+    const document = createDocument(input, { id: "doc-1", layerId: "layer-1", now: 123 });
+    expect(document.pixelWidth).toBe(3600);
+    expect(document.pixelHeight).toBe(4800);
+    expect(document.width).toBe(12);
+    expect(document.unit).toBe("in");
+    expect(document.layers[0]?.id).toBe("layer-1");
+    expect(document.createdAt).toBe(123);
+  });
+
+  it("rejects invalid document input", () => {
+    expect(() => createDocument({ ...input, width: 0 })).toThrow();
+  });
+
+  it("round-trips a document through the native serializer", () => {
+    const document = createDocument(input, { id: "doc-1", layerId: "layer-1", now: 123 });
+    expect(deserializeDocument(serializeDocument(document))).toEqual(document);
+  });
+
+  it("rejects malformed or unsupported project data", () => {
+    expect(() => deserializeDocument("{broken")).toThrow(DocumentFormatError);
+    expect(() => deserializeDocument(JSON.stringify({ format: "other", version: 1 }))).toThrow(DocumentFormatError);
+  });
+
+  it("rejects objects that point to missing layers", () => {
+    const document = createDocument(input, { id: "doc-1", layerId: "layer-1", now: 123 });
+    const invalid = {
+      ...document,
+      objects: [{
+        id: "shape-1",
+        layerId: "missing-layer",
+        name: "Rectangle",
+        type: "rectangle",
+        x: 0, y: 0, width: 100, height: 100, rotation: 0,
+        opacity: 1, visible: true, locked: false,
+        fill: "#ffffff", stroke: null, strokeWidth: 0, cornerRadius: 0,
+      }],
+    };
+    expect(() => serializeDocument(invalid)).toThrow(DocumentFormatError);
+  });
+});

@@ -653,8 +653,8 @@ Build with clear boundaries and reliable communication. Do not complete every ad
 # 23. PROGRESS TRACKER (UPDATE EVERY SESSION)
 
 **Last updated:** 2026-12-02  
-**Current phase:** Phase 01 (code complete; e2e not yet run)  
-**Current milestone:** _(describe)_  
+**Current phase:** Phase 02 (document model and serializer started on `phase-02/document-model`)  
+**Current milestone:** Establish the versioned editable document model and validated JSON serialization; implementation is committed to the Phase 02 feature branch but has not yet been locally tested.  
 **Product name status:** Working name "Habi" (not final)
 
 Legend: `[ ]` not started, `[~]` in progress, `[x]` done and verified (tests actually run)
@@ -664,14 +664,14 @@ Legend: `[ ]` not started, `[~]` in progress, `[x]` done and verified (tests act
 ### Phase 00: Foundation
 - [x] Environment audit
 - [x] Repo + Next.js + TypeScript (strict)
-- [x] Core dependencies installed and license-checked
+- [~] Core dependencies installed; a complete dependency license audit is not documented yet
 - [x] Folder architecture created
-- [ ] `src/lib/brand.ts` (single source of product name and file extension)
+- [x] `src/lib/brand.ts` (single source of product name and file extension)
 - [x] Design tokens (dark theme)
 - [~] Vitest / RTL / Playwright / ESLint configured (Vitest, ESLint, tsc, build verified; Playwright configured, browsers not installed, no e2e run yet)
-- [ ] `docs/ARCHITECTURE.md` and implementation plan written
-- [ ] `docs/MOCKUP-COVERAGE.md` created (empty matrix)
-- [ ] `public/assets/licenses/` created
+- [~] `docs/ARCHITECTURE.md` exists; a dedicated implementation roadmap is still needed
+- [x] `docs/MOCKUP-COVERAGE.md` created (all asset coverage currently none)
+- [x] `public/assets/licenses/` created
 
 ### Phase 01: Workspace
 - [x] Shell layout (menus, tools, canvas area, panels, status bar)
@@ -681,7 +681,7 @@ Legend: `[ ]` not started, `[~]` in progress, `[x]` done and verified (tests act
 - [x] Document tabs
 
 ### Phase 02: Document and Canvas Engine
-- [ ] Document model + serializer
+- [~] Document model + serializer (implemented on feature branch; pending local typecheck, lint, and tests)
 - [ ] Canvas rendering abstraction over Fabric.js
 - [ ] Selection, move, rotate, scale
 - [ ] Layer panel (full operations)
@@ -770,7 +770,7 @@ UI exposure rule: a category is shown only when **Flat = verified** and **Mockup
 | Other merchandise | none | none | none | | | no |
 
 ## Open decisions
-- [x] Final product name: Habi
+- [ ] Final product name (Habi remains the working name; verify domain, trademark, and app-store availability)
 - [ ] Supplier templates available from the shop (list suppliers, confirm permission)
 - [ ] Real garment measurements to capture in the shop (per category and size)
 - [ ] Font licensing approach
@@ -780,6 +780,8 @@ UI exposure rule: a category is shown only when **Flat = verified** and **Mockup
 - Toolbar tools are disabled placeholders with honest tooltips until Phases 02-03.
 - Properties and Layers panels show empty-state text only; no canvas yet.
 - Open tabs are in memory only (reload keeps the current project tab).
+- Phase 02 document model and JSON serializer are on `phase-02/document-model`; they are not yet integrated with IndexedDB project records or the editor route.
+- The new Phase 02 code has not been typechecked or tested in this session because the repository was inspected and edited through the GitHub connector, not a local checkout.
 - UI was never viewed in a real browser by the agent.
 
 ## Session log
@@ -788,6 +790,7 @@ UI exposure rule: a category is shown only when **Flat = verified** and **Mockup
 |---|---|---|---|---|
 | 2026-12-02 | 00 | Scaffolded Next 16, TS strict, Tailwind 4, Zustand, Fabric 7, Vitest, Playwright, tokens, brand.ts, docs | tsc, eslint, vitest (2 pass), next build | Phase 01 workspace shell; install Playwright browsers 
 | 2026-12-02 | 01 | Command registry, shortcut matcher, workspace store, menu bar, tabs, toolbar (tools disabled until their phase), resizable/collapsible dock, project browser, New project dialog with validation, IndexedDB project records, /editor/[id] route | tsc, eslint, vitest (15 pass), next build, curl smoke test (pages return 200). Playwright e2e written but NOT run: browser download blocked in sandbox | Run `npx playwright install chromium` locally, then `npm run test:e2e`; then Phase 02 |
+| 2026-12-02 | 02 | Audited the existing implementation; added a versioned document model, layer/object schema, JSON serializer/deserializer validation, unit tests, and document-model documentation on `phase-02/document-model` | Not run in this session; local typecheck, lint, and Vitest are required before considering this milestone verified | Verify the branch locally, then build the Fabric-independent canvas adapter and connect document persistence |
 
 ---
 
