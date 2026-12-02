@@ -35,7 +35,7 @@ test("create a project, edit artwork, save it, and reopen it", async ({ page }) 
   await expect(page.getByRole("button", { name: "Rename Artwork" })).toHaveCount(0);
 
   await page.getByRole("main").getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page.getByRole("status")).toHaveText("Saved on this device");
+  await expect(page.locator('span[role="status"]')).toHaveText("Saved on this device");
 
   await page.keyboard.press("Alt+p");
   await expect(page.getByRole("complementary", { name: "Side panels" })).toBeHidden();
@@ -73,7 +73,7 @@ test("duplicates a selected object into a second editable object", async ({ page
   await page.getByRole("button", { name: "Duplicate", exact: true }).last().click();
   await expect(page.getByText("2 objects")).toBeVisible();
   await page.getByRole("main").getByRole("button", { name: "Save", exact: true }).click();
-  await expect(page.getByRole("status")).toHaveText("Saved on this device");
+  await expect(page.locator('span[role="status"]')).toHaveText("Saved on this device");
 });
 
 
@@ -108,7 +108,7 @@ test("applies editable apparel typography and persists the styling",async({page}
  await page.getByLabel("Text content").fill("42");await page.getByRole("button",{name:"Apply Player Number typography"}).click();
  await expect(page.getByLabel("Font weight")).toHaveValue("900");await expect(page.getByLabel("Text outline width")).toHaveValue("5");
  await page.getByLabel("Letter spacing").fill("-3");await page.getByLabel("Line height").fill("0.95");
- await page.getByRole("main").getByRole("button",{name:"Save",exact:true}).click();await expect(page.getByRole("status")).toHaveText("Saved on this device");
+ await page.getByRole("main").getByRole("button",{name:"Save",exact:true}).click();await expect(page.locator('span[role="status"]')).toHaveText("Saved on this device");
  await page.reload();await expect(page).toHaveURL(/\/editor\//);
  const savedDocument=await page.evaluate(async()=>{
   const db=await new Promise<IDBDatabase>((resolve,reject)=>{const request=indexedDB.open("habi",2);request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error);});
@@ -126,7 +126,7 @@ test("generates and persists a seeded editable repeat pattern",async({page})=>{
  await lab.getByLabel("Pattern tile size").fill("600");await lab.getByLabel("Pattern spacing").fill("150");
  await lab.getByRole("button",{name:"Generate editable repeat"}).click();await expect(lab.getByRole("status")).toContainText("editable shapes generated");
  await expect(page.getByText(/\d+ objects/)).toBeVisible();
- await page.getByRole("main").getByRole("button",{name:"Save",exact:true}).click();await expect(page.getByRole("status")).toHaveText("Saved on this device");
+ await page.getByRole("main").getByRole("button",{name:"Save",exact:true}).click();await expect(page.locator('span[role="status"]')).toHaveText("Saved on this device");
  const saved=await page.evaluate(async()=>{
   const db=await new Promise<IDBDatabase>((resolve,reject)=>{const request=indexedDB.open("habi",2);request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error);});
   const json=await new Promise<string>((resolve,reject)=>{const tx=db.transaction("projects","readonly");const request=tx.objectStore("projects").getAll();request.onsuccess=()=>{const record=request.result.find((item:{name:string;documentJson?:string})=>item.name==="Pattern Lab");if(!record?.documentJson){reject(new Error("Saved project was not found"));return;}resolve(record.documentJson);};request.onerror=()=>reject(request.error);});
