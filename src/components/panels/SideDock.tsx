@@ -5,6 +5,7 @@ import { DOCK_MAX, DOCK_MIN, useWorkspace } from "@/state/workspace-store";
 import type { DocumentObject, DocumentObjectPatch, HabiDocument, DocumentLayer } from "@/engine/document/model";
 import { createDesignRecipeFromObject, createRecipePatch, type DesignRecipe } from "@/engine/styles/design-recipes";
 import { deleteDesignRecipe, listDesignRecipes, saveDesignRecipe } from "@/storage/indexeddb/recipes";
+import { createTypographyPresetPatch, TYPOGRAPHY_PRESETS } from "@/engine/text/typography";
 
 function createId() { return crypto.randomUUID(); }
 function currentTimestamp() { return Date.now(); }
@@ -199,36 +200,29 @@ export function SideDock({
               )}
             </div>
             {selectedObject.type === "text" && (
-              <div className="border-t border-line pt-2">
-                <span className="mb-2 block font-medium">Typography</span>
-                <label className="mb-2 block space-y-1">
-                  <span className="text-muted">Content</span>
-                  <textarea aria-label="Text content" rows={2} value={selectedObject.text} onChange={(event) => onObjectUpdate(selectedObject.id, { text: event.target.value })} className="w-full resize-y rounded border border-line bg-canvas px-2 py-1.5 text-ink" />
-                </label>
-                <label className="mb-2 block space-y-1">
-                  <span className="text-muted">Font family</span>
-                  <input aria-label="Font family" value={selectedObject.fontFamily} onChange={(event) => onObjectUpdate(selectedObject.id, { fontFamily: event.target.value })} className="w-full rounded border border-line bg-canvas px-2 py-1.5 text-ink" />
-                </label>
-                <div className="grid grid-cols-2 gap-2">
-                  <label className="space-y-1">
-                    <span className="text-muted">Size</span>
-                    <input aria-label="Font size" type="number" min="1" max="1000" value={selectedObject.fontSize} onChange={(event) => onObjectUpdate(selectedObject.id, { fontSize: Math.max(1, Number(event.target.value)) })} className="w-full rounded border border-line bg-canvas px-2 py-1.5 text-ink" />
-                  </label>
-                  <label className="space-y-1">
-                    <span className="text-muted">Weight</span>
-                    <select aria-label="Font weight" value={selectedObject.fontWeight} onChange={(event) => onObjectUpdate(selectedObject.id, { fontWeight: Number(event.target.value) })} className="w-full rounded border border-line bg-canvas px-2 py-1.5 text-ink">
-                      {[300,400,500,600,700,800,900].map((weight) => <option key={weight} value={weight}>{weight}</option>)}
-                    </select>
-                  </label>
-                </div>
-                <label className="mt-2 block space-y-1">
-                  <span className="text-muted">Alignment</span>
-                  <select aria-label="Text alignment" value={selectedObject.textAlign} onChange={(event) => onObjectUpdate(selectedObject.id, { textAlign: event.target.value as "left" | "center" | "right" })} className="w-full rounded border border-line bg-canvas px-2 py-1.5 text-ink">
-                    <option value="left">Left</option><option value="center">Center</option><option value="right">Right</option>
-                  </select>
-                </label>
-              </div>
-            )}
+ <div className="border-t border-line pt-2">
+  <span className="mb-2 block font-medium">Typography Composition</span>
+  <label className="mb-2 block space-y-1"><span className="text-muted">Content</span><textarea aria-label="Text content" rows={2} value={selectedObject.text} onChange={event=>onObjectUpdate(selectedObject.id,{text:event.target.value})} className="w-full resize-y rounded border border-line bg-canvas px-2 py-1.5 text-ink"/></label>
+  <div className="mb-2 grid grid-cols-2 gap-1"><button type="button" onClick={()=>onObjectUpdate(selectedObject.id,{text:selectedObject.text.toLocaleUpperCase()})} className="rounded border border-line px-2 py-1">UPPERCASE</button><button type="button" onClick={()=>onObjectUpdate(selectedObject.id,{text:selectedObject.text.toLocaleLowerCase()})} className="rounded border border-line px-2 py-1">lowercase</button></div>
+  <div className="mb-2 grid grid-cols-2 gap-1">{TYPOGRAPHY_PRESETS.map(p=><button key={p.id} type="button" aria-label={`Apply ${p.name} typography`} title={p.description} onClick={()=>onObjectUpdate(selectedObject.id,createTypographyPresetPatch(p.id,selectedObject))} className="rounded border border-line bg-canvas px-2 py-2 text-left hover:border-accent"><span className="block text-[10px] font-semibold">{p.name}</span><span className="block text-[9px] text-muted">{p.description}</span></button>)}</div>
+  <label className="mb-2 block space-y-1"><span className="text-muted">Font family</span><input aria-label="Font family" value={selectedObject.fontFamily} onChange={event=>onObjectUpdate(selectedObject.id,{fontFamily:event.target.value})} className="w-full rounded border border-line bg-canvas px-2 py-1.5 text-ink"/></label>
+  <div className="grid grid-cols-2 gap-2">
+   <label className="space-y-1"><span className="text-muted">Size</span><input aria-label="Font size" type="number" min="1" max="1000" value={selectedObject.fontSize} onChange={event=>onObjectUpdate(selectedObject.id,{fontSize:Math.max(1,Number(event.target.value))})} className="w-full rounded border border-line bg-canvas px-2 py-1.5 text-ink"/></label>
+   <label className="space-y-1"><span className="text-muted">Weight</span><select aria-label="Font weight" value={selectedObject.fontWeight} onChange={event=>onObjectUpdate(selectedObject.id,{fontWeight:Number(event.target.value)})} className="w-full rounded border border-line bg-canvas px-2 py-1.5 text-ink">{[300,400,500,600,700,800,900].map(w=><option key={w} value={w}>{w}</option>)}</select></label>
+   <label className="space-y-1"><span className="text-muted">Line height</span><input aria-label="Line height" type="number" min="0.5" max="4" step="0.05" value={selectedObject.lineHeight} onChange={event=>onObjectUpdate(selectedObject.id,{lineHeight:Math.max(0.5,Number(event.target.value))})} className="w-full rounded border border-line bg-canvas px-2 py-1.5 text-ink"/></label>
+   <label className="space-y-1"><span className="text-muted">Tracking</span><input aria-label="Letter spacing" type="number" min="-20" max="100" step="0.5" value={selectedObject.letterSpacing} onChange={event=>onObjectUpdate(selectedObject.id,{letterSpacing:Number(event.target.value)})} className="w-full rounded border border-line bg-canvas px-2 py-1.5 text-ink"/></label>
+  </div>
+  <div className="mt-2 grid grid-cols-2 gap-2">
+   <label className="space-y-1"><span className="text-muted">Alignment</span><select aria-label="Text alignment" value={selectedObject.textAlign} onChange={event=>onObjectUpdate(selectedObject.id,{textAlign:event.target.value as "left"|"center"|"right"})} className="w-full rounded border border-line bg-canvas px-2 py-1.5 text-ink"><option value="left">Left</option><option value="center">Center</option><option value="right">Right</option></select></label>
+   <label className="space-y-1"><span className="text-muted">Style</span><select aria-label="Font style" value={selectedObject.fontStyle} onChange={event=>onObjectUpdate(selectedObject.id,{fontStyle:event.target.value as "normal"|"italic"})} className="w-full rounded border border-line bg-canvas px-2 py-1.5 text-ink"><option value="normal">Normal</option><option value="italic">Italic</option></select></label>
+  </div>
+  <div className="mt-2 border-t border-line pt-2"><span className="mb-2 block font-medium">Outline &amp; finish</span>
+   <label className="mb-2 flex items-center justify-between gap-2"><span className="text-muted">Outline color</span><input aria-label="Text outline color" type="color" value={selectedObject.stroke??"#000000"} onChange={event=>onObjectUpdate(selectedObject.id,{stroke:event.target.value})} className="h-7 w-12 cursor-pointer rounded border border-line bg-canvas"/></label>
+   <label className="mb-2 block space-y-1"><span className="text-muted">Outline width · {selectedObject.strokeWidth}px</span><input aria-label="Text outline width" type="range" min="0" max="20" step="0.5" value={selectedObject.strokeWidth} onChange={event=>onObjectUpdate(selectedObject.id,{strokeWidth:Number(event.target.value)})} className="w-full accent-[var(--hb-accent)]"/></label>
+   <label className="flex items-center gap-2 text-muted"><input aria-label="Underline text" type="checkbox" checked={selectedObject.underline} onChange={event=>onObjectUpdate(selectedObject.id,{underline:event.target.checked})}/>Underline</label>
+  </div>
+ </div>
+)}
           </div>
         ) : (
           <div className="px-3 py-4 text-center text-xs text-muted">

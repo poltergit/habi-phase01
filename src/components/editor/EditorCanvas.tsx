@@ -294,6 +294,7 @@ export function EditorCanvas({
       text: "YOUR DESIGN", fontFamily: "Arial", fontSize: 72,
       fontWeight: 700, lineHeight: 1.16, letterSpacing: 0,
       textAlign: "left", fill: "#ffffff",
+      stroke: null, strokeWidth: 0, fontStyle: "normal", underline: false,
     });
   };
 

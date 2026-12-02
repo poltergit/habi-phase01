@@ -74,7 +74,11 @@ function validateObject(value: unknown): value is DocumentObject {
         && isFiniteNumber(value.lineHeight) && value.lineHeight > 0
         && isFiniteNumber(value.letterSpacing)
         && ["left", "center", "right"].includes(String(value.textAlign))
-        && isNonEmptyString(value.fill);
+        && isNonEmptyString(value.fill)
+        && (value.stroke === undefined || value.stroke === null || typeof value.stroke === "string")
+        && (value.strokeWidth === undefined || (isFiniteNumber(value.strokeWidth) && value.strokeWidth >= 0))
+        && (value.fontStyle === undefined || ["normal", "italic"].includes(String(value.fontStyle)))
+        && (value.underline === undefined || typeof value.underline === "boolean");
     case "image":
       return isNonEmptyString(value.assetId)
         && isNonEmptyString(value.mimeType)
@@ -144,6 +148,10 @@ export function deserializeDocument(serialized: string): HabiDocument {
     parsed = JSON.parse(serialized);
   } catch {
     throw new DocumentFormatError("The project file is not valid JSON.");
+  }
+  if (isRecord(parsed) && Array.isArray(parsed.objects)) {
+    parsed.objects = parsed.objects.map((object) => !isRecord(object) || object.type !== "text"
+      ? object : { stroke: null, strokeWidth: 0, fontStyle: "normal", underline: false, ...object });
   }
   assertValidDocument(parsed);
   return parsed;

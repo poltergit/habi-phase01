@@ -58,6 +58,10 @@ export interface TextObject extends BaseDocumentObject {
   letterSpacing: number;
   textAlign: "left" | "center" | "right";
   fill: string;
+  stroke: string | null;
+  strokeWidth: number;
+  fontStyle: "normal" | "italic";
+  underline: boolean;
 }
 
 export interface ImageObject extends BaseDocumentObject {
@@ -83,6 +87,10 @@ export type DocumentObjectPatch = Partial<ObjectTransform> & {
   lineHeight?: number;
   letterSpacing?: number;
   textAlign?: "left" | "center" | "right";
+  stroke?: string | null;
+  strokeWidth?: number;
+  fontStyle?: "normal" | "italic";
+  underline?: boolean;
 };
 
 export type DocumentBackground =

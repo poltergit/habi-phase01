@@ -53,8 +53,9 @@ export function createFabricObject(object: DocumentObject, layerOpacity = 1, lay
         lineHeight: object.lineHeight,
         editable: true,
         charSpacing: object.fontSize > 0 ? (object.letterSpacing / object.fontSize) * 1000 : 0,
-        textAlign: object.textAlign,
-        fill: object.fill,
+        textAlign: object.textAlign, fill: object.fill,
+        stroke: object.stroke ?? undefined, strokeWidth: object.strokeWidth,
+        fontStyle: object.fontStyle, underline: object.underline, paintFirst: "stroke",
       });
       break;
     case "image":
@@ -147,6 +148,10 @@ export function snapshotDocumentFromCanvas(canvas: Canvas, document: HabiDocumen
         letterSpacing: ((object.charSpacing ?? 0) / 1000) * (object.fontSize ?? 48),
         textAlign: alignment,
         fill: typeof object.fill === "string" ? object.fill : "#ffffff",
+        stroke: typeof object.stroke === "string" ? object.stroke : null,
+        strokeWidth: object.strokeWidth ?? 0,
+        fontStyle: object.fontStyle === "italic" ? "italic" : "normal",
+        underline: object.underline ?? false,
       });
     }
   }
