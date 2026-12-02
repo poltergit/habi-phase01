@@ -780,6 +780,8 @@ UI exposure rule: a category is shown only when **Flat = verified** and **Mockup
 - Toolbar tools are disabled placeholders with honest tooltips until Phases 02-03.
 - Properties and Layers panels show empty-state text only; no canvas yet.
 - Open tabs are in memory only (reload keeps the current project tab).
+- Phase 02 document model and JSON serializer are on `phase-02/document-model`; they are not yet integrated with IndexedDB project records or the editor route.
+- The new Phase 02 code has not been typechecked or tested in this session because the repository was inspected and edited through the GitHub connector, not a local checkout.
 - UI was never viewed in a real browser by the agent.
 
 ## Session log
@@ -788,6 +790,7 @@ UI exposure rule: a category is shown only when **Flat = verified** and **Mockup
 |---|---|---|---|---|
 | 2026-12-02 | 00 | Scaffolded Next 16, TS strict, Tailwind 4, Zustand, Fabric 7, Vitest, Playwright, tokens, brand.ts, docs | tsc, eslint, vitest (2 pass), next build | Phase 01 workspace shell; install Playwright browsers 
 | 2026-12-02 | 01 | Command registry, shortcut matcher, workspace store, menu bar, tabs, toolbar (tools disabled until their phase), resizable/collapsible dock, project browser, New project dialog with validation, IndexedDB project records, /editor/[id] route | tsc, eslint, vitest (15 pass), next build, curl smoke test (pages return 200). Playwright e2e written but NOT run: browser download blocked in sandbox | Run `npx playwright install chromium` locally, then `npm run test:e2e`; then Phase 02 |
+| 2026-12-02 | 02 | Audited the existing implementation; added a versioned document model, layer/object schema, JSON serializer/deserializer validation, unit tests, and document-model documentation on `phase-02/document-model` | Not run in this session; local typecheck, lint, and Vitest are required before considering this milestone verified | Verify the branch locally, then build the Fabric-independent canvas adapter and connect document persistence |
 
 ---
 
