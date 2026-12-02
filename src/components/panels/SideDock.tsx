@@ -122,8 +122,8 @@ export function SideDock({
                 <input aria-label="Object opacity" type="range" min="0" max="1" step="0.01" value={selectedObject.opacity} onChange={(event) => onObjectUpdate(selectedObject.id, { opacity: Number(event.target.value) })} className="w-full accent-[var(--hb-accent)]" />
               </label>
               <div className="mt-2 flex gap-1">
-                <button type="button" onClick={() => onObjectUpdate(selectedObject.id, { x: Math.round((document?.pixelWidth ?? 0 - selectedObject.width) / 2) })} className="flex-1 rounded border border-line px-2 py-1 hover:bg-raised">Center X</button>
-                <button type="button" onClick={() => onObjectUpdate(selectedObject.id, { y: Math.round((document?.pixelHeight ?? 0 - selectedObject.height) / 2) })} className="flex-1 rounded border border-line px-2 py-1 hover:bg-raised">Center Y</button>
+                <button type="button" onClick={() => onObjectUpdate(selectedObject.id, { x: Math.round(((document?.pixelWidth ?? 0) - selectedObject.width) / 2) })} className="flex-1 rounded border border-line px-2 py-1 hover:bg-raised">Center X</button>
+                <button type="button" onClick={() => onObjectUpdate(selectedObject.id, { y: Math.round(((document?.pixelHeight ?? 0) - selectedObject.height) / 2) })} className="flex-1 rounded border border-line px-2 py-1 hover:bg-raised">Center Y</button>
               </div>
             </div>
             <div className="border-t border-line pt-2">
