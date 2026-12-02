@@ -69,11 +69,16 @@ export function createFabricObject(object: DocumentObject, layerOpacity = 1, lay
 }
 
 export function renderDocumentObjects(canvas: Canvas, document: HabiDocument): void {
-  for (const object of document.objects) {
-    const layer = document.layers.find((item) => item.id === object.layerId);
-    if (!layer || !layer.visible) continue;
-    const rendered = createFabricObject(object, layer.opacity, layer.locked);
-    if (rendered) canvas.add(rendered);
+  // Layer zero is the topmost layer in the panel. Fabric adds later objects above
+  // earlier ones, so render layers in reverse order while preserving object order
+  // within each layer.
+  for (const layer of [...document.layers].reverse()) {
+    if (!layer.visible) continue;
+    for (const object of document.objects) {
+      if (object.layerId !== layer.id) continue;
+      const rendered = createFabricObject(object, layer.opacity, layer.locked);
+      if (rendered) canvas.add(rendered);
+    }
   }
 }
 
