@@ -71,6 +71,7 @@ export interface ImageObject extends BaseDocumentObject {
 export type DocumentObject = RectangleObject | EllipseObject | TextObject | ImageObject;
 
 export type DocumentObjectPatch = Partial<ObjectTransform> & {
+  name?: string;
   fill?: string;
   stroke?: string | null;
   strokeWidth?: number;
