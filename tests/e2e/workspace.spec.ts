@@ -60,3 +60,18 @@ test("shows validation errors instead of creating an invalid project", async ({ 
   await page.getByRole("button", { name: "Create project" }).click();
   await expect(page.getByText("Enter a name of 1 to 100 characters.")).toBeVisible();
 });
+
+
+test("duplicates a selected object into a second editable object", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "New project" }).click();
+  await page.getByLabel("Name").fill("Duplicate Study");
+  await page.getByRole("button", { name: "Create project" }).click();
+  await expect(page).toHaveURL(/\\/editor\\//);
+  await page.getByRole("button", { name: "Rectangle" }).click();
+  await expect(page.getByText("1 object")).toBeVisible();
+  await page.getByRole("button", { name: "Duplicate" }).click();
+  await expect(page.getByText("2 objects")).toBeVisible();
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByRole("status")).toHaveText("Saved on this device");
+});

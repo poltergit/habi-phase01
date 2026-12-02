@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Canvas } from "fabric";
+import { ActiveSelection, Canvas, type FabricObject } from "fabric";
 import type { DocumentObject, HabiDocument } from "@/engine/document/model";
 import { alignObjects, distributeObjects, snapPosition } from "@/engine/layout/smart-layout";
 import { createFabricObject, renderDocumentObjects, snapshotDocumentFromCanvas } from "@/engine/canvas/fabric-adapter";
@@ -80,20 +80,23 @@ export function EditorCanvas({
     syncedObjectsRef.current = document.objects;
     const canvas = fabricRef.current;
     if (!canvas) return;
-    const selectedId = (canvas.getActiveObject() as { habiId?: string } | undefined)?.habiId;
+    const selectionToRestore = selectedIds;
     isSyncingRef.current = true;
     try {
       canvas.clear();
       canvas.backgroundColor = document.background.type === "solid" ? document.background.color : "transparent";
       renderDocumentObjects(canvas, document);
-      const restored = selectedId ? canvas.getObjects().find((item) => (item as typeof item & { habiId?: string }).habiId === selectedId) : undefined;
-      if (restored) canvas.setActiveObject(restored);
+      const restored = selectionToRestore
+        .map((id) => canvas.getObjects().find((item) => (item as typeof item & { habiId?: string }).habiId === id))
+        .filter((item): item is FabricObject => Boolean(item));
+      if (restored.length === 1) canvas.setActiveObject(restored[0]!);
+      else if (restored.length > 1) canvas.setActiveObject(new ActiveSelection(restored, { canvas }));
       canvas.requestRenderAll();
     } finally {
       isSyncingRef.current = false;
     }
     setMessage("Unsaved changes");
-  }, [document.layers, document.objects, document.background, document]);
+  }, [document.layers, document.objects, document.background, document, selectedIds]);
 
   useEffect(() => {
     const element = elementRef.current;
@@ -148,8 +151,8 @@ export function EditorCanvas({
         : null;
       onSelectionChangeRef.current?.(selected);
     };
-    const onMoving = (event: { target?: { habiId?: string; left?: number; top?: number; width?: number; height?: number; scaleX?: number; scaleY?: number; set?: (values: { left: number; top: number }) => void } }) => {
-      const target = event.target;
+    const onMoving = (event: { target?: FabricObject }) => {
+      const target = event.target as (FabricObject & { habiId?: string }) | undefined;
       if (!target?.habiId || !target.set || !snapEnabledRef.current) { setGuides(null); return; }
       const current = documentRef.current;
       const result = snapPosition(
@@ -314,9 +317,11 @@ export function EditorCanvas({
     }
   }
 
+  const viewportTransform = fabricRef.current?.viewportTransform;
+
   return (
     <section className="flex h-full min-h-0 flex-col">
-      <div className="flex h-10 shrink-0 items-center gap-2 border-b border-line bg-panel px-3">
+      <div className="flex h-10 shrink-0 items-center gap-2 overflow-x-auto whitespace-nowrap border-b border-line bg-panel px-3">
         <button type="button" onClick={onUndo} disabled={!canUndo} title="Undo (Ctrl/Cmd + Z)" aria-label="Undo" className="rounded border border-line px-2 py-1 hover:bg-raised disabled:cursor-not-allowed disabled:opacity-35">↶</button>
         <button type="button" onClick={onRedo} disabled={!canRedo} title="Redo (Ctrl/Cmd + Shift + Z)" aria-label="Redo" className="rounded border border-line px-2 py-1 hover:bg-raised disabled:cursor-not-allowed disabled:opacity-35">↷</button>
         <span className="mx-1 h-5 border-l border-line" />
@@ -342,8 +347,8 @@ export function EditorCanvas({
       </div>
       <div ref={stageRef} className="habi-canvas-stage relative min-h-0 flex-1 overflow-hidden">
         <canvas ref={elementRef} aria-label="Design canvas" />
-        {guides && fabricRef.current && (() => {
-          const transform = fabricRef.current.viewportTransform;
+        {guides && viewportTransform && (() => {
+          const transform = viewportTransform;
           const stageWidth = stageRef.current?.clientWidth ?? 0;
           const stageHeight = stageRef.current?.clientHeight ?? 0;
           return (
