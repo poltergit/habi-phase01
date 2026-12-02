@@ -75,3 +75,28 @@ test("duplicates a selected object into a second editable object", async ({ page
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByRole("status")).toHaveText("Saved on this device");
 });
+
+
+test("applies starter style kits and saves a reusable custom kit", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "New project" }).click();
+  await page.getByLabel("Name").fill("Style Kit Study");
+  await page.getByRole("button", { name: "Create project" }).click();
+  await expect(page).toHaveURL(/\\/editor\\//);
+
+  const styleKits = page.getByRole("region", { name: "Style Kits" });
+  await expect(styleKits.getByText("Esports Voltage")).toBeVisible();
+  await page.getByRole("button", { name: "Rectangle" }).click();
+  await expect(page.getByLabel("Fill color")).toHaveValue("#7f9cf5");
+
+  await styleKits.getByRole("button", { name: "Apply", exact: true }).first().click();
+  await expect(page.getByLabel("Fill color")).toHaveValue("#e8f1ff");
+
+  await page.getByLabel("Style kit name").fill("My Custom Kit");
+  await styleKits.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(styleKits.getByText("My Custom Kit")).toBeVisible();
+  await expect(styleKits.getByRole("status")).toHaveText("Style kit saved on this device.");
+
+  await page.reload();
+  await expect(page.getByRole("region", { name: "Style Kits" }).getByText("My Custom Kit")).toBeVisible();
+});
