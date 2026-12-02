@@ -1,0 +1,41 @@
+@import "tailwindcss";
+
+/* Habi design tokens: charcoal workspace, one thread-blue accent. */
+:root {
+  --hb-bg-app: #17181b;
+  --hb-bg-panel: #1e2024;
+  --hb-bg-raised: #272a2f;
+  --hb-bg-canvas: #101114;
+  --hb-border: #33363c;
+  --hb-text: #e8e9ec;
+  --hb-text-muted: #9a9ea8;
+  --hb-accent: #7f9cf5;
+  --hb-accent-ink: #0e1424;
+  --hb-danger: #f07178;
+  --hb-radius: 4px;
+  --hb-toolbar-w: 44px;
+  --hb-panel-w: 280px;
+  --hb-menubar-h: 36px;
+  --hb-statusbar-h: 24px;
+}
+
+@theme inline {
+  --color-app: var(--hb-bg-app);
+  --color-panel: var(--hb-bg-panel);
+  --color-raised: var(--hb-bg-raised);
+  --color-canvas: var(--hb-bg-canvas);
+  --color-line: var(--hb-border);
+  --color-ink: var(--hb-text);
+  --color-muted: var(--hb-text-muted);
+  --color-accent: var(--hb-accent);
+}
+
+html, body { height: 100%; }
+body {
+  background: var(--hb-bg-app);
+  color: var(--hb-text);
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: 13px;
+  line-height: 1.4;
+}
+:focus-visible { outline: 2px solid var(--hb-accent); outline-offset: 1px; }
