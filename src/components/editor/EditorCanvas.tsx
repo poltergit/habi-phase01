@@ -46,7 +46,7 @@ export function EditorCanvas({
   const [guidesEnabled, setGuidesEnabled] = useState(true);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [guides, setGuides] = useState<{ vertical: number | null; horizontal: number | null } | null>(null);
-  const [viewportTransform, setViewportTransform] = useState([1, 0, 0, 1, 0, 0]);
+  const [viewportTransform, setViewportTransform] = useState<[number, number, number, number, number, number]>([1, 0, 0, 1, 0, 0]);
   const snapEnabledRef = useRef(true);
   const guidesEnabledRef = useRef(true);
   const [message, setMessage] = useState("All changes are local until saved.");
@@ -121,7 +121,7 @@ export function EditorCanvas({
       canvas.setDimensions({ width, height });
       const scale = Math.min((width - 96) / document.pixelWidth, (height - 96) / document.pixelHeight, 1);
       const safeScale = Math.max(0.02, scale);
-      const transform = [safeScale, 0, 0, safeScale, (width - document.pixelWidth * safeScale) / 2, (height - document.pixelHeight * safeScale) / 2];
+      const transform: [number, number, number, number, number, number] = [safeScale, 0, 0, safeScale, (width - document.pixelWidth * safeScale) / 2, (height - document.pixelHeight * safeScale) / 2];
       canvas.setViewportTransform(transform);
       setViewportTransform(transform);
       canvas.requestRenderAll();
