@@ -59,6 +59,7 @@ export function EditorView({ id }: { id: string }) {
 
   return (
     <AppShell
+      document={document ?? undefined}
       editor
       status={project ? `${project.name}  |  ${project.width} x ${project.height} ${project.unit}  |  ${project.dpi} DPI` : "Opening project"}
     >
