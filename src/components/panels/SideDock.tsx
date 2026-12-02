@@ -149,9 +149,9 @@ export function SideDock({
     setPatternMessage(`${pattern.name} removed`);
   };
 
-  const update = (layers: DocumentLayer[], objects = document?.objects, updatedAt = document?.updatedAt ?? 0) => {
+  const update = (layers: DocumentLayer[], objects = document?.objects, updatedAt = document?.updatedAt ?? 0, patterns = document?.patterns) => {
     if (!document || !onDocumentChange) return;
-    onDocumentChange({ ...document, layers, objects: objects ?? document.objects, updatedAt });
+    onDocumentChange({ ...document, layers, objects: objects ?? document.objects, patterns: patterns ?? document.patterns, updatedAt });
   };
 
   const addLayer = () => {

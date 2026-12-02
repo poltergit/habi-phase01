@@ -33,6 +33,7 @@ Generative should mean more than random decoration. A generator must produce edi
 - Controls: tile size, spacing, rotation, density, symmetry, palette, motif scale, and seed.
 - Preview the tile boundary and repeated fabric field.
 - Store generated motifs as editable vector groups or a pattern definition, not a single flattened bitmap.
+- Initial Repeat Pattern Lab now stores the seed and parameters in the document while generating bounded, editable rectangle/ellipse objects across the canvas.
 
 ### 5. Colorway Studio
 - Define named palettes and garment colorways.

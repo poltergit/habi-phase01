@@ -654,7 +654,7 @@ Build with clear boundaries and reliable communication. Do not complete every ad
 
 **Last updated:** 2026-12-02  
 **Current phase:** Phase 02 (document model, persistence, and initial Fabric canvas on main)  
-**Current milestone:** Smart snapping/guides, multi-selection alignment/distribution, duplication, Style Kits, and the first Typography Composition Lab are implemented on main. Typography includes editable apparel presets, outline/finish controls, tracking, line height, italic/underline, and backward-compatible text defaults. CI verification for typography is pending.  
+**Current milestone:** Smart snapping/guides, multi-selection alignment/distribution, Style Kits, Typography Composition Lab, and the first Repeat Pattern Lab are implemented on main. Pattern definitions preserve seed and parameters while generated artwork remains editable as native objects. CI verification for the pattern milestone is pending.  
 **Product name status:** Working name "Habi" (not final)
 
 Legend: `[ ]` not started, `[~]` in progress, `[x]` done and verified (tests actually run)
@@ -805,4 +805,5 @@ UI exposure rule: a category is shown only when **Flat = verified** and **Mockup
 # END OF MASTER PROJECT PROMPT
 
 | 2026-12-02 | 02 | Added reusable Style Kits with five starter recipes, custom capture from selected objects, palette-role application, editable style application, and a dedicated IndexedDB store. | CI run #54 passed all checks including browser e2e and production build | Typography composition, then Repeat Pattern Lab |
-| 2026-12-02 | 03 | Added editable typography presets, player-number and varsity outlines, speedline/condensed/editorial treatments, tracking, line height, italic/underline, and legacy text defaults. | Pending CI | Validate browser styling and persistence; then Repeat Pattern Lab |
+| 2026-12-02 | 03 | Added editable typography presets, player-number and varsity outlines, speedline/condensed/editorial treatments, tracking, line height, italic/underline, and legacy text defaults. | CI run #61 passed typecheck, lint, tests, browser e2e, and production build | Repeat Pattern Lab |
+| 2026-12-02 | 03 | Added deterministic seeded repeat generation (dots, stripes, checker, grid, confetti), editable vector-shape output, palette/tile/spacing/density/scale/rotation controls, local pattern definitions, regeneration/removal, and legacy document defaults. | Pending CI | Validate pattern regeneration, save/reopen, and performance; then Colorway Studio |

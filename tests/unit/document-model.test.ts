@@ -43,6 +43,20 @@ describe("document model", () => {
     expect(deserializeDocument(serializeDocument(restored))).toEqual(restored);
   });
 
+  it("round-trips repeat pattern definitions and migrates older documents", () => {
+    const document = createDocument(input, { id: "pattern-doc", layerId: "pattern-layer", now: 123 });
+    const patterned = {
+      ...document,
+      patterns: [{
+        id: "pattern-1", name: "Dots · seed-42", layerId: "pattern-layer", objectIds: [],
+        config: { kind: "dots", seed: "seed-42", tileWidth: 480, tileHeight: 480, spacing: 120, scale: 1, density: 0.25, rotation: 0, palette: ["#17263d"] },
+      }],
+    };
+    expect(deserializeDocument(serializeDocument(patterned))).toEqual(patterned);
+    const { patterns: _patterns, ...legacy } = document;
+    expect(deserializeDocument(JSON.stringify(legacy)).patterns).toEqual([]);
+  });
+
   it("rejects objects that point to missing layers", () => {
     const document = createDocument(input, { id: "doc-1", layerId: "layer-1", now: 123 });
     const invalid = {

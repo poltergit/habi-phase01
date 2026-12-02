@@ -58,3 +58,14 @@ provides deterministic apparel type treatments. Fabric renders text fill, stroke
 underline, line height, and tracking. The serializer supplies additive defaults for older text
 objects, and outlines remain editable text strokes rather than flattened artwork. Curved type
 remains deferred until a vector path model exists.
+
+
+## Repeat pattern engine
+
+Repeat patterns are stored as document-level definitions containing a motif kind, seed,
+tile dimensions, spacing, scale, density, rotation, palette, and the IDs of their generated
+objects. The generator is deterministic for a given seed and parameter set, but emits ordinary
+editable rectangle and ellipse objects across the document field. The object count is bounded
+to protect canvas responsiveness. Regeneration replaces only objects owned by that definition;
+removal deletes its generated objects and definition. Older documents are upgraded with an
+empty pattern-definition list.
