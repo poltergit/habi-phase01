@@ -8,9 +8,10 @@ import { ToolBar } from "@/components/panels/ToolBar";
 import { SideDock } from "@/components/panels/SideDock";
 import { NewProjectDialog } from "@/components/dialogs/NewProjectDialog";
 import { ShortcutsDialog } from "@/components/dialogs/ShortcutsDialog";
+import type { HabiDocument } from "@/engine/document/model";
 
 /** Application frame shared by the project browser and the editor. */
-export function AppShell({ children, editor = false, status }: { children: React.ReactNode; editor?: boolean; status?: string }) {
+export function AppShell({ children, editor = false, status, document }: { children: React.ReactNode; editor?: boolean; status?: string; document?: HabiDocument }) {
   useAppCommands();
   useEffect(() => { void useWorkspace.persist.rehydrate(); }, []);
   const newOpen = useWorkspace((s) => s.newProjectOpen);
@@ -22,7 +23,7 @@ export function AppShell({ children, editor = false, status }: { children: React
       <div className="flex min-h-0 flex-1">
         {editor && <ToolBar />}
         <main className="min-w-0 flex-1 overflow-auto bg-canvas">{children}</main>
-        {editor && <SideDock />}
+        {editor && <SideDock document={document} />}
       </div>
       <footer className="flex h-[var(--hb-statusbar-h)] items-center border-t border-line bg-panel px-3 text-xs text-muted">
         {status ?? "Ready"}
