@@ -67,7 +67,7 @@ describe("project storage", () => {
     const legacy = { ...stored };
     delete legacy.documentJson;
     await new Promise<void>((resolve, reject) => {
-      const request = indexedDB.open("habi", 1);
+      const request = indexedDB.open("habi", 2);
       request.onsuccess = () => {
         const db = request.result;
         const transaction = db.transaction("projects", "readwrite");

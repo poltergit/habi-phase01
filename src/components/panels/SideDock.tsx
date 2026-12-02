@@ -1,8 +1,10 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { DOCK_MAX, DOCK_MIN, useWorkspace } from "@/state/workspace-store";
 import type { DocumentObject, DocumentObjectPatch, HabiDocument, DocumentLayer } from "@/engine/document/model";
+import { createDesignRecipeFromObject, createRecipePatch, type DesignRecipe } from "@/engine/styles/design-recipes";
+import { deleteDesignRecipe, listDesignRecipes, saveDesignRecipe } from "@/storage/indexeddb/recipes";
 
 function createId() { return crypto.randomUUID(); }
 function currentTimestamp() { return Date.now(); }
@@ -29,6 +31,54 @@ export function SideDock({
   const drag = useRef<{ x: number; w: number } | null>(null);
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [renameValue, setRenameValue] = useState("");
+  const [recipes, setRecipes] = useState<DesignRecipe[]>([]);
+  const [recipeName, setRecipeName] = useState("");
+  const [recipeMessage, setRecipeMessage] = useState("Loading style kits…");
+
+  useEffect(() => {
+    let cancelled = false;
+    listDesignRecipes().then((items) => {
+      if (!cancelled) { setRecipes(items); setRecipeMessage(""); }
+    }).catch((error: unknown) => {
+      if (!cancelled) setRecipeMessage(error instanceof Error ? error.message : "Could not load style kits.");
+    });
+    return () => { cancelled = true; };
+  }, []);
+
+  const saveSelectedRecipe = async () => {
+    if (!selectedObject) return;
+    try {
+      const recipe = createDesignRecipeFromObject(recipeName || selectedObject.name + " Style", selectedObject);
+      await saveDesignRecipe(recipe);
+      setRecipes((current) => [...current, recipe].sort((a, b) => Number(b.builtin) - Number(a.builtin) || a.name.localeCompare(b.name)));
+      setRecipeName("");
+      setRecipeMessage("Style kit saved on this device.");
+    } catch (error) {
+      setRecipeMessage(error instanceof Error ? error.message : "Could not save this style kit.");
+    }
+  };
+
+  const applyRecipe = (recipe: DesignRecipe) => {
+    if (!selectedObject || !onObjectUpdate) return;
+    onObjectUpdate(selectedObject.id, createRecipePatch(recipe, selectedObject));
+    setRecipeMessage(`Applied ${recipe.name} to ${selectedObject.name}.`);
+  };
+
+  const applyRecipeColor = (recipe: DesignRecipe, role: keyof DesignRecipe["palette"]) => {
+    if (!selectedObject || !onObjectUpdate || !("fill" in selectedObject)) return;
+    onObjectUpdate(selectedObject.id, { fill: recipe.palette[role] });
+    setRecipeMessage(`Applied ${role} color from ${recipe.name}.`);
+  };
+
+  const removeRecipe = async (recipe: DesignRecipe) => {
+    try {
+      await deleteDesignRecipe(recipe.id);
+      setRecipes((current) => current.filter((item) => item.id !== recipe.id));
+      setRecipeMessage(`${recipe.name} removed.`);
+    } catch (error) {
+      setRecipeMessage(error instanceof Error ? error.message : "Could not remove this style kit.");
+    }
+  };
 
   const update = (layers: DocumentLayer[], objects = document?.objects, updatedAt = document?.updatedAt ?? 0) => {
     if (!document || !onDocumentChange) return;
@@ -187,6 +237,44 @@ export function SideDock({
             <p className="mt-1 text-[10px]">Geometry, color, and type tools adapt to your selection.</p>
           </div>
         )}
+      </section>
+      <section aria-label="Style Kits" className="flex max-h-[300px] shrink-0 flex-col border-b border-line">
+        <div className="flex items-center justify-between px-3 py-2">
+          <h2 className="font-medium">Style Kits</h2>
+          <span className="text-[10px] text-muted">{recipes.length} saved</span>
+        </div>
+        <div className="px-3 pb-2">
+          <div className="flex gap-1">
+            <input aria-label="Style kit name" value={recipeName} onChange={(event) => setRecipeName(event.target.value)} placeholder={selectedObject ? selectedObject.name + " Style" : "Name this style kit"} className="min-w-0 flex-1 rounded border border-line bg-canvas px-2 py-1.5 text-xs text-ink" />
+            <button type="button" onClick={saveSelectedRecipe} disabled={!selectedObject} className="rounded border border-accent px-2 py-1 text-xs text-accent disabled:opacity-40">Save</button>
+          </div>
+          <p className="mt-1 text-[10px] text-muted">{selectedObject ? "Capture this object's color, type, and shape styling." : "Select an object to save its styling as a reusable kit."}</p>
+        </div>
+        <div className="min-h-0 space-y-2 overflow-y-auto px-3 pb-3">
+          {recipes.map((recipe) => (
+            <article key={recipe.id} className="rounded border border-line bg-canvas/60 p-2">
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="truncate text-xs font-medium">{recipe.name}</p>
+                  <p className="mt-0.5 text-[10px] text-muted">{recipe.description}</p>
+                </div>
+                <div className="flex shrink-0 items-center gap-1">
+                  <button type="button" onClick={() => applyRecipe(recipe)} disabled={!selectedObject} className="rounded bg-raised px-2 py-1 text-[10px] text-ink disabled:opacity-40">Apply</button>
+                  {!recipe.builtin && <button type="button" onClick={() => void removeRecipe(recipe)} aria-label={`Delete ${recipe.name}`} className="px-1 text-xs text-muted hover:text-[var(--hb-danger)]">×</button>}
+                </div>
+              </div>
+              <div className="mt-2 flex items-center gap-1.5">
+                {(Object.keys(recipe.palette) as Array<keyof DesignRecipe["palette"]>).map((role) => (
+                  <button key={role} type="button" title={`Apply ${role} color`} aria-label={`Apply ${role} color from ${recipe.name}`} onClick={() => applyRecipeColor(recipe, role)} disabled={!selectedObject || !("fill" in selectedObject)} className="h-5 min-w-5 flex-1 rounded border border-white/10 disabled:cursor-not-allowed disabled:opacity-40" style={{ backgroundColor: recipe.palette[role] }} />
+                ))}
+              </div>
+              <div className="mt-1 flex justify-between text-[9px] uppercase tracking-wide text-muted">
+                <span>{recipe.category}</span><span>{recipe.typography.headingSize}px · {recipe.spacing.base}px base</span>
+              </div>
+            </article>
+          ))}
+          {recipeMessage && <p role="status" className="text-[10px] text-muted">{recipeMessage}</p>}
+        </div>
       </section>
       <section aria-label="Layers" className="flex min-h-0 flex-1 flex-col">
         <div className="flex items-center justify-between px-3 py-1">

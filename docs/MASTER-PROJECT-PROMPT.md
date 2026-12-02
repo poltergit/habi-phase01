@@ -654,7 +654,7 @@ Build with clear boundaries and reliable communication. Do not complete every ad
 
 **Last updated:** 2026-12-02  
 **Current phase:** Phase 02 (document model, persistence, and initial Fabric canvas on main)  
-**Current milestone:** Smart snapping/guides, multi-selection alignment/distribution, and duplication are implemented and verified on main. Latest CI run #47 passed typecheck, ESLint, 35 unit/integration tests, 3 Playwright browser tests, and production build. Next: reusable design recipes and style kits.  
+**Current milestone:** Smart snapping/guides, multi-selection alignment/distribution, duplication, and the first Style Kits implementation are on main. Style Kits include five starter recipes, IndexedDB persistence, capture-from-selection, and apply-to-selection. CI verification for this latest milestone is pending.  
 **Product name status:** Working name "Habi" (not final)
 
 Legend: `[ ]` not started, `[~]` in progress, `[x]` done and verified (tests actually run)
@@ -698,6 +698,7 @@ Legend: `[ ]` not started, `[~]` in progress, `[x]` done and verified (tests act
 - [ ] Image adjustments
 - [x] Smart snapping and temporary alignment guides (canvas edges/center and peer object edges/centers; toggles; overlays excluded from document data)
 - [x] Multi-selection duplicate, align, and equal-gap distribution operations (layout math unit-tested)
+- [x] Reusable Design Recipes and Style Kits: starter kits, local persistence, save-from-selection, apply styling and individual palette roles
 - [ ] Rulers and persistent user guides
 - [ ] Color management foundations
 
@@ -781,7 +782,7 @@ UI exposure rule: a category is shown only when **Flat = verified** and **Mockup
 ## Known limitations / gaps
 - The automated Playwright suite runs in GitHub Actions and currently covers project creation/validation, object property editing, undo/redo, layer create/rename/hide/show/lock/unlock/delete, duplication, save, reload, and reopen. Smart-layout geometry has unit coverage; pointer-based transform/snapping and text-editing scenarios still need dedicated browser assertions.
 - The left ToolBar still contains disabled tools until their real implementations are delivered; the canvas toolbar's rectangle, ellipse, text, save, undo, and redo controls are functional.
-- Properties are currently single-object controls. Multi-selection alignment/distribution and duplication are implemented; multi-object property editing, groups, gradients, advanced typography, and full text-on-path are future work.
+- Properties are currently single-object controls. Multi-selection alignment/distribution and duplication are implemented; Style Kits currently apply to one selected object at a time. Multi-object property editing, groups, gradients, advanced typography, and full text-on-path are future work.
 - Undo/redo is an in-memory, bounded 100-entry document snapshot history. It is not persisted across reloads.
 - Open tabs are in memory only (reload keeps the current project tab).
 - Editable document JSON is stored alongside project metadata in IndexedDB; older metadata-only projects are initialized on first open.
@@ -802,3 +803,5 @@ UI exposure rule: a category is shown only when **Flat = verified** and **Mockup
 ---
 
 # END OF MASTER PROJECT PROMPT
+
+| 2026-12-02 | 02 | Added reusable Style Kits with five starter recipes, custom capture from selected objects, palette-role application, editable style application, and a dedicated IndexedDB store. | CI pending for this commit | Add recipe editing and multi-object style application; then typography composition and Repeat Pattern Lab |
