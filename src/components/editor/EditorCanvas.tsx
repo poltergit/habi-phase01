@@ -154,6 +154,8 @@ export function EditorCanvas({
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (target?.matches("input, textarea, select, [contenteditable='true']")) return;
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "z") {
         event.preventDefault();
         if (event.shiftKey) onRedoRef.current?.();
@@ -161,8 +163,6 @@ export function EditorCanvas({
         return;
       }
       if (event.key !== "Delete" && event.key !== "Backspace") return;
-      const target = event.target as HTMLElement | null;
-      if (target?.matches("input, textarea, select, [contenteditable='true']")) return;
       const canvas = fabricRef.current;
       const active = canvas?.getActiveObject();
       if (!canvas || !active || (active as typeof active & { isEditing?: boolean }).isEditing) return;
