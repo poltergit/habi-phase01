@@ -1,6 +1,6 @@
 # Habi Architecture
 
-Source of truth for product scope and engineering rules: docs/MASTER-PROJECT-PROMPT.md. The current milestone and verified progress are recorded in Section 23.
+Source of truth for product scope and engineering rules: docs/MASTER-PROJECT-PROMPT.md. Creative workflow concepts and recommended sequencing: docs/CREATIVE-WORKFLOW-IDEAS.md. The current milestone and verified progress are recorded in Section 23.
 
 ## Layering (dependencies point downward only)
 
@@ -17,29 +17,31 @@ UI must not reach into rendering internals. Fabric.js is an implementation detai
 - Phase 00: Next.js/TypeScript foundation, Tailwind tokens, brand constants, test tooling, and initial folder structure.
 - Phase 01: application shell, menus, shortcuts, tabs, resizable/collapsible side dock, project browser, and IndexedDB project metadata.
 - Phase 02: versioned editable document model, validated JSON serialization, IndexedDB document persistence, metadata-only project upgrade on first open, and a Fabric.js canvas adapter.
-- Canvas currently renders rectangle, ellipse, and text objects. Users can add these objects, select them, move/resize/rotate them, and explicitly save the edited document locally.
-- Layer panel now supports creating, renaming, reordering, hiding/showing, locking/unlocking, selecting an active layer, and deleting a layer with its contents. The final remaining layer cannot be deleted.
-- Layer changes refresh the Fabric canvas from the document model; normal object transforms do not trigger that refresh.
+- Canvas renders rectangle, ellipse, and text objects. Users can add, select, move, resize, rotate, edit text, and explicitly save the editable document locally.
+- Layer panel supports create, rename, reorder, hide/show, lock/unlock, active-layer selection, and deletion with its contents. The final layer cannot be deleted. New objects are created on the active layer.
+- Properties panel is selection-aware: name, transform, opacity, fill, stroke, and text typography controls; canvas centering shortcuts are available.
+- Document history supports undo/redo, a bounded 100-entry stack, and coalescing consecutive edits to the same property. Toolbar buttons and Ctrl/Cmd+Z / Ctrl/Cmd+Shift+Z are available. Text inputs retain their native undo behavior.
+- Controlled canvas refreshes suppress internal Fabric events so rendering updates do not become accidental document edits or history entries.
 - Image objects are represented in the document schema but are not rendered until asset storage and image import are implemented.
 
 ## Persistence boundaries
 
-Zustand stores transient workspace state only. IndexedDB stores project metadata and the serialized editable document in the same project record. Image objects reference assets by ID; binary image data must be stored separately and must not be embedded in Zustand or the document JSON.
+Zustand stores transient workspace state only. IndexedDB stores project metadata and the serialized editable document in the same project record. Image objects reference assets by ID; binary image data must be stored separately and must not be embedded in Zustand or the document JSON. Undo/redo history is currently in-memory and is reset when a project is reopened.
 
 ## Rendering boundaries
 
-The canvas adapter translates the versioned Habi document model to Fabric objects. Fabric runtime objects are not the native project format. Saving snapshots supported Fabric objects back into the document model and validates them through the serializer.
+The canvas adapter translates the versioned Habi document model to Fabric objects. Fabric runtime objects are not the native project format. Saving snapshots supported Fabric objects back into the document model and validates them through the serializer. React document state drives the canvas; canvas-originated object edits are snapshotted back into the model. Controlled document refreshes are guarded from generating duplicate modification events.
 
 ## Verification status
 
-TypeScript, ESLint, and 26 unit/integration tests passed on the prior CI run. The latest Playwright run exposed a strict-mode ambiguity in the project-reopen test selector; the selector has been narrowed to the project button's name prefix. Layer-management changes are awaiting a fresh CI run, including browser verification.
+Latest GitHub Actions run: typecheck passed, ESLint passed, 30 unit/integration tests passed, 2 Playwright browser tests passed, and production build passed. Browser coverage includes project creation/validation, adding a rectangle, editing its name in Properties, undo/redo, layer add/rename/hide/show/lock/unlock/delete, save, reload, and reopen.
 
 ## Known limitations
 
 - Save is currently explicit; autosave and crash recovery are not implemented.
 - Only rectangle, ellipse, and text objects are rendered. Image assets are not yet supported.
-- The Properties panel remains a placeholder; editable object properties are not yet wired.
-- Undo/redo history is not implemented.
+- Properties are single-object controls; multi-selection transforms, object grouping, advanced fills, gradients, and richer typography remain future work.
+- Undo/redo history is in-memory, bounded, and not restored across reloads. It stores document snapshots; a more granular command representation may be warranted as asset-heavy documents arrive.
 - Project import/export and native .habi packaging are not implemented.
 - No verified garment flat templates, presentation mockups, or 3D garment models are bundled yet.
-- Browser verification is still required before marking the full layer system complete.
+- Manual visual review on the user's target device is still recommended; automated browser tests do not replace design/production validation.
