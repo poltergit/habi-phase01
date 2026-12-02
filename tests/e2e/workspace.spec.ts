@@ -235,7 +235,7 @@ test("creates measured garment panel records and persists their specifications",
       request.onerror = () => reject(request.error);
     });
     db.close();
-    return JSON.parse(json) as { panels: Array<{ name: string; width: number | null; height: number | null; seamAllowance: number; notes: string }>; activePanelId: string | null };
+    return JSON.parse(json) as { panels: Array<{ id: string; name: string; width: number | null; height: number | null; seamAllowance: number; notes: string }>; activePanelId: string | null };
   });
   expect(saved.panels).toHaveLength(6);
   expect(saved.panels[0]).toMatchObject({ name: "Front Body", width: 24, height: 28, seamAllowance: 0.5, notes: "Measured flat from the approved paper pattern." });
