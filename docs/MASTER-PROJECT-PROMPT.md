@@ -684,11 +684,11 @@ Legend: `[ ]` not started, `[~]` in progress, `[x]` done and verified (tests act
 - [x] Versioned document model + serializer (user validated and verified; merged to main)
 - [~] IndexedDB document persistence and legacy metadata upgrade (implemented on main; pending local checks)
 - [~] Fabric.js rendering adapter for rectangle, ellipse, and text; selection and transforms (implemented on main; pending browser verification)
-- [ ] Canvas rendering abstraction over Fabric.js
-- [ ] Selection, move, rotate, scale
+- [~] Fabric.js rendering adapter isolated in src/engine/canvas/fabric-adapter.ts (basic object types implemented; verify locally)
+- [~] Fabric selection, move, rotate, and scale handles (implemented; verify in browser)
 - [ ] Layer panel (full operations)
 - [ ] Command-based undo/redo
-- [ ] Native project save/open
+- [~] IndexedDB save/open of editable document JSON (implemented; autosave and crash recovery remain later work)
 
 ### Phase 03: Graphic Design Tools
 - [ ] Text tool + typography controls
@@ -780,13 +780,11 @@ UI exposure rule: a category is shown only when **Flat = verified** and **Mockup
 ## Known limitations / gaps
 - Playwright e2e (tests/e2e/workspace.spec.ts) has never been executed; no browser available in the build sandbox.
 - Toolbar tools are disabled placeholders with honest tooltips until Phases 02-03.
-- Properties and Layers panels show empty-state text only; no canvas yet.
+- Properties panel remains a placeholder; Layers panel lists document layers and object counts but does not yet support layer operations.
 - Open tabs are in memory only (reload keeps the current project tab).
 - Editable document JSON is now stored alongside project metadata in IndexedDB; older metadata-only projects are initialized on first open.
-- The initial Fabric canvas renders rectangle, ellipse, and text objects. Image assets, autosave, layer controls, properties, and undo/redo remain outstanding.
+- The initial Fabric canvas renders rectangle, ellipse, and editable text objects. Image assets, autosave, layer operations, editable properties, and undo/redo remain outstanding.
 - Current main-branch persistence/canvas code has not been run through local typecheck, lint, tests, or a browser session in this tool environment.
-- Phase 02 document model and JSON serializer are on `phase-02/document-model`; they are not yet integrated with IndexedDB project records or the editor route.
-- The new Phase 02 code has not been typechecked or tested in this session because the repository was inspected and edited through the GitHub connector, not a local checkout.
 - UI was never viewed in a real browser by the agent.
 
 ## Session log
