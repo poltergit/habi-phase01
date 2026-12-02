@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import { DOCK_MAX, DOCK_MIN, useWorkspace } from "@/state/workspace-store";
-import type { HabiDocument, DocumentLayer } from "@/engine/document/model";
+import type { DocumentObject, DocumentObjectPatch, HabiDocument, DocumentLayer } from "@/engine/document/model";
 
 function createId() { return crypto.randomUUID(); }
 
@@ -11,11 +11,15 @@ export function SideDock({
   onDocumentChange,
   activeLayerId,
   onActiveLayerChange,
+  selectedObject,
+  onObjectUpdate,
 }: {
   document?: HabiDocument;
   onDocumentChange?: (document: HabiDocument) => void;
   activeLayerId?: string;
   onActiveLayerChange?: (id: string) => void;
+  selectedObject?: DocumentObject | null;
+  onObjectUpdate?: (id: string, patch: DocumentObjectPatch) => void;
 }) {
   const visible = useWorkspace((state) => state.dockVisible);
   const width = useWorkspace((state) => state.dockWidth);
@@ -91,8 +95,97 @@ export function SideDock({
         <button onClick={toggle} aria-label="Hide side panels" className="px-1 text-muted hover:text-ink">&rsaquo;</button>
       </header>
       <section aria-label="Properties" className="flex min-h-0 flex-1 flex-col border-b border-line">
-        <h2 className="px-3 py-1 font-medium">Properties</h2>
-        <p className="px-3 py-2 text-muted">Select an object on the canvas. Object properties are the next editor milestone.</p>
+        <div className="flex items-center justify-between px-3 py-1">
+          <h2 className="font-medium">Properties</h2>
+          {selectedObject && <span className="text-[10px] uppercase tracking-wide text-accent">{selectedObject.type}</span>}
+        </div>
+        {selectedObject && onObjectUpdate ? (
+          <div className="min-h-0 space-y-3 overflow-y-auto px-3 pb-3 text-xs">
+            <label className="block space-y-1">
+              <span className="text-muted">Object name</span>
+              <input aria-label="Object name" value={selectedObject.name} onChange={(event) => onObjectUpdate(selectedObject.id, { name: event.target.value })} className="w-full rounded border border-line bg-canvas px-2 py-1.5 text-ink" />
+            </label>
+            <div>
+              <div className="mb-1 flex items-center justify-between"><span className="font-medium">Transform</span><span className="text-muted">px / degrees</span></div>
+              <div className="grid grid-cols-2 gap-2">
+                {([
+                  ["X", "x"], ["Y", "y"], ["Width", "width"], ["Height", "height"], ["Rotation", "rotation"],
+                ] as const).map(([label, key]) => (
+                  <label key={key} className="space-y-1">
+                    <span className="text-muted">{label}</span>
+                    <input aria-label={label} type="number" step={key === "rotation" ? 1 : 1} value={selectedObject[key]} onChange={(event) => onObjectUpdate(selectedObject.id, { [key]: Number(event.target.value) })} className="w-full rounded border border-line bg-canvas px-2 py-1.5 text-ink" />
+                  </label>
+                ))}
+              </div>
+              <label className="mt-2 block space-y-1">
+                <span className="flex justify-between text-muted"><span>Opacity</span><span>{Math.round(selectedObject.opacity * 100)}%</span></span>
+                <input aria-label="Object opacity" type="range" min="0" max="1" step="0.01" value={selectedObject.opacity} onChange={(event) => onObjectUpdate(selectedObject.id, { opacity: Number(event.target.value) })} className="w-full accent-[var(--hb-accent)]" />
+              </label>
+              <div className="mt-2 flex gap-1">
+                <button type="button" onClick={() => onObjectUpdate(selectedObject.id, { x: Math.round((document?.pixelWidth ?? 0 - selectedObject.width) / 2) })} className="flex-1 rounded border border-line px-2 py-1 hover:bg-raised">Center X</button>
+                <button type="button" onClick={() => onObjectUpdate(selectedObject.id, { y: Math.round((document?.pixelHeight ?? 0 - selectedObject.height) / 2) })} className="flex-1 rounded border border-line px-2 py-1 hover:bg-raised">Center Y</button>
+              </div>
+            </div>
+            <div className="border-t border-line pt-2">
+              <span className="mb-2 block font-medium">Appearance</span>
+              {"fill" in selectedObject && (
+                <label className="mb-2 flex items-center justify-between gap-2">
+                  <span className="text-muted">Fill</span>
+                  <input aria-label="Fill color" type="color" value={selectedObject.fill} onChange={(event) => onObjectUpdate(selectedObject.id, { fill: event.target.value })} className="h-7 w-12 cursor-pointer rounded border border-line bg-canvas" />
+                </label>
+              )}
+              {"stroke" in selectedObject && (
+                <>
+                  <label className="mb-2 flex items-center justify-between gap-2">
+                    <span className="text-muted">Stroke</span>
+                    <input aria-label="Stroke color" type="color" value={selectedObject.stroke ?? "#000000"} onChange={(event) => onObjectUpdate(selectedObject.id, { stroke: event.target.value })} className="h-7 w-12 cursor-pointer rounded border border-line bg-canvas" />
+                  </label>
+                  <label className="mb-2 block space-y-1">
+                    <span className="text-muted">Stroke width</span>
+                    <input aria-label="Stroke width" type="number" min="0" max="100" value={selectedObject.strokeWidth} onChange={(event) => onObjectUpdate(selectedObject.id, { strokeWidth: Math.max(0, Number(event.target.value)) })} className="w-full rounded border border-line bg-canvas px-2 py-1.5 text-ink" />
+                  </label>
+                </>
+              )}
+            </div>
+            {selectedObject.type === "text" && (
+              <div className="border-t border-line pt-2">
+                <span className="mb-2 block font-medium">Typography</span>
+                <label className="mb-2 block space-y-1">
+                  <span className="text-muted">Content</span>
+                  <textarea aria-label="Text content" rows={2} value={selectedObject.text} onChange={(event) => onObjectUpdate(selectedObject.id, { text: event.target.value })} className="w-full resize-y rounded border border-line bg-canvas px-2 py-1.5 text-ink" />
+                </label>
+                <label className="mb-2 block space-y-1">
+                  <span className="text-muted">Font family</span>
+                  <input aria-label="Font family" value={selectedObject.fontFamily} onChange={(event) => onObjectUpdate(selectedObject.id, { fontFamily: event.target.value })} className="w-full rounded border border-line bg-canvas px-2 py-1.5 text-ink" />
+                </label>
+                <div className="grid grid-cols-2 gap-2">
+                  <label className="space-y-1">
+                    <span className="text-muted">Size</span>
+                    <input aria-label="Font size" type="number" min="1" max="1000" value={selectedObject.fontSize} onChange={(event) => onObjectUpdate(selectedObject.id, { fontSize: Math.max(1, Number(event.target.value)) })} className="w-full rounded border border-line bg-canvas px-2 py-1.5 text-ink" />
+                  </label>
+                  <label className="space-y-1">
+                    <span className="text-muted">Weight</span>
+                    <select aria-label="Font weight" value={selectedObject.fontWeight} onChange={(event) => onObjectUpdate(selectedObject.id, { fontWeight: Number(event.target.value) })} className="w-full rounded border border-line bg-canvas px-2 py-1.5 text-ink">
+                      {[300,400,500,600,700,800,900].map((weight) => <option key={weight} value={weight}>{weight}</option>)}
+                    </select>
+                  </label>
+                </div>
+                <label className="mt-2 block space-y-1">
+                  <span className="text-muted">Alignment</span>
+                  <select aria-label="Text alignment" value={selectedObject.textAlign} onChange={(event) => onObjectUpdate(selectedObject.id, { textAlign: event.target.value as "left" | "center" | "right" })} className="w-full rounded border border-line bg-canvas px-2 py-1.5 text-ink">
+                    <option value="left">Left</option><option value="center">Center</option><option value="right">Right</option>
+                  </select>
+                </label>
+              </div>
+            )}
+          </div>
+        ) : (
+          <div className="px-3 py-4 text-center text-xs text-muted">
+            <div className="mb-1 text-lg">✳</div>
+            <p>Choose an object on the canvas to reveal its controls.</p>
+            <p className="mt-1 text-[10px]">Geometry, color, and type tools adapt to your selection.</p>
+          </div>
+        )}
       </section>
       <section aria-label="Layers" className="flex min-h-0 flex-1 flex-col">
         <div className="flex items-center justify-between px-3 py-1">
