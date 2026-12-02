@@ -187,7 +187,7 @@ export function EditorCanvas({
   };
 
   const addEllipse = () => {
-    const layer = documentRef.current.layers[0];
+    const layer = documentRef.current.layers.find((item) => item.id === activeLayerId) ?? documentRef.current.layers[0];
     if (!layer) return;
     addObject({
       id: createId(), layerId: layer.id, name: "Ellipse",
@@ -198,7 +198,7 @@ export function EditorCanvas({
   };
 
   const addText = () => {
-    const layer = documentRef.current.layers[0];
+    const layer = documentRef.current.layers.find((item) => item.id === activeLayerId) ?? documentRef.current.layers[0];
     if (!layer) return;
     addObject({
       id: createId(), layerId: layer.id, name: "Text",
