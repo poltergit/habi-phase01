@@ -67,7 +67,7 @@ test("duplicates a selected object into a second editable object", async ({ page
   await page.getByRole("button", { name: "New project" }).click();
   await page.getByLabel("Name").fill("Duplicate Study");
   await page.getByRole("button", { name: "Create project" }).click();
-  await expect(page).toHaveURL(/\\/editor\\//);
+  await expect(page).toHaveURL(/\/editor\//);
   await page.getByRole("button", { name: "Rectangle" }).click();
   await expect(page.getByText("1 object")).toBeVisible();
   await page.getByRole("button", { name: "Duplicate" }).click();
