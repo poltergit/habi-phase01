@@ -125,7 +125,7 @@ test("generates and persists a seeded editable repeat pattern",async({page})=>{
  await lab.getByLabel("Pattern motif").selectOption("dots");await lab.getByLabel("Pattern seed").fill("TEAM-42");
  await lab.getByLabel("Pattern tile size").fill("600");await lab.getByLabel("Pattern spacing").fill("150");await lab.getByLabel("Pattern density").fill("0.2");
  await lab.getByRole("button",{name:"Generate editable repeat"}).click();await expect(lab.getByRole("status")).toContainText("editable shapes generated");
- await expect(page.getByText(/\\d+ objects/)).toBeVisible();
+ await expect(page.getByText(/\d+ objects/)).toBeVisible();
  await page.getByRole("main").getByRole("button",{name:"Save",exact:true}).click();await expect(page.getByRole("status")).toHaveText("Saved on this device");
  const saved=await page.evaluate(async()=>{
   const db=await new Promise<IDBDatabase>((resolve,reject)=>{const request=indexedDB.open("habi",2);request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error);});

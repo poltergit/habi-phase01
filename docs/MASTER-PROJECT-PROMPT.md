@@ -691,6 +691,7 @@ Legend: `[ ]` not started, `[~]` in progress, `[x]` done and verified (tests act
 
 ### Phase 03: Graphic Design Tools
 - [x] Text tool + initial typography composition controls (editable apparel presets, outline/finish, tracking, line height, italic, underline; advanced typography remains)
+- [x] Repeat Pattern Lab: deterministic seeded patterns, editable native shape output, local pattern definitions, regeneration/removal, and bounded object generation
 - [ ] Shapes
 - [ ] Image import
 - [ ] Vector pen/node editing
