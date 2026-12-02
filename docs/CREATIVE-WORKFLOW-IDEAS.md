@@ -52,6 +52,10 @@ Generative should mean more than random decoration. A generator must produce edi
 - Initial implementation generates independent editable player-name and number text objects, records player metadata in the document, and applies the active colorway's lettering/number/trim roles. Canvas placement presets are proportional composition aids, not verified garment-panel coordinates; CSV rosters and garment-template placement remain future work.
 
 ### 7. Garment Panel Navigator
+- First-stage implementation stores front/back body, left/right sleeve, collar, cuff, pocket, and custom panel records. Starter panels are blank records only.
+- Optional width and height use the document's unit; seam allowance and construction/measurement notes are stored per panel. Dimensions are explicitly user-entered and not independently verified.
+- Editable artwork can be assigned to a panel; deleting a panel keeps artwork and clears its association.
+- Next: source verified templates from actual measured patterns, then define panel outlines, seam lines, grain direction, print-safe areas, and panel-specific workspaces. Do not fabricate standard dimensions or claim production-ready pattern geometry.
 - Represent front, back, sleeves, collar, cuffs, and trims as explicit panels.
 - Show the selected panel's dimensions, safe area, bleed, and print method.
 - Keep each panel's artwork grouped and exportable independently.

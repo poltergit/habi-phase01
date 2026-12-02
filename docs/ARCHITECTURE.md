@@ -26,6 +26,7 @@ UI must not reach into rendering internals. Fabric.js is an implementation detai
 - Document history supports undo/redo, a bounded 100-entry stack, and coalescing consecutive edits to the same property. Toolbar buttons and Ctrl/Cmd+Z / Ctrl/Cmd+Shift+Z are available. Text inputs retain their native undo behavior.
 - Controlled canvas refreshes suppress internal Fabric events so rendering updates do not become accidental document edits or history entries.
 - Image objects are represented in the document schema but are not rendered until asset storage and image import are implemented.
+- Garment Panel Navigator: document-level panel records cover front/back body, left/right sleeve, collar, cuff, pocket, and custom types. Width, height, seam allowance, and notes are stored in the document unit; dimensions are optional and explicitly user-entered. A blank starter shirt set contains labels only, not assumed measurements. Editable artwork can reference a panel ID; removing a panel clears the association without deleting artwork. Legacy documents migrate to an empty panel collection.
 
 ## Persistence boundaries
 
@@ -37,7 +38,7 @@ The canvas adapter translates the versioned Habi document model to Fabric object
 
 ## Verification status
 
-Latest GitHub Actions run #47 passed: typecheck, ESLint, 35 unit/integration tests, 3 Playwright browser tests, and production build. Browser coverage includes project creation/validation, object property editing, undo/redo, layer operations, save/reload/reopen, and duplicating selected artwork. Smart-layout snapping/alignment/distribution geometry is covered by unit tests.
+Latest GitHub Actions run #80 passed: typecheck, ESLint, 62 unit/integration tests, browser end-to-end tests, and production build. The run includes garment panel schema validation, Fabric panel-assignment snapshot coverage, and the panel specification persistence browser flow. Browser coverage includes project creation/validation, object property editing, undo/redo, layer operations, save/reload/reopen, and duplicating selected artwork. Smart-layout snapping/alignment/distribution geometry is covered by unit tests.
 
 ## Known limitations
 
