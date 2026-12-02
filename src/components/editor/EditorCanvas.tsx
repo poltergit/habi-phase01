@@ -13,14 +13,17 @@ function createId(): string {
 export function EditorCanvas({
   document,
   onDocumentChange,
+  activeLayerId,
 }: {
   document: HabiDocument;
   onDocumentChange: (document: HabiDocument) => void;
+  activeLayerId?: string;
 }) {
   const stageRef = useRef<HTMLDivElement>(null);
   const elementRef = useRef<HTMLCanvasElement>(null);
   const fabricRef = useRef<Canvas | null>(null);
   const documentRef = useRef(document);
+  const layersRef = useRef(document.layers);
   const onDocumentChangeRef = useRef(onDocumentChange);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState("All changes are local until saved.");
@@ -32,6 +35,20 @@ export function EditorCanvas({
   useEffect(() => {
     onDocumentChangeRef.current = onDocumentChange;
   }, [onDocumentChange]);
+
+  // Layer edits are applied as a controlled canvas refresh. Ordinary object transforms
+  // keep the same layer array reference, so they do not interrupt pointer interaction.
+  useEffect(() => {
+    if (layersRef.current === document.layers) return;
+    layersRef.current = document.layers;
+    const canvas = fabricRef.current;
+    if (!canvas) return;
+    canvas.clear();
+    canvas.backgroundColor = document.background.type === "solid" ? document.background.color : "transparent";
+    renderDocumentObjects(canvas, document);
+    canvas.requestRenderAll();
+    setMessage("Unsaved changes");
+  }, [document.layers, document.background, document]);
 
   useEffect(() => {
     const element = elementRef.current;
@@ -124,10 +141,10 @@ export function EditorCanvas({
     documentRef.current = next;
     onDocumentChangeRef.current(next);
     setMessage("Unsaved changes");
-  }, []);
+  }, [activeLayerId]);
 
   const addRectangle = () => {
-    const layer = documentRef.current.layers[0];
+    const layer = documentRef.current.layers.find((item) => item.id === activeLayerId) ?? documentRef.current.layers[0];
     if (!layer) return;
     addObject({
       id: createId(), layerId: layer.id, name: "Rectangle",
