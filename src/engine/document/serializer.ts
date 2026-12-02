@@ -133,7 +133,7 @@ export function assertValidDocument(value: unknown): asserts value is HabiDocume
   }
 }
 
-export function serializeDocument(document: HabiDocument): string {
+export function serializeDocument(document: unknown): string {
   assertValidDocument(document);
   return JSON.stringify(document);
 }
