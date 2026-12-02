@@ -18,6 +18,7 @@ type EditorState =
 export function EditorView({ id }: { id: string }) {
   const openDocument = useWorkspace((state) => state.openDocument);
   const [state, setState] = useState<EditorState>({ status: "loading" });
+  const [activeLayerId, setActiveLayerId] = useState<string | undefined>();
 
   useEffect(() => {
     let cancelled = false;
@@ -41,6 +42,7 @@ export function EditorView({ id }: { id: string }) {
           height: project.height,
           unit: project.unit,
         });
+        setActiveLayerId(document.layers[0]?.id);
         setState({ status: "ready", project, document });
       })
       .catch((error: unknown) => {
@@ -56,10 +58,19 @@ export function EditorView({ id }: { id: string }) {
 
   const project = state.status === "ready" ? state.project : null;
   const document = state.status === "ready" ? state.document : null;
+  const handleDocumentChange = (next: HabiDocument) => {
+    setState((current) => current.status === "ready" ? { ...current, document: next } : current);
+    if (!next.layers.some((layer) => layer.id === activeLayerId)) {
+      setActiveLayerId(next.layers[0]?.id);
+    }
+  };
 
   return (
     <AppShell
       document={document ?? undefined}
+      onDocumentChange={handleDocumentChange}
+      activeLayerId={activeLayerId}
+      onActiveLayerChange={setActiveLayerId}
       editor
       status={project ? `${project.name}  |  ${project.width} x ${project.height} ${project.unit}  |  ${project.dpi} DPI` : "Opening project"}
     >
@@ -81,9 +92,8 @@ export function EditorView({ id }: { id: string }) {
         {document && (
           <EditorCanvas
             document={document}
-            onDocumentChange={(next) => {
-              setState((current) => current.status === "ready" ? { ...current, document: next } : current);
-            }}
+            activeLayerId={activeLayerId}
+            onDocumentChange={handleDocumentChange}
           />
         )}
       </div>
