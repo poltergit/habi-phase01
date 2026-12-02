@@ -34,7 +34,7 @@ test("create a project, edit artwork, save it, and reopen it", async ({ page }) 
   await page.getByRole("button", { name: "Delete Artwork" }).click();
   await expect(page.getByRole("button", { name: "Rename Artwork" })).toHaveCount(0);
 
-  await page.getByRole("button", { name: "Save" }).click();
+  await page.getByRole("main").getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByRole("status")).toHaveText("Saved on this device");
 
   await page.keyboard.press("Alt+p");
@@ -72,7 +72,7 @@ test("duplicates a selected object into a second editable object", async ({ page
   await expect(page.getByText("1 object")).toBeVisible();
   await page.getByRole("button", { name: "Duplicate", exact: true }).last().click();
   await expect(page.getByText("2 objects")).toBeVisible();
-  await page.getByRole("button", { name: "Save" }).click();
+  await page.getByRole("main").getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByRole("status")).toHaveText("Saved on this device");
 });
 
