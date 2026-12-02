@@ -22,8 +22,8 @@ test("create a project, edit artwork, save it, and reopen it", async ({ page }) 
 
   await page.getByRole("button", { name: "Add layer" }).click();
   await page.getByRole("button", { name: "Rename Layer 2" }).click();
-  await page.getByLabel("Layer name").fill("Artwork");
-  await page.getByLabel("Layer name").press("Enter");
+  await page.getByLabel("Layer name", { exact: true }).fill("Artwork");
+  await page.getByLabel("Layer name", { exact: true }).press("Enter");
   await expect(page.getByRole("button", { name: "Hide Artwork" })).toBeVisible();
   await page.getByRole("button", { name: "Hide Artwork" }).click();
   await expect(page.getByRole("button", { name: "Show Artwork" })).toBeVisible();
