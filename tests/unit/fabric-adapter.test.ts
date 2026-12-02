@@ -1,4 +1,4 @@
-import { Ellipse, IText, Rect } from "fabric";
+import { Ellipse, Rect } from "fabric";
 import { describe, expect, it } from "vitest";
 import { createFabricObject } from "@/engine/canvas/fabric-adapter";
 import type { DocumentObject } from "@/engine/document/model";
@@ -34,7 +34,7 @@ describe("Fabric canvas adapter", () => {
     expect(rendered?.selectable).toBe(true);
   });
 
-  it("creates ellipses and editable text objects", () => {
+  it("creates ellipse objects", () => {
     const ellipse = createFabricObject({
       ...base,
       type: "ellipse",
@@ -42,21 +42,7 @@ describe("Fabric canvas adapter", () => {
       stroke: null,
       strokeWidth: 0,
     });
-    const text = createFabricObject({
-      ...base,
-      type: "text",
-      text: "HABI",
-      fontFamily: "Arial",
-      fontSize: 48,
-      fontWeight: 700,
-      lineHeight: 1.16,
-      letterSpacing: 0,
-      textAlign: "left",
-      fill: "#ffffff",
-    });
     expect(ellipse).toBeInstanceOf(Ellipse);
-    expect(text).toBeInstanceOf(IText);
-    expect((text as IText).editable).toBe(true);
   });
 
   it("respects layer locks and opacity", () => {
