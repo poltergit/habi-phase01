@@ -90,7 +90,7 @@ export function EditorCanvas({
     const canvas = fabricRef.current;
     const layer = documentRef.current.layers.find((item) => item.id === object.layerId);
     if (!canvas || !layer) return;
-    const rendered = createFabricObject(object, layer.opacity);
+    const rendered = createFabricObject(object, layer.opacity, layer.locked);
     if (!rendered) return;
     canvas.add(rendered);
     canvas.setActiveObject(rendered);
