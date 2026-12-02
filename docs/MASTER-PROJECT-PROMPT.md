@@ -654,7 +654,7 @@ Build with clear boundaries and reliable communication. Do not complete every ad
 
 **Last updated:** 2026-12-02  
 **Current phase:** Phase 02 (document model, persistence, and initial Fabric canvas on main)  
-**Current milestone:** Build a usable object-editing loop with active layers, context-aware properties, bounded undo/redo, and reliable save/reopen. Latest main CI passed typecheck, ESLint, 30 unit/integration tests, 2 Playwright browser tests, and production build.  
+**Current milestone:** Extend the object-editing loop with smart snapping/guides, multi-selection alignment/distribution, duplication, then reusable design recipes and generative workflows. Previous main CI passed typecheck, ESLint, 30 unit/integration tests, 2 Playwright browser tests, and production build.  
 **Product name status:** Working name "Habi" (not final)
 
 Legend: `[ ]` not started, `[~]` in progress, `[x]` done and verified (tests actually run)
@@ -684,7 +684,7 @@ Legend: `[ ]` not started, `[~]` in progress, `[x]` done and verified (tests act
 - [x] Versioned document model + serializer (user validated and verified; merged to main)
 - [x] IndexedDB document persistence and legacy metadata upgrade (covered by integration tests)
 - [x] Fabric.js adapter and rectangle/ellipse/editable-text rendering (typecheck, lint, tests, build pass)
-- [~] Browser verification of selection, move, rotate, scale, text editing, and save/reopen (automated coverage verifies creation, property editing, history, and save/reopen; pointer transform coverage remains)
+- [~] Browser verification of selection, move, rotate, scale, text editing, smart snapping, and save/reopen (automated coverage for smart-layout math added; pointer-transform E2E still needs dedicated assertions)
 - [x] Layer panel operations: create, rename, reorder, hide/show, lock/unlock, delete
 - [x] Bounded undo/redo history with property-edit coalescing and keyboard shortcuts
 - [x] IndexedDB save/open of editable document JSON (manual save; autosave and crash recovery remain later work)
@@ -696,7 +696,9 @@ Legend: `[ ]` not started, `[~]` in progress, `[x]` done and verified (tests act
 - [ ] Vector pen/node editing
 - [ ] Brush + eraser
 - [ ] Image adjustments
-- [ ] Guides and rulers
+- [x] Smart snapping and temporary alignment guides (canvas edges/center and peer object edges/centers; toggles; overlays excluded from document data)
+- [x] Multi-selection duplicate, align, and equal-gap distribution operations (layout math unit-tested)
+- [ ] Rulers and persistent user guides
 - [ ] Color management foundations
 
 ### Phase 04: Advanced Editing
@@ -777,9 +779,9 @@ UI exposure rule: a category is shown only when **Flat = verified** and **Mockup
 - [ ] Font licensing approach
 
 ## Known limitations / gaps
-- The automated Playwright suite runs in GitHub Actions and currently covers project creation/validation, object property editing, undo/redo, layer create/rename/hide/show/lock/unlock/delete, save, reload, and reopen. Pointer-based transform and text-editing scenarios still need dedicated browser assertions.
+- The automated Playwright suite runs in GitHub Actions and currently covers project creation/validation, object property editing, undo/redo, layer create/rename/hide/show/lock/unlock/delete, save, reload, and reopen. Smart-layout geometry has unit coverage; pointer-based transform/snapping and text-editing scenarios still need dedicated browser assertions.
 - The left ToolBar still contains disabled tools until their real implementations are delivered; the canvas toolbar's rectangle, ellipse, text, save, undo, and redo controls are functional.
-- Properties are currently single-object controls. Multi-selection, groups, gradients, advanced typography, and full text-on-path are future work.
+- Properties are currently single-object controls. Multi-selection alignment/distribution and duplication are implemented; multi-object property editing, groups, gradients, advanced typography, and full text-on-path are future work.
 - Undo/redo is an in-memory, bounded 100-entry document snapshot history. It is not persisted across reloads.
 - Open tabs are in memory only (reload keeps the current project tab).
 - Editable document JSON is stored alongside project metadata in IndexedDB; older metadata-only projects are initialized on first open.
@@ -793,8 +795,10 @@ UI exposure rule: a category is shown only when **Flat = verified** and **Mockup
 | 2026-12-02 | 00 | Scaffolded Next 16, TS strict, Tailwind 4, Zustand, Fabric 7, Vitest, Playwright, tokens, brand.ts, docs | tsc, eslint, vitest (2 pass), next build | Phase 01 workspace shell; install Playwright browsers 
 | 2026-12-02 | 01 | Command registry, shortcut matcher, workspace store, menu bar, tabs, toolbar (tools disabled until their phase), resizable/collapsible dock, project browser, New project dialog with validation, IndexedDB project records, /editor/[id] route | tsc, eslint, vitest (15 pass), next build, curl smoke test (pages return 200). Playwright e2e written but NOT run: browser download blocked in sandbox | Run `npx playwright install chromium` locally, then `npm run test:e2e`; then Phase 02 |
 | 2026-12-02 | 02 | Merged the validated document model; implemented IndexedDB document persistence and legacy upgrade, Fabric adapter, rectangle/ellipse/editable-text creation and transforms, delete key, and GitHub Actions CI directly on main | CI passed: typecheck, ESLint, 26 unit/integration tests, production build; earlier E2E locator issue identified | Implement full layer controls and object properties |
-| 2026-12-02 | 02 | Implemented full layer operations, active-layer object creation, context-aware properties, centering controls, bounded undo/redo with coalescing, keyboard shortcuts, controlled canvas refresh guard, and creative workflow idea roadmap | Latest CI passed: typecheck, ESLint, 30 unit/integration tests, 2 Playwright e2e tests (including properties/history/layers/save-reopen), production build | Add pointer-transform/text-edit E2E coverage, then smart guides/snapping and reusable design recipes |
+| 2026-12-02 | 02 | Implemented full layer operations, active-layer object creation, context-aware properties, centering controls, bounded undo/redo with coalescing, keyboard shortcuts, controlled canvas refresh guard, and creative workflow idea roadmap | CI passed on previous commit: typecheck, ESLint, 30 unit/integration tests, 2 Playwright e2e tests, production build | Smart guides/snapping, multi-selection alignment/distribution/duplicate; then reusable design recipes |
 
 ---
 
 # END OF MASTER PROJECT PROMPT
+
+| 2026-12-02 | 02 | Added canvas/object smart snapping, temporary non-printing guide overlays, snap/guide toggles, multi-selection duplicate, six align actions, equal-gap distribution, pure layout engine, and unit tests. Remote CI pending for this commit. | Not run locally; GitHub Actions triggered by main commit | Add pointer-based snapping and text-editing E2E coverage, then reusable design recipes and style kits |

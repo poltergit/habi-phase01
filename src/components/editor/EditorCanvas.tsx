@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Canvas } from "fabric";
 import type { DocumentObject, HabiDocument } from "@/engine/document/model";
+import { alignObjects, distributeObjects, snapPosition } from "@/engine/layout/smart-layout";
 import { createFabricObject, renderDocumentObjects, snapshotDocumentFromCanvas } from "@/engine/canvas/fabric-adapter";
 import { saveProjectDocument } from "@/storage/indexeddb/projects";
 
@@ -41,6 +42,12 @@ export function EditorCanvas({
   const onRedoRef = useRef(onRedo);
   const onDocumentChangeRef = useRef(onDocumentChange);
   const [saving, setSaving] = useState(false);
+  const [snapEnabled, setSnapEnabled] = useState(true);
+  const [guidesEnabled, setGuidesEnabled] = useState(true);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [guides, setGuides] = useState<{ vertical: number | null; horizontal: number | null } | null>(null);
+  const snapEnabledRef = useRef(true);
+  const guidesEnabledRef = useRef(true);
   const [message, setMessage] = useState("All changes are local until saved.");
 
   useEffect(() => {
@@ -54,6 +61,9 @@ export function EditorCanvas({
   useEffect(() => {
     onSelectionChangeRef.current = onSelectionChange;
   }, [onSelectionChange]);
+
+  useEffect(() => { snapEnabledRef.current = snapEnabled; }, [snapEnabled]);
+  useEffect(() => { guidesEnabledRef.current = guidesEnabled; }, [guidesEnabled]);
 
   useEffect(() => {
     onUndoRef.current = onUndo;
@@ -125,20 +135,40 @@ export function EditorCanvas({
       documentRef.current = next;
       syncedObjectsRef.current = next.objects;
       onDocumentChangeRef.current(next);
+      setGuides(null);
       setMessage("Unsaved changes");
     };
     const onAdded = () => { if (!isSyncingRef.current) setMessage("Unsaved changes"); };
     const onSelection = () => {
-      const active = canvas.getActiveObject() as { habiId?: string } | undefined;
-      const selected = active?.habiId
-        ? documentRef.current.objects.find((item) => item.id === active.habiId) ?? null
+      const activeObjects = canvas.getActiveObjects() as Array<{ habiId?: string }>;
+      const ids = activeObjects.map((item) => item.habiId).filter((value): value is string => Boolean(value));
+      setSelectedIds(ids);
+      const selected = ids.length === 1
+        ? documentRef.current.objects.find((item) => item.id === ids[0]) ?? null
         : null;
       onSelectionChangeRef.current?.(selected);
+    };
+    const onMoving = (event: { target?: { habiId?: string; left?: number; top?: number; width?: number; height?: number; scaleX?: number; scaleY?: number; set?: (values: { left: number; top: number }) => void } }) => {
+      const target = event.target;
+      if (!target?.habiId || !target.set || !snapEnabledRef.current) { setGuides(null); return; }
+      const current = documentRef.current;
+      const result = snapPosition(
+        { x: target.left ?? 0, y: target.top ?? 0, width: (target.width ?? 1) * (target.scaleX ?? 1), height: (target.height ?? 1) * (target.scaleY ?? 1) },
+        current.objects.filter((item) => item.id !== target.habiId && item.visible),
+        current.pixelWidth,
+        current.pixelHeight,
+        8 / Math.max(0.02, canvas.getZoom()),
+      );
+      target.set({ left: result.x, top: result.y });
+      setGuides(guidesEnabledRef.current && (result.vertical !== null || result.horizontal !== null)
+        ? { vertical: result.vertical, horizontal: result.horizontal }
+        : null);
     };
     canvas.on("selection:created", onSelection);
     canvas.on("selection:updated", onSelection);
     canvas.on("selection:cleared", onSelection);
     canvas.on("object:modified", onModified);
+    canvas.on("object:moving", onMoving);
     canvas.on("object:removed", onModified);
     canvas.on("text:changed", onModified);
     canvas.on("object:added", onAdded);
@@ -149,6 +179,7 @@ export function EditorCanvas({
       canvas.off("selection:updated", onSelection);
       canvas.off("selection:cleared", onSelection);
       canvas.off("object:modified", onModified);
+      canvas.off("object:moving", onMoving);
       canvas.off("object:removed", onModified);
       canvas.off("text:changed", onModified);
       canvas.off("object:added", onAdded);
@@ -202,6 +233,32 @@ export function EditorCanvas({
     onSelectionChangeRef.current?.(object);
     setMessage("Unsaved changes");
   }, []);
+
+  const applyLayout = (objects: DocumentObject[], label: string) => {
+    const next = { ...documentRef.current, objects, updatedAt: Date.now() };
+    documentRef.current = next;
+    syncedObjectsRef.current = next.objects;
+    onDocumentChangeRef.current(next);
+    setMessage(label);
+  };
+
+  const alignSelection = (mode: "left" | "center-x" | "right" | "top" | "center-y" | "bottom") => {
+    if (selectedIds.length < 2) return;
+    applyLayout(alignObjects(documentRef.current.objects, selectedIds, mode), "Aligned selection — unsaved");
+  };
+
+  const distributeSelection = (axis: "horizontal" | "vertical") => {
+    if (selectedIds.length < 3) return;
+    applyLayout(distributeObjects(documentRef.current.objects, selectedIds, axis), "Distributed selection — unsaved");
+  };
+
+  const duplicateSelection = () => {
+    if (!selectedIds.length) return;
+    const selected = documentRef.current.objects.filter((item) => selectedIds.includes(item.id));
+    const copies = selected.map((item) => ({ ...item, id: createId(), name: item.name + " copy", x: item.x + 24, y: item.y + 24 }));
+    applyLayout([...documentRef.current.objects, ...copies], "Duplicated selection — unsaved");
+    setSelectedIds(copies.map((item) => item.id));
+  };
 
   const addRectangle = () => {
     const layer = documentRef.current.layers.find((item) => item.id === activeLayerId) ?? documentRef.current.layers[0];
@@ -266,6 +323,18 @@ export function EditorCanvas({
         <button type="button" onClick={addRectangle} className="rounded border border-line px-2 py-1 hover:bg-raised">Rectangle</button>
         <button type="button" onClick={addEllipse} className="rounded border border-line px-2 py-1 hover:bg-raised">Ellipse</button>
         <button type="button" onClick={addText} className="rounded border border-line px-2 py-1 hover:bg-raised">Text</button>
+        <span className="mx-1 h-5 border-l border-line" />
+        <button type="button" onClick={() => setSnapEnabled((value) => !value)} aria-pressed={snapEnabled} title="Snap objects to canvas and artwork" className={`rounded border px-2 py-1 ${snapEnabled ? "border-accent text-accent" : "border-line text-muted"}`}>Snap {snapEnabled ? "On" : "Off"}</button>
+        <button type="button" onClick={() => setGuidesEnabled((value) => !value)} aria-pressed={guidesEnabled} title="Show or hide temporary alignment guides" className={`rounded border px-2 py-1 ${guidesEnabled ? "border-accent text-accent" : "border-line text-muted"}`}>Guides</button>
+        <button type="button" onClick={duplicateSelection} disabled={selectedIds.length === 0} title="Duplicate selection (offset 24 px)" className="rounded border border-line px-2 py-1 hover:bg-raised disabled:opacity-35">Duplicate</button>
+        <button type="button" onClick={() => alignSelection("left")} disabled={selectedIds.length < 2} title="Align left edges" className="rounded border border-line px-2 py-1 hover:bg-raised disabled:opacity-35">Align L</button>
+        <button type="button" onClick={() => alignSelection("center-x")} disabled={selectedIds.length < 2} title="Align horizontal centers" className="rounded border border-line px-2 py-1 hover:bg-raised disabled:opacity-35">Center X</button>
+        <button type="button" onClick={() => alignSelection("right")} disabled={selectedIds.length < 2} title="Align right edges" className="rounded border border-line px-2 py-1 hover:bg-raised disabled:opacity-35">Align R</button>
+        <button type="button" onClick={() => alignSelection("top")} disabled={selectedIds.length < 2} title="Align top edges" className="rounded border border-line px-2 py-1 hover:bg-raised disabled:opacity-35">Align T</button>
+        <button type="button" onClick={() => alignSelection("center-y")} disabled={selectedIds.length < 2} title="Align vertical centers" className="rounded border border-line px-2 py-1 hover:bg-raised disabled:opacity-35">Center Y</button>
+        <button type="button" onClick={() => alignSelection("bottom")} disabled={selectedIds.length < 2} title="Align bottom edges" className="rounded border border-line px-2 py-1 hover:bg-raised disabled:opacity-35">Align B</button>
+        <button type="button" onClick={() => distributeSelection("horizontal")} disabled={selectedIds.length < 3} title="Distribute equal horizontal gaps" className="rounded border border-line px-2 py-1 hover:bg-raised disabled:opacity-35">Distribute H</button>
+        <button type="button" onClick={() => distributeSelection("vertical")} disabled={selectedIds.length < 3} title="Distribute equal vertical gaps" className="rounded border border-line px-2 py-1 hover:bg-raised disabled:opacity-35">Distribute V</button>
         <span className="ml-auto truncate text-xs text-muted" role="status">{message}</span>
         <button type="button" onClick={save} disabled={saving} className="rounded bg-accent px-3 py-1 font-medium text-[var(--hb-accent-ink)] disabled:opacity-50">
           {saving ? "Saving…" : "Save"}
@@ -273,6 +342,17 @@ export function EditorCanvas({
       </div>
       <div ref={stageRef} className="habi-canvas-stage relative min-h-0 flex-1 overflow-hidden">
         <canvas ref={elementRef} aria-label="Design canvas" />
+        {guides && fabricRef.current && (() => {
+          const transform = fabricRef.current.viewportTransform;
+          const stageWidth = stageRef.current?.clientWidth ?? 0;
+          const stageHeight = stageRef.current?.clientHeight ?? 0;
+          return (
+            <svg aria-hidden="true" className="pointer-events-none absolute inset-0 z-10 h-full w-full">
+              {guides.vertical !== null && <line x1={transform[4] + guides.vertical * transform[0]} x2={transform[4] + guides.vertical * transform[0]} y1="0" y2={stageHeight} stroke="#ff6b9d" strokeWidth="1" strokeDasharray="4 3" />}
+              {guides.horizontal !== null && <line x1="0" x2={stageWidth} y1={transform[5] + guides.horizontal * transform[3]} y2={transform[5] + guides.horizontal * transform[3]} stroke="#ff6b9d" strokeWidth="1" strokeDasharray="4 3" />}
+            </svg>
+          );
+        })()}
       </div>
     </section>
   );

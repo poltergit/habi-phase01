@@ -20,6 +20,8 @@ UI must not reach into rendering internals. Fabric.js is an implementation detai
 - Canvas renders rectangle, ellipse, and text objects. Users can add, select, move, resize, rotate, edit text, and explicitly save the editable document locally.
 - Layer panel supports create, rename, reorder, hide/show, lock/unlock, active-layer selection, and deletion with its contents. The final layer cannot be deleted. New objects are created on the active layer.
 - Properties panel is selection-aware: name, transform, opacity, fill, stroke, and text typography controls; canvas centering shortcuts are available.
+- Smart layout: moving objects snap to canvas edges/center and peer object edges/centers with temporary non-printing alignment overlays. Snapping and overlay visibility can be toggled independently.
+- Multi-selection layout actions: duplicate, six edge/center alignments, and equal-gap horizontal/vertical distribution. These operations update the editable document model and participate in document history.
 - Document history supports undo/redo, a bounded 100-entry stack, and coalescing consecutive edits to the same property. Toolbar buttons and Ctrl/Cmd+Z / Ctrl/Cmd+Shift+Z are available. Text inputs retain their native undo behavior.
 - Controlled canvas refreshes suppress internal Fabric events so rendering updates do not become accidental document edits or history entries.
 - Image objects are represented in the document schema but are not rendered until asset storage and image import are implemented.
@@ -40,7 +42,7 @@ Latest GitHub Actions run: typecheck passed, ESLint passed, 30 unit/integration 
 
 - Save is currently explicit; autosave and crash recovery are not implemented.
 - Only rectangle, ellipse, and text objects are rendered. Image assets are not yet supported.
-- Properties are single-object controls; multi-selection transforms, object grouping, advanced fills, gradients, and richer typography remain future work.
+- Properties remain single-object controls; multi-selection transforms and grouping, advanced fills, gradients, and richer typography remain future work. Alignment/distribution actions operate on Fabric multi-selection and persist object coordinates.
 - Undo/redo history is in-memory, bounded, and not restored across reloads. It stores document snapshots; a more granular command representation may be warranted as asset-heavy documents arrive.
 - Project import/export and native .habi packaging are not implemented.
 - No verified garment flat templates, presentation mockups, or 3D garment models are bundled yet.
