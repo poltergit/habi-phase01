@@ -1,10 +1,28 @@
 import { Canvas, Ellipse, IText, Rect, type FabricObject } from "fabric";
-import type { DocumentObject, HabiDocument } from "@/engine/document/model";
+import type { DocumentObject, HabiDocument, TextObject } from "@/engine/document/model";
 
 type HabiFabricObject = FabricObject & {
   habiId?: string;
   habiType?: DocumentObject["type"];
 };
+
+export function getFabricTextOptions(object: TextObject) {
+  return {
+    fontFamily: object.fontFamily,
+    fontSize: object.fontSize,
+    fontWeight: object.fontWeight,
+    lineHeight: object.lineHeight,
+    editable: true,
+    charSpacing: object.fontSize > 0 ? (object.letterSpacing / object.fontSize) * 1000 : 0,
+    textAlign: object.textAlign,
+    fill: object.fill,
+    stroke: object.stroke ?? undefined,
+    strokeWidth: object.strokeWidth,
+    fontStyle: object.fontStyle,
+    underline: object.underline,
+    paintFirst: "stroke" as const,
+  };
+}
 
 export function createFabricObject(object: DocumentObject, layerOpacity = 1, layerLocked = false): FabricObject | null {
   const common = {
@@ -47,15 +65,7 @@ export function createFabricObject(object: DocumentObject, layerOpacity = 1, lay
         ...common,
         width: object.width,
         height: object.height,
-        fontFamily: object.fontFamily,
-        fontSize: object.fontSize,
-        fontWeight: object.fontWeight,
-        lineHeight: object.lineHeight,
-        editable: true,
-        charSpacing: object.fontSize > 0 ? (object.letterSpacing / object.fontSize) * 1000 : 0,
-        textAlign: object.textAlign, fill: object.fill,
-        stroke: object.stroke ?? undefined, strokeWidth: object.strokeWidth,
-        fontStyle: object.fontStyle, underline: object.underline, paintFirst: "stroke",
+        ...getFabricTextOptions(object),
       });
       break;
     case "image":
