@@ -35,6 +35,7 @@ export function EditorCanvas({
   const documentRef = useRef(document);
   const layersRef = useRef(document.layers);
   const syncedObjectsRef = useRef(document.objects);
+  const isSyncingRef = useRef(false);
   const onSelectionChangeRef = useRef(onSelectionChange);
   const onUndoRef = useRef(onUndo);
   const onRedoRef = useRef(onRedo);
@@ -70,12 +71,17 @@ export function EditorCanvas({
     const canvas = fabricRef.current;
     if (!canvas) return;
     const selectedId = (canvas.getActiveObject() as { habiId?: string } | undefined)?.habiId;
-    canvas.clear();
-    canvas.backgroundColor = document.background.type === "solid" ? document.background.color : "transparent";
-    renderDocumentObjects(canvas, document);
-    const restored = selectedId ? canvas.getObjects().find((item) => (item as typeof item & { habiId?: string }).habiId === selectedId) : undefined;
-    if (restored) canvas.setActiveObject(restored);
-    canvas.requestRenderAll();
+    isSyncingRef.current = true;
+    try {
+      canvas.clear();
+      canvas.backgroundColor = document.background.type === "solid" ? document.background.color : "transparent";
+      renderDocumentObjects(canvas, document);
+      const restored = selectedId ? canvas.getObjects().find((item) => (item as typeof item & { habiId?: string }).habiId === selectedId) : undefined;
+      if (restored) canvas.setActiveObject(restored);
+      canvas.requestRenderAll();
+    } finally {
+      isSyncingRef.current = false;
+    }
     setMessage("Unsaved changes");
   }, [document.layers, document.objects, document.background, document]);
 
@@ -114,13 +120,14 @@ export function EditorCanvas({
     fit();
 
     const onModified = () => {
+      if (isSyncingRef.current) return;
       const next = snapshotDocumentFromCanvas(canvas, documentRef.current);
       documentRef.current = next;
       syncedObjectsRef.current = next.objects;
       onDocumentChangeRef.current(next);
       setMessage("Unsaved changes");
     };
-    const onAdded = () => setMessage("Unsaved changes");
+    const onAdded = () => { if (!isSyncingRef.current) setMessage("Unsaved changes"); };
     const onSelection = () => {
       const active = canvas.getActiveObject() as { habiId?: string } | undefined;
       const selected = active?.habiId
