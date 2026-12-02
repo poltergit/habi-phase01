@@ -82,7 +82,7 @@ test("applies starter style kits and saves a reusable custom kit", async ({ page
   await page.getByRole("button", { name: "New project" }).click();
   await page.getByLabel("Name").fill("Style Kit Study");
   await page.getByRole("button", { name: "Create project" }).click();
-  await expect(page).toHaveURL(/\\/editor\\//);
+  await expect(page).toHaveURL(/\/editor\//);
 
   const styleKits = page.getByRole("region", { name: "Style Kits" });
   await expect(styleKits.getByText("Esports Voltage")).toBeVisible();
