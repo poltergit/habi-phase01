@@ -654,7 +654,7 @@ Build with clear boundaries and reliable communication. Do not complete every ad
 
 **Last updated:** 2026-12-02  
 **Current phase:** Phase 02 (document model, persistence, and initial Fabric canvas on main)  
-**Current milestone:** Smart snapping/guides, multi-selection alignment/distribution, and duplication are implemented and verified on main. Latest CI run #43 passed typecheck, ESLint, 35 unit/integration tests, 3 Playwright browser tests, and production build. Next: reusable design recipes and style kits.  
+**Current milestone:** Smart snapping/guides, multi-selection alignment/distribution, and duplication are implemented and verified on main. Latest CI run #47 passed typecheck, ESLint, 35 unit/integration tests, 3 Playwright browser tests, and production build. Next: reusable design recipes and style kits.  
 **Product name status:** Working name "Habi" (not final)
 
 Legend: `[ ]` not started, `[~]` in progress, `[x]` done and verified (tests actually run)
@@ -786,7 +786,7 @@ UI exposure rule: a category is shown only when **Flat = verified** and **Mockup
 - Open tabs are in memory only (reload keeps the current project tab).
 - Editable document JSON is stored alongside project metadata in IndexedDB; older metadata-only projects are initialized on first open.
 - The Fabric canvas renders rectangle, ellipse, and editable text objects. Image assets, autosave, crash recovery, project import/export, and garment assets remain outstanding.
-- Latest GitHub Actions run #43 passed typecheck, ESLint, 35 unit/integration tests, 3 Playwright browser tests, and production build. Automated browser tests are not a substitute for manual visual and print-production validation.
+- Latest GitHub Actions run #47 passed typecheck, ESLint, 35 unit/integration tests, 3 Playwright browser tests, and production build. Automated browser tests are not a substitute for manual visual and print-production validation.
 
 ## Session log
 
@@ -797,7 +797,7 @@ UI exposure rule: a category is shown only when **Flat = verified** and **Mockup
 | 2026-12-02 | 02 | Merged the validated document model; implemented IndexedDB document persistence and legacy upgrade, Fabric adapter, rectangle/ellipse/editable-text creation and transforms, delete key, and GitHub Actions CI directly on main | CI passed: typecheck, ESLint, 26 unit/integration tests, production build; earlier E2E locator issue identified | Implement full layer controls and object properties |
 | 2026-12-02 | 02 | Implemented full layer operations, active-layer object creation, context-aware properties, centering controls, bounded undo/redo with coalescing, keyboard shortcuts, controlled canvas refresh guard, and creative workflow idea roadmap | CI passed on previous commit: typecheck, ESLint, 30 unit/integration tests, 2 Playwright e2e tests, production build | Smart guides/snapping, multi-selection alignment/distribution/duplicate; then reusable design recipes |
 
-| 2026-12-02 | 02 | Added canvas/object smart snapping, temporary non-printing guide overlays, snap/guide toggles, multi-selection duplicate, six align actions, equal-gap distribution, pure layout engine, and unit tests. | CI run #43 passed: typecheck, ESLint, 35 unit/integration tests, 3 Playwright e2e tests, production build | Build reusable design recipes and style kits; then typography composition and Repeat Pattern Lab |
+| 2026-12-02 | 02 | Added canvas/object smart snapping, temporary non-printing guide overlays, snap/guide toggles, multi-selection duplicate, six align actions, equal-gap distribution, pure layout engine, and unit tests. | CI run #47 passed: typecheck, ESLint, 35 unit/integration tests, 3 Playwright e2e tests, production build | Build reusable design recipes and style kits; then typography composition and Repeat Pattern Lab |
 
 ---
 

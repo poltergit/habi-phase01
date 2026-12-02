@@ -36,7 +36,7 @@ The canvas adapter translates the versioned Habi document model to Fabric object
 
 ## Verification status
 
-Latest GitHub Actions run #43 passed: typecheck, ESLint, 35 unit/integration tests, 3 Playwright browser tests, and production build. Browser coverage includes project creation/validation, object property editing, undo/redo, layer operations, save/reload/reopen, and duplicating selected artwork. Smart-layout snapping/alignment/distribution geometry is covered by unit tests.
+Latest GitHub Actions run #47 passed: typecheck, ESLint, 35 unit/integration tests, 3 Playwright browser tests, and production build. Browser coverage includes project creation/validation, object property editing, undo/redo, layer operations, save/reload/reopen, and duplicating selected artwork. Smart-layout snapping/alignment/distribution geometry is covered by unit tests.
 
 ## Known limitations
 
