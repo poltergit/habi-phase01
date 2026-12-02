@@ -12,6 +12,13 @@ test("create a project, edit artwork, save it, and reopen it", async ({ page }) 
 
   await page.getByRole("button", { name: "Rectangle" }).click();
   await expect(page.getByText("1 object")).toBeVisible();
+  await expect(page.getByLabel("Object name")).toHaveValue("Rectangle");
+  await page.getByLabel("Object name").fill("Jersey Front");
+  await expect(page.getByLabel("Object name")).toHaveValue("Jersey Front");
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(page.getByLabel("Object name")).toHaveValue("Rectangle");
+  await page.getByRole("button", { name: "Redo" }).click();
+  await expect(page.getByLabel("Object name")).toHaveValue("Jersey Front");
   await page.getByRole("button", { name: "Save" }).click();
   await expect(page.getByRole("status")).toHaveText("Saved on this device");
 
