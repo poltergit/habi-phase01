@@ -111,21 +111,33 @@ export function createDocument(
 
   const value = validation.value;
   const now = options.now ?? Date.now();
+  const pixelWidth = Math.round(toPixels(value.width, value.unit, value.dpi));
+  const pixelHeight = Math.round(toPixels(value.height, value.unit, value.dpi));
+  const id = options.id ?? createId();
+  const layerId = options.layerId ?? createId();
+
+  if (pixelWidth < 1 || pixelHeight < 1) {
+    throw new Error("Document dimensions must resolve to at least one pixel.");
+  }
+  if (!id.trim() || !layerId.trim() || !Number.isFinite(now)) {
+    throw new Error("Document identity and timestamps must be valid.");
+  }
+
   return {
     format: DOCUMENT_FORMAT,
     version: DOCUMENT_SCHEMA_VERSION,
-    id: options.id ?? createId(),
+    id,
     name: value.name,
     width: value.width,
     height: value.height,
     unit: value.unit,
     dpi: value.dpi,
-    pixelWidth: Math.round(toPixels(value.width, value.unit, value.dpi)),
-    pixelHeight: Math.round(toPixels(value.height, value.unit, value.dpi)),
+    pixelWidth,
+    pixelHeight,
     colorProfile: "srgb",
     background: { type: "transparent" },
     layers: [{
-      id: options.layerId ?? createId(),
+      id: layerId,
       name: "Layer 1",
       visible: true,
       locked: false,
