@@ -654,7 +654,7 @@ Build with clear boundaries and reliable communication. Do not complete every ad
 
 **Last updated:** 2026-12-02  
 **Current phase:** Phase 02 (document model, persistence, and initial Fabric canvas on main)  
-**Current milestone:** Persist editable documents in IndexedDB and render/manipulate basic shape and text objects through the Fabric adapter. The user confirmed the document-model milestone was validated; the latest main-branch persistence/canvas additions still need local verification.  
+**Current milestone:** Persist editable documents in IndexedDB and render/manipulate basic shape and text objects through the Fabric adapter. The document-model milestone was user-validated. Main-branch persistence/canvas code passes GitHub Actions typecheck, lint, 26 unit/integration tests, and production build; interactive browser/E2E verification remains.  
 **Product name status:** Working name "Habi" (not final)
 
 Legend: `[ ]` not started, `[~]` in progress, `[x]` done and verified (tests actually run)
@@ -682,8 +682,9 @@ Legend: `[ ]` not started, `[~]` in progress, `[x]` done and verified (tests act
 
 ### Phase 02: Document and Canvas Engine
 - [x] Versioned document model + serializer (user validated and verified; merged to main)
-- [~] IndexedDB document persistence and legacy metadata upgrade (implemented on main; pending local checks)
-- [~] Fabric.js rendering adapter for rectangle, ellipse, and text; selection and transforms (implemented on main; pending browser verification)
+- [x] IndexedDB document persistence and legacy metadata upgrade (covered by integration tests)
+- [x] Fabric.js adapter and rectangle/ellipse/editable-text rendering (typecheck, lint, tests, build pass)
+- [~] Browser verification of selection, move, rotate, scale, text editing, and save/reopen
 - [~] Fabric.js rendering adapter isolated in src/engine/canvas/fabric-adapter.ts (basic object types implemented; verify locally)
 - [~] Fabric selection, move, rotate, and scale handles (implemented; verify in browser)
 - [ ] Layer panel (full operations)
@@ -784,7 +785,7 @@ UI exposure rule: a category is shown only when **Flat = verified** and **Mockup
 - Open tabs are in memory only (reload keeps the current project tab).
 - Editable document JSON is now stored alongside project metadata in IndexedDB; older metadata-only projects are initialized on first open.
 - The initial Fabric canvas renders rectangle, ellipse, and editable text objects. Image assets, autosave, layer operations, editable properties, and undo/redo remain outstanding.
-- Current main-branch persistence/canvas code has not been run through local typecheck, lint, tests, or a browser session in this tool environment.
+- GitHub Actions CI is configured; latest run passed typecheck, lint, all 26 unit/integration tests, and production build. Playwright E2E and hands-on browser interaction have not yet been run.
 - UI was never viewed in a real browser by the agent.
 
 ## Session log
@@ -793,7 +794,7 @@ UI exposure rule: a category is shown only when **Flat = verified** and **Mockup
 |---|---|---|---|---|
 | 2026-12-02 | 00 | Scaffolded Next 16, TS strict, Tailwind 4, Zustand, Fabric 7, Vitest, Playwright, tokens, brand.ts, docs | tsc, eslint, vitest (2 pass), next build | Phase 01 workspace shell; install Playwright browsers 
 | 2026-12-02 | 01 | Command registry, shortcut matcher, workspace store, menu bar, tabs, toolbar (tools disabled until their phase), resizable/collapsible dock, project browser, New project dialog with validation, IndexedDB project records, /editor/[id] route | tsc, eslint, vitest (15 pass), next build, curl smoke test (pages return 200). Playwright e2e written but NOT run: browser download blocked in sandbox | Run `npx playwright install chromium` locally, then `npm run test:e2e`; then Phase 02 |
-| 2026-12-02 | 02 | Audited the implementation; added and merged the versioned document model and serializer; then added IndexedDB document persistence, legacy project upgrade, a Fabric canvas adapter, and basic rectangle/ellipse/text interactions directly on main | User confirmed the model branch was validated; latest main changes still require npm run typecheck, npm run lint, npm test, and browser verification | Verify main locally; then implement real layer controls, object properties, and command-based undo/redo |
+| 2026-12-02 | 02 | Merged the validated document model; implemented IndexedDB document persistence and legacy upgrade, Fabric adapter, rectangle/ellipse/editable-text creation and transforms, delete key, document-aware layer listing, and GitHub Actions CI directly on main | CI passed: typecheck, ESLint, 26 unit/integration tests, production build. Playwright E2E/browser interaction not run | Perform browser interaction verification; then implement full layer controls, object properties, and command-based undo/redo |
 
 ---
 
