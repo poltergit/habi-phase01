@@ -5,6 +5,7 @@ import {
   MAX_IMAGE_DIMENSION,
   type ImageAssetMetadata,
   type ImageAssetRecord,
+  type ImageAssetProvenance,
   validateImageFile,
 } from "@/engine/assets/image-asset";
 import { IMAGE_ASSET_STORE, withStore } from "./database";
@@ -26,7 +27,7 @@ function createThumbnail(bitmap: ImageBitmap): Promise<Blob> {
 }
 
 /** Imports an image into the local asset library without modifying its source bytes. */
-export async function addImageAsset(file: File): Promise<ImageAssetMetadata> {
+export async function addImageAsset(file: File, provenance?: ImageAssetProvenance): Promise<ImageAssetMetadata> {
   const issues = validateImageFile(file);
   if (issues.length) throw new Error(issues.join(" "));
 
@@ -53,6 +54,7 @@ export async function addImageAsset(file: File): Promise<ImageAssetMetadata> {
       sourceHeight,
       fileSize: file.size,
       createdAt: Date.now(),
+      ...(provenance ? { provenance } : {}),
     };
     const record: ImageAssetRecord = { ...metadata, source: file, thumbnail };
     await withStore(IMAGE_ASSET_STORE, "readwrite", (store) => store.add(record));
@@ -69,8 +71,8 @@ export async function getImageAsset(id: string): Promise<ImageAssetRecord | null
 export async function listImageAssets(): Promise<ImageAssetMetadata[]> {
   const records = await withStore<ImageAssetRecord[]>(IMAGE_ASSET_STORE, "readonly", (store) => store.getAll());
   return records
-    .map(({ id, name, mimeType, sourceWidth, sourceHeight, fileSize, createdAt }) => ({
-      id, name, mimeType, sourceWidth, sourceHeight, fileSize, createdAt,
+    .map(({ id, name, mimeType, sourceWidth, sourceHeight, fileSize, createdAt, provenance }) => ({
+      id, name, mimeType, sourceWidth, sourceHeight, fileSize, createdAt, ...(provenance ? { provenance } : {}),
     }))
     .sort((a, b) => b.createdAt - a.createdAt);
 }
