@@ -1,22 +1,22 @@
 @import "tailwindcss";
 
-/* Habi design tokens: charcoal workspace, one thread-blue accent. */
+/* Habi: a quiet, cool charcoal workspace with one clear action colour. */
 :root {
   --hb-bg-app: #17181b;
   --hb-bg-panel: #1e2024;
   --hb-bg-raised: #272a2f;
   --hb-bg-canvas: #101114;
-  --hb-border: #33363c;
+  --hb-border: #383b42;
   --hb-text: #e8e9ec;
-  --hb-text-muted: #9a9ea8;
-  --hb-accent: #7f9cf5;
-  --hb-accent-ink: #0e1424;
+  --hb-text-muted: #b0b4bd;
+  --hb-accent: #91a9ff;
+  --hb-accent-ink: #10182d;
   --hb-danger: #f07178;
-  --hb-radius: 4px;
+  --hb-radius: 8px;
   --hb-toolbar-w: 44px;
   --hb-panel-w: 280px;
-  --hb-menubar-h: 36px;
-  --hb-statusbar-h: 24px;
+  --hb-menubar-h: 40px;
+  --hb-statusbar-h: 28px;
 }
 
 @theme inline {
@@ -31,15 +31,26 @@
 }
 
 html, body { height: 100%; }
+html { background: var(--hb-bg-app); }
 body {
   background: var(--hb-bg-app);
   color: var(--hb-text);
   font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
-  font-size: 13px;
-  line-height: 1.4;
+  font-size: 14px;
+  line-height: 1.5;
 }
-:focus-visible { outline: 2px solid var(--hb-accent); outline-offset: 1px; }
+:focus-visible { outline: 2px solid var(--hb-accent); outline-offset: 3px; }
+button, a, select, input { -webkit-tap-highlight-color: transparent; }
+button:disabled { cursor: not-allowed; }
 
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
 
 .habi-canvas-stage {
   background-color: #202226;
