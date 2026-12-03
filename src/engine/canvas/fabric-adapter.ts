@@ -1,0 +1,255 @@
+import { Canvas, Ellipse, FabricImage, IText, Rect, type FabricObject } from "fabric";
+import type { DocumentObject, HabiDocument, ImageObject, TextObject } from "@/engine/document/model";
+import { getImageAsset } from "@/storage/indexeddb/image-assets";
+
+type HabiFabricObject = FabricObject & {
+  habiId?: string;
+  habiType?: DocumentObject["type"];
+  habiColorRole?: DocumentObject["colorRole"];
+  habiPanelId?: DocumentObject["panelId"];
+};
+
+export function getFabricTextOptions(object: TextObject) {
+  return {
+    fontFamily: object.fontFamily,
+    fontSize: object.fontSize,
+    fontWeight: object.fontWeight,
+    lineHeight: object.lineHeight,
+    editable: true,
+    charSpacing: object.fontSize > 0 ? (object.letterSpacing / object.fontSize) * 1000 : 0,
+    textAlign: object.textAlign,
+    fill: object.fill,
+    stroke: object.stroke ?? undefined,
+    strokeWidth: object.strokeWidth,
+    fontStyle: object.fontStyle,
+    underline: object.underline,
+    paintFirst: "stroke" as const,
+  };
+}
+
+export function createFabricObject(object: DocumentObject, layerOpacity = 1, layerLocked = false): FabricObject | null {
+  const common = {
+    left: object.x,
+    top: object.y,
+    angle: object.rotation,
+    opacity: object.opacity * layerOpacity,
+    visible: object.visible,
+    selectable: !object.locked && !layerLocked,
+    evented: !object.locked && !layerLocked && object.visible,
+    objectCaching: false,
+  };
+
+  let rendered: FabricObject;
+  switch (object.type) {
+    case "rectangle":
+      rendered = new Rect({
+        ...common,
+        width: object.width,
+        height: object.height,
+        fill: object.fill,
+        stroke: object.stroke ?? undefined,
+        strokeWidth: object.strokeWidth,
+        rx: object.cornerRadius,
+        ry: object.cornerRadius,
+      });
+      break;
+    case "ellipse":
+      rendered = new Ellipse({
+        ...common,
+        width: object.width,
+        height: object.height,
+        fill: object.fill,
+        stroke: object.stroke ?? undefined,
+        strokeWidth: object.strokeWidth,
+      });
+      break;
+    case "text":
+      rendered = new IText(object.text, {
+        ...common,
+        width: object.width,
+        height: object.height,
+        ...getFabricTextOptions(object),
+      });
+      break;
+    case "image":
+      // Image assets are intentionally deferred until the asset store is implemented.
+      return null;
+  }
+
+  const tagged = rendered as HabiFabricObject;
+  tagged.habiId = object.id;
+  tagged.habiType = object.type;
+  tagged.habiColorRole = object.colorRole;
+  tagged.habiPanelId = object.panelId;
+  return rendered;
+}
+
+/**
+ * Loads an image asset from local IndexedDB and creates a native Fabric image.
+ * The original Blob remains untouched; only a temporary object URL is used for decoding.
+ */
+export async function createFabricImageObject(
+  object: ImageObject,
+  layerOpacity = 1,
+  layerLocked = false,
+): Promise<FabricImage> {
+  const asset = await getImageAsset(object.assetId);
+  if (!asset) {
+    throw new Error(`Image asset "${object.name}" is missing from this device. Re-import the source image to restore it.`);
+  }
+
+  const sourceUrl = URL.createObjectURL(asset.source);
+  try {
+    const element = new Image();
+    element.decoding = "async";
+    await new Promise<void>((resolve, reject) => {
+      element.onload = () => resolve();
+      element.onerror = () => reject(new Error(`Could not decode image asset "${object.name}".`));
+      element.src = sourceUrl;
+    });
+
+    const rendered = new FabricImage(element, {
+      left: object.x,
+      top: object.y,
+      width: object.width,
+      height: object.height,
+      angle: object.rotation,
+      opacity: object.opacity * layerOpacity,
+      visible: object.visible,
+      selectable: !object.locked && !layerLocked,
+      evented: !object.locked && !layerLocked && object.visible,
+      objectCaching: false,
+    });
+    const tagged = rendered as FabricImage & HabiFabricObject;
+    tagged.habiId = object.id;
+    tagged.habiType = object.type;
+    tagged.habiColorRole = object.colorRole;
+    tagged.habiPanelId = object.panelId;
+    return rendered;
+  } finally {
+    URL.revokeObjectURL(sourceUrl);
+  }
+}
+
+export async function createFabricObjectAsync(
+  object: DocumentObject,
+  layerOpacity = 1,
+  layerLocked = false,
+): Promise<FabricObject | null> {
+  if (object.type === "image") {
+    return createFabricImageObject(object, layerOpacity, layerLocked);
+  }
+  return createFabricObject(object, layerOpacity, layerLocked);
+}
+
+export async function renderDocumentObjects(canvas: Canvas, document: HabiDocument): Promise<void> {
+  // Layer zero is the topmost layer in the panel. Fabric adds later objects above
+  // earlier ones, so render layers in reverse order while preserving object order
+  // within each layer. A missing image must not prevent the rest of the artwork
+  // from rendering; report all missing/corrupt assets after the pass completes.
+  const failures: string[] = [];
+  for (const layer of [...document.layers].reverse()) {
+    if (!layer.visible) continue;
+    for (const object of document.objects) {
+      if (object.layerId !== layer.id) continue;
+      try {
+        const rendered = await createFabricObjectAsync(object, layer.opacity, layer.locked);
+        if (rendered) canvas.add(rendered);
+      } catch (error) {
+        failures.push(error instanceof Error ? error.message : `Could not render "${object.name}".`);
+      }
+    }
+  }
+  if (failures.length) throw new Error(failures.join(" "));
+}
+
+export function snapshotDocumentFromCanvas(canvas: Canvas, document: HabiDocument): HabiDocument {
+  const defaultLayer = document.layers[0];
+  if (!defaultLayer) return document;
+
+  // Preserve objects that are not currently represented on the canvas (e.g. hidden
+  // layers and image assets awaiting the asset pipeline) instead of silently deleting them.
+  const snapshots = new Map<string, DocumentObject>();
+  for (const item of document.objects) {
+    const layer = document.layers.find((candidate) => candidate.id === item.layerId);
+    if (item.type === "image" || !layer?.visible) snapshots.set(item.id, item);
+  }
+
+  for (const raw of canvas.getObjects()) {
+    const object = raw as HabiFabricObject;
+    const objectId = object.habiId;
+    const objectType = object.habiType;
+    if (!objectId || !objectType) continue;
+
+    const original = document.objects.find((item) => item.id === objectId);
+    const base = {
+      id: objectId,
+      layerId: original?.layerId ?? defaultLayer.id,
+      name: original?.name ?? objectType.slice(0, 1).toUpperCase() + objectType.slice(1),
+      x: object.left ?? 0,
+      y: object.top ?? 0,
+      width: Math.max(1, (object.width ?? 1) * (object.scaleX ?? 1)),
+      height: Math.max(1, (object.height ?? 1) * (object.scaleY ?? 1)),
+      rotation: object.angle ?? 0,
+      opacity: original?.opacity ?? object.opacity ?? 1,
+      visible: object.visible ?? true,
+      locked: original?.locked ?? !object.selectable,
+      colorRole: object.habiColorRole ?? original?.colorRole,
+      panelId: object.habiPanelId ?? original?.panelId,
+    };
+
+    if (object instanceof Rect) {
+      snapshots.set(objectId, {
+        ...base,
+        type: "rectangle",
+        fill: typeof object.fill === "string" ? object.fill : "#7f9cf5",
+        stroke: typeof object.stroke === "string" ? object.stroke : null,
+        strokeWidth: object.strokeWidth ?? 0,
+        cornerRadius: object.rx ?? 0,
+      });
+    } else if (object instanceof Ellipse) {
+      snapshots.set(objectId, {
+        ...base,
+        type: "ellipse",
+        fill: typeof object.fill === "string" ? object.fill : "#7f9cf5",
+        stroke: typeof object.stroke === "string" ? object.stroke : null,
+        strokeWidth: object.strokeWidth ?? 0,
+      });
+    } else if (object instanceof FabricImage && original?.type === "image") {
+      snapshots.set(objectId, {
+        ...base,
+        type: "image",
+        assetId: original.assetId,
+        mimeType: original.mimeType,
+        sourceWidth: original.sourceWidth,
+        sourceHeight: original.sourceHeight,
+      });
+    } else if (object instanceof IText) {
+      const alignment = ["left", "center", "right"].includes(object.textAlign)
+        ? object.textAlign as "left" | "center" | "right"
+        : "left";
+      snapshots.set(objectId, {
+        ...base,
+        type: "text",
+        text: object.text,
+        fontFamily: object.fontFamily || "Arial",
+        fontSize: object.fontSize ?? 48,
+        fontWeight: Number(object.fontWeight) || 400,
+        lineHeight: object.lineHeight ?? 1.16,
+        letterSpacing: ((object.charSpacing ?? 0) / 1000) * (object.fontSize ?? 48),
+        textAlign: alignment,
+        fill: typeof object.fill === "string" ? object.fill : "#ffffff",
+        stroke: typeof object.stroke === "string" ? object.stroke : null,
+        strokeWidth: object.strokeWidth ?? 0,
+        fontStyle: object.fontStyle === "italic" ? "italic" : "normal",
+        underline: object.underline ?? false,
+      });
+    }
+  }
+
+  // Keep the document's original object order so overlapping artwork retains its z-order.
+  const existingIds = new Set(document.objects.map((object) => object.id));
+  const ordered = document.objects.map((object) => snapshots.get(object.id) ?? object);
+  const added = [...snapshots.values()].filter((object) => !existingIds.has(object.id));
+  return { ...document, objects: [...ordered, ...added], updatedAt: Date.now() };
+}

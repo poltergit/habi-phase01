@@ -330,7 +330,7 @@ export function ImageLabWorkspace() {
                 <span aria-hidden="true" className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl border border-line bg-panel text-3xl text-accent">＋</span>
                 <h3 className="text-lg font-semibold">Start with a design image</h3>
                 <p className="mt-2 text-sm leading-6 text-muted">Use a flattened jersey design, logo sheet, pattern, or other artwork. PNG, JPG, and WebP files are supported.</p>
-                <button type="button" onClick={() => inputRef.current?.click()} className="mt-5 min-h-11 rounded-full bg-accent px-5 py-2.5 font-semibold text-[var(--hb-accent-ink)]">Choose image</button>
+                <button type="button" onClick={() => inputRef.current?.click()} className="mt-5 min-h-11 rounded-full bg-accent px-5 py-2.5 font-semibold text-[var(--hb-accent-ink)]">Choose image file</button>
                 <p className="mt-3 text-xs text-muted">Up to 40 MB. Saved locally in this browser.</p>
               </div>
             )}
