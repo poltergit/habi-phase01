@@ -25,12 +25,12 @@ UI must not reach into rendering internals. Fabric.js is an implementation detai
 - Multi-selection layout actions: duplicate, six edge/center alignments, and equal-gap horizontal/vertical distribution. These operations update the editable document model and participate in document history.
 - Document history supports undo/redo, a bounded 100-entry stack, and coalescing consecutive edits to the same property. Toolbar buttons and Ctrl/Cmd+Z / Ctrl/Cmd+Shift+Z are available. Text inputs retain their native undo behavior.
 - Controlled canvas refreshes suppress internal Fabric events so rendering updates do not become accidental document edits or history entries.
-- Image objects are represented in the document schema but are not rendered until asset storage and image import are implemented.
+- Image objects are represented in the document schema. The initial local image asset store and import validation now exist; Fabric image rendering and PNG export integration remain outstanding.
 - Garment Panel Navigator: document-level panel records cover front/back body, left/right sleeve, collar, cuff, pocket, and custom types. Width, height, seam allowance, and notes are stored in the document unit; dimensions are optional and explicitly user-entered. A blank starter shirt set contains labels only, not assumed measurements. Editable artwork can reference a panel ID; removing a panel clears the association without deleting artwork. Legacy documents migrate to an empty panel collection.
 
 ## Persistence boundaries
 
-Zustand stores transient workspace state only. IndexedDB stores project metadata and the serialized editable document in the projects store, and reusable design recipes in a separate designRecipes store. Image objects reference assets by ID; binary image data must be stored separately and must not be embedded in Zustand or the document JSON. Undo/redo history is currently in-memory and is reset when a project is reopened.
+Zustand stores transient workspace state only. IndexedDB stores project metadata and serialized editable documents in the projects store, reusable design recipes in a separate designRecipes store, and image source/thumbnail Blobs in the imageAssets store (database version 3). Image objects reference assets by ID; binary image data must not be embedded in Zustand or document JSON. Undo/redo history is currently in-memory and is reset when a project is reopened.
 
 ## Rendering boundaries
 
@@ -44,7 +44,7 @@ Latest GitHub Actions run #80 passed: typecheck, ESLint, 62 unit/integration tes
 
 - Style Kits currently apply to one selected object at a time; multi-object style application and recipe editing/renaming are future work.
 - Save is currently explicit; autosave and crash recovery are not implemented.
-- Only rectangle, ellipse, and text objects are rendered. Image assets are not yet supported.
+- Only rectangle, ellipse, and text objects are currently rendered. Image asset persistence/import foundations exist, but Fabric image rendering and native PNG image export are not yet supported.
 - Properties remain single-object controls; multi-selection transforms and grouping, advanced fills, gradients, and richer typography remain future work. Alignment/distribution actions operate on Fabric multi-selection and persist object coordinates.
 - Undo/redo history is in-memory, bounded, and not restored across reloads. It stores document snapshots; a more granular command representation may be warranted as asset-heavy documents arrive.
 - Project import/export and native .habi packaging are not implemented.
@@ -79,3 +79,4 @@ trim, accent, number, lettering, and detail). Fill-capable artwork objects may b
 one role. Applying or editing a colorway updates only assigned objects, preserving native
 editable geometry and typography. Colorway definitions and the active variant are stored in
 the document. Legacy documents receive the starter colorway set during deserialization.
+\n## Image Lab\n\nThe Image Lab product direction, asset model, analysis boundaries, fidelity labels, integration requirements, and staged delivery plan are documented in `docs/IMAGE-LAB-ARCHITECTURE.md`. Image Lab is automatic-first and targets graphics, textures, patterns, typography, logos, shapes, and decorative elements. The original reference remains immutable; extracted assets retain provenance and distinguish source pixels, segmented source pixels, reconstruction, and vector approximation.\n
