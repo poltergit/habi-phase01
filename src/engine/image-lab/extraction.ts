@@ -80,9 +80,9 @@ export function extractBorderConnectedBackground(
     const offset = index * 4;
     if (data[offset + 3] === 0) return true;
     const distance = Math.hypot(
-      data[offset]! - edge[0],
-      data[offset + 1]! - edge[1],
-      data[offset + 2]! - edge[2],
+      data[offset]! - edge[0]!,
+      data[offset + 1]! - edge[1]!,
+      data[offset + 2]! - edge[2]!,
     );
     return distance <= tolerance;
   };
