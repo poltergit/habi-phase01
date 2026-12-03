@@ -15,6 +15,7 @@ import type { PlayerKitPlacement, PlayerKitPresetId, DocumentPlayerKit, GarmentP
 import { GARMENT_PANEL_TYPES } from "@/engine/document/model";
 import { createGarmentPanel, addStarterGarmentPanels, updateGarmentPanel, removeGarmentPanel } from "@/engine/apparel/garment-panels";
 import { runPrintPreflight } from "@/engine/production/print-preflight";
+import { buildProductionWorkspaceSnapshot } from "@/engine/production/production-workspace";
 
 function createId() { return crypto.randomUUID(); }
 function currentTimestamp() { return Date.now(); }
@@ -63,6 +64,7 @@ export function SideDock({
   const [panelMessage, setPanelMessage] = useState("");
   const [preflightTargetDpi, setPreflightTargetDpi] = useState(300);
   const preflightReport = document ? runPrintPreflight(document, { targetDpi: preflightTargetDpi }) : null;
+  const productionSnapshot = document ? buildProductionWorkspaceSnapshot(document) : null;
   const activeColorway = document?.colorways.find((item) => item.id === document.activeColorwayId) ?? document?.colorways[0];
 
   useEffect(() => {
@@ -460,6 +462,37 @@ export function SideDock({
               {panelMessage && <p className="text-[10px] text-muted">{panelMessage}</p>}
             </div>;
           })()}
+        </div>
+      </section>
+      <section aria-label="Panel Production Workspace" className="flex max-h-[340px] shrink-0 flex-col border-b border-line">
+        <div className="flex items-center justify-between px-3 py-2">
+          <h2 className="font-medium">Panel Production Workspace</h2>
+          <span className="text-[10px] text-muted">{productionSnapshot?.panels.length ?? 0} panels</span>
+        </div>
+        <div className="min-h-0 space-y-2 overflow-y-auto px-3 pb-3 text-xs">
+          {productionSnapshot && productionSnapshot.panels.length > 0 ? productionSnapshot.panels.map((panel) => (
+            <button key={panel.panelId} type="button" onClick={() => selectPanel(panel.panelId)} aria-pressed={document?.activePanelId === panel.panelId}
+              className={`w-full rounded border p-2 text-left ${document?.activePanelId === panel.panelId ? "border-accent bg-raised" : "border-line bg-canvas/50"}`}>
+              <span className="flex items-center justify-between gap-2">
+                <strong className="truncate">{panel.panelName}</strong>
+                <span className="shrink-0 text-[10px] text-muted">{panel.panelType.replaceAll("-", " ")}</span>
+              </span>
+              <span className="mt-1 flex flex-wrap items-center justify-between gap-1 text-[10px] text-muted">
+                <span>{panel.measured ? `Blank: ${panel.width} × ${panel.height} ${document?.unit}` : "Measurements not entered"}</span>
+                <span>{panel.assignedArtworkCount} artwork · {panel.visibleArtworkCount} visible</span>
+              </span>
+              <span className="mt-1 block text-[10px] text-muted">
+                {panel.measured
+                  ? `Cut estimate: ${panel.cutWidth} × ${panel.cutHeight} ${document?.unit} (allowance each edge)`
+                  : "Cut estimate unavailable until width and height are entered"}
+              </span>
+            </button>
+          )) : <p className="rounded border border-dashed border-line p-3 text-center text-muted">Add garment panels in Garment Panel Navigator to build a production overview.</p>}
+          {productionSnapshot && <div className="grid grid-cols-2 gap-2">
+            <div className="rounded border border-line bg-canvas/60 p-2"><strong className="block">{productionSnapshot.totalArtworkCount}</strong><span className="text-[10px] text-muted">Total artwork</span></div>
+            <div className="rounded border border-line bg-canvas/60 p-2"><strong className="block">{productionSnapshot.unassignedArtworkCount}</strong><span className="text-[10px] text-muted">Unassigned artwork</span></div>
+          </div>}
+          <p className="text-[10px] leading-relaxed text-muted">Cut estimates add the entered seam allowance to every edge. Confirm construction method, actual pattern geometry, fabric behavior and supplier requirements before cutting. This is not a pattern-drafting or grading system.</p>
         </div>
       </section>
       <section aria-label="Print Preflight" className="flex max-h-[300px] shrink-0 flex-col border-b border-line">
