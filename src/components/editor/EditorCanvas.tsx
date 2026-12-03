@@ -327,7 +327,7 @@ export function EditorCanvas({
     const current = documentRef.current;
     const guides = current.mockupGuides ?? [];
     const target = guides.find((guide) => guide.id === guideId);
-    if (!target) return;
+    if (!target || (patch.name !== undefined && !patch.name.trim())) return;
     const nextGuide = updateMockupGuideGeometry(target, patch, current.pixelWidth, current.pixelHeight);
     const next = { ...current, mockupGuides: guides.map((guide) => guide.id === guideId ? nextGuide : guide), updatedAt: Date.now() };
     documentRef.current = next;
@@ -518,7 +518,7 @@ export function EditorCanvas({
       <div ref={stageRef} className="habi-canvas-stage relative min-h-0 flex-1 overflow-hidden">
         <canvas ref={elementRef} aria-label="Design canvas" />
         {mockupGuidesVisible && document.mockupGuides?.length ? (
-          <svg aria-label="Non-printing mockup layout guides" className="pointer-events-none absolute inset-0 z-[9] h-full w-full" role="img">
+          <svg aria-label="Selectable non-printing mockup layout guides" className="pointer-events-none absolute inset-0 z-[9] h-full w-full" role="group">
             {document.mockupGuides.map((guide) => {
               const left = viewportTransform[4] + guide.x * viewportTransform[0];
               const top = viewportTransform[5] + guide.y * viewportTransform[3];
