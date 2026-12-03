@@ -98,6 +98,20 @@ describe("document model", () => {
     expect(() => serializeDocument({ ...assigned, objects: assigned.objects.map((object) => ({ ...object, panelId: "missing" })) })).toThrow(DocumentFormatError);
   });
 
+  it("round-trips mockup area artwork assignments and rejects missing areas", () => {
+    const document = createDocument(input, { id: "mockup-doc", layerId: "mockup-layer", now: 123 });
+    const guide = { id: "front-print", name: "Front print", x: 100, y: 120, width: 800, height: 900, shape: "rounded" as const, color: "#7f9cf5" };
+    const object = {
+      id: "artwork", layerId: "mockup-layer", mockupGuideId: guide.id, name: "Front graphic",
+      type: "rectangle" as const, x: 120, y: 140, width: 240, height: 180,
+      rotation: 0, opacity: 1, visible: true, locked: false,
+      fill: "#ffffff", stroke: null, strokeWidth: 0, cornerRadius: 0,
+    };
+    const assigned = { ...document, mockupGuides: [guide], objects: [object] };
+    expect(deserializeDocument(serializeDocument(assigned))).toEqual(assigned);
+    expect(() => serializeDocument({ ...assigned, mockupGuides: [] })).toThrow(DocumentFormatError);
+  });
+
   it("rejects objects that point to missing layers", () => {
     const document = createDocument(input, { id: "doc-1", layerId: "layer-1", now: 123 });
     const invalid = {
