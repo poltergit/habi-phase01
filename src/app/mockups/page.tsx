@@ -6,7 +6,6 @@ import { useRouter } from "next/navigation";
 import { MOCKUP_CATEGORY_SUGGESTIONS, validateMockupInput, type MockupTemplate } from "@/engine/mockups/model";
 import { createMockup, deleteMockup, listMockups } from "@/storage/indexeddb/mockups";
 import { createProject, getProjectDocument, saveProjectDocument } from "@/storage/indexeddb/projects";
-import { getProjectDocument, saveProjectDocument } from "@/storage/indexeddb/projects";
 import { createGarmentPanel } from "@/engine/apparel/garment-panels";
 import { useWorkspace } from "@/state/workspace-store";
 import type { Unit } from "@/types/project";
@@ -59,11 +58,10 @@ export default function MockupsPage() {
       const project = await createProject({
         name: template.name, width: template.width, height: template.height, unit: template.unit, dpi: template.dpi,
       });
-      const document = createDocument({
-        name: project.name, width: project.width, height: project.height, unit: project.unit, dpi: project.dpi,
-      }, { id: project.id, now: project.createdAt });
+      const document = await getProjectDocument(project.id);
+      if (!document) throw new Error("The new project could not be loaded.");
       const panels = template.panels.map((panel, index) => createGarmentPanel(panel.name, "custom", Date.now() + index));
-      const nextDocument = { ...document, panels, activePanelId: panels[0]?.id ?? null };
+      const nextDocument = { ...document, panels, activePanelId: panels[0]?.id ?? null, mockup: { templateId: template.id, category: template.category, views: [...template.views] } };
       await saveProjectDocument(project.id, nextDocument);
       useWorkspace.getState().openDocument({ id: project.id, name: project.name, width: project.width, height: project.height, unit: project.unit });
       router.push("/editor/" + project.id);
