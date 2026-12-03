@@ -67,6 +67,7 @@ export function ProjectBrowser() {
           <div className="flex flex-wrap gap-2">
             <button onClick={() => setNew(true)} className="min-h-10 rounded-full border border-line px-4 py-2 text-sm font-medium hover:bg-raised">Design a garment</button>
             <Link href="/image-lab" className="inline-flex min-h-10 items-center rounded-full border border-line px-4 py-2 text-sm font-medium hover:bg-raised">Prepare an image <span aria-hidden="true" className="ml-2">→</span></Link>
+            <Link href="/mockups" className="inline-flex min-h-10 items-center rounded-full border border-line px-4 py-2 text-sm font-medium hover:bg-raised">Build a mockup <span aria-hidden="true" className="ml-2">→</span></Link>
           </div>
         </div>
       </section>

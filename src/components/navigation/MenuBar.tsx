@@ -42,6 +42,7 @@ export function MenuBar() {
       <Link href="/" className="mr-2 rounded px-2 py-2 font-semibold tracking-tight focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" aria-label={PRODUCT_NAME + " home"}>{PRODUCT_NAME}</Link>
       <Link href="/" aria-current={pathname === "/" ? "page" : undefined} className="min-h-9 rounded-full px-3 py-2 text-sm text-muted transition-colors duration-200 hover:bg-raised hover:text-ink aria-[current=page]:bg-raised aria-[current=page]:text-ink motion-reduce:transition-none">Projects</Link>
       <Link href="/image-lab" aria-current={pathname.startsWith("/image-lab") ? "page" : undefined} className="min-h-9 rounded-full px-3 py-2 text-sm text-muted transition-colors duration-200 hover:bg-raised hover:text-ink aria-[current=page]:bg-raised aria-[current=page]:text-ink motion-reduce:transition-none">Image Lab</Link>
+      <Link href="/mockups" aria-current={pathname.startsWith("/mockups") ? "page" : undefined} className="min-h-9 rounded-full px-3 py-2 text-sm text-muted transition-colors duration-200 hover:bg-raised hover:text-ink aria-[current=page]:bg-raised aria-[current=page]:text-ink motion-reduce:transition-none">Mockup Studio</Link>
       {MENUS.map((menu) => (
         <div key={menu.label} className="relative">
           <button
