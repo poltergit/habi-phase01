@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
 import Link from "next/link";
-import Image from "next/image";
+import Image as NextImage from "next/image";
 import type { ImageAssetMetadata } from "@/engine/assets/image-asset";
 import type { ImageCandidate } from "@/engine/image-lab/analysis";
 import { analyzeImageRegions } from "@/engine/image-lab/analysis";
@@ -311,7 +311,7 @@ export function ImageLabWorkspace() {
           <div className="habi-canvas-stage relative flex min-h-[340px] flex-1 items-center justify-center overflow-auto p-4 sm:p-6">
             {sourceUrl && source ? (
               <div className="relative mx-auto w-fit max-w-full">
-                <Image src={sourceUrl} alt={"Original design: " + source.name} width={source.sourceWidth} height={source.sourceHeight} unoptimized className="block h-auto max-h-[66vh] max-w-full select-none" />
+                <NextImage src={sourceUrl} alt={"Original design: " + source.name} width={source.sourceWidth} height={source.sourceHeight} unoptimized className="block h-auto max-h-[66vh] max-w-full select-none" />
                 {selectedCandidate && (
                   <div
                     aria-label={"Suggested area: " + (candidates.findIndex((item) => item.id === selectedCandidate.id) + 1)}

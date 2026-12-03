@@ -272,3 +272,34 @@ test("Image Lab layout fits common phone and desktop widths", async ({ page }) =
     expect(dimensions.content).toBeLessThanOrEqual(dimensions.viewport);
   }
 });
+
+
+test("provides a clear and keyboard-accessible starting point", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Habi" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "What would you like to do?" })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Prepare an image/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: "New project" })).toBeVisible();
+
+  await page.getByRole("link", { name: /Prepare an image/ }).click();
+  await expect(page).toHaveURL(/image-lab/);
+  await expect(page.getByRole("heading", { name: "Prepare your artwork" })).toBeVisible();
+  await expect(page.getByRole("list", { name: "Image preparation steps" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Image preview" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Choose an image" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Choose the part you need" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Save your result" })).toBeVisible();
+});
+
+test("Image Lab layout fits common phone and desktop widths", async ({ page }) => {
+  await page.goto("/image-lab");
+  for (const width of [390, 768, 1280, 1920]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect(page.getByRole("heading", { name: "Prepare your artwork" })).toBeVisible();
+    const dimensions = await page.evaluate(() => ({
+      viewport: document.documentElement.clientWidth,
+      content: document.documentElement.scrollWidth,
+    }));
+    expect(dimensions.content).toBeLessThanOrEqual(dimensions.viewport);
+  }
+});
