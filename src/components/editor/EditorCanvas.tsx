@@ -239,7 +239,8 @@ export function EditorCanvas({
     const canvas = fabricRef.current;
     const layer = documentRef.current.layers.find((item) => item.id === object.layerId);
     if (!canvas || !layer) return;
-    const scopedObject = activeMockupView && documentRef.current.mockup?.views.length ? { ...object, mockupView: object.mockupView ?? activeMockupView } as DocumentObject : object;
+    const currentMockupView = activeMockupViewRef.current;
+    const scopedObject = currentMockupView && documentRef.current.mockup?.views.length ? { ...object, mockupView: object.mockupView ?? currentMockupView } as DocumentObject : object;
     const rendered = createFabricObject(scopedObject, layer.opacity, layer.locked);
     if (!rendered) return;
     canvas.add(rendered);
@@ -254,7 +255,7 @@ export function EditorCanvas({
     syncedObjectsRef.current = next.objects;
     onDocumentChangeRef.current(next);
     onSelectionChangeRef.current?.(scopedObject);
-    setMessage(activeMockupView ? `Added artwork to ${activeMockupView} · unsaved` : "Unsaved changes");
+    setMessage(currentMockupView ? `Added artwork to ${currentMockupView} · unsaved` : "Unsaved changes");
   }, []);
 
   const handleImageImport = async (event: ChangeEvent<HTMLInputElement>) => {
