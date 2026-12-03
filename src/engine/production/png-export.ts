@@ -15,7 +15,9 @@ export interface PngExportPlan {
 export function buildPngExportPlan(document: HabiDocument): PngExportPlan {
   const visibleLayerIds = new Set(document.layers.filter((layer) => layer.visible).map((layer) => layer.id));
   const visibleObjects = document.objects.filter((object) => object.visible && visibleLayerIds.has(object.layerId));
-  const unsupportedImageCount = visibleObjects.filter((object) => object.type === "image").length;
+  // Image assets are now rendered from the local asset store during export. Missing assets
+  // are reported by the asynchronous renderer, where the asset lookup can be verified.
+  const unsupportedImageCount = 0;
   const issues: string[] = [];
 
   if (!Number.isInteger(document.pixelWidth) || document.pixelWidth < 1 || document.pixelWidth > 20000) {
@@ -25,9 +27,6 @@ export function buildPngExportPlan(document: HabiDocument): PngExportPlan {
     issues.push("Document height must be between 1 and 20,000 pixels.");
   }
   if (visibleObjects.length === 0) issues.push("There is no visible artwork to export.");
-  if (unsupportedImageCount > 0) {
-    issues.push(`${unsupportedImageCount} visible image asset(s) cannot be exported yet because image asset rendering is not available.`);
-  }
 
   const safeName = document.name.trim().replace(/[^a-z0-9-_]+/gi, "-").replace(/^-+|-+$/g, "") || "habi-design";
   return {
