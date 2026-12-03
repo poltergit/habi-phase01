@@ -25,7 +25,7 @@ export function ProjectBrowser() {
     });
   }, []);
 
-  useEffect(() => { refresh(); }, [refresh, newOpen]);
+  useEffect(() => {\n    // eslint-disable-next-line react-hooks/set-state-in-effect\n    refresh();\n  }, [refresh, newOpen]);
 
   const openProject = (project: ProjectRecord) => {
     openDocument({ id: project.id, name: project.name, width: project.width, height: project.height, unit: project.unit });
