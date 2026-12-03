@@ -32,15 +32,15 @@ describe("PNG export plan", () => {
     expect(plan.issues).toContain("There is no visible artwork to export.");
   });
 
-  it("blocks export when a visible image cannot be rendered", () => {
+  it("includes image assets in the native export plan", () => {
     const image = {
       ...rectangle, id: "photo", type: "image" as const, assetId: "asset-1",
       mimeType: "image/png", sourceWidth: 400, sourceHeight: 300,
     };
     const plan = buildPngExportPlan({ ...base, objects: [rectangle, image] });
-    expect(plan.ready).toBe(false);
-    expect(plan.unsupportedImageCount).toBe(1);
-    expect(plan.issues[0]).toContain("1 visible image asset");
+    expect(plan.ready).toBe(true);
+    expect(plan.unsupportedImageCount).toBe(0);
+    expect(plan.issues).toEqual([]);
   });
 
   it("rejects unsafe dimensions", () => {
