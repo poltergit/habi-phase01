@@ -108,10 +108,10 @@ export function analyzeImageRegions(
       const bottom = clamp(Math.ceil((region.bottom + 1) * scaleY), y + 1, sourceHeight);
       const coverage = region.area / (width * height);
       const aspect = (right - x) / Math.max(1, bottom - y);
-      const kind: ImageCandidateKind = coverage > 0.42 ? "texture" : aspect > 2.8 || aspect < 0.36 ? "shape" : "graphic";
+      const kind: ImageCandidateKind = aspect > 2.8 || aspect < 0.36 ? "shape" : "graphic";
       return {
         id: `region-${index + 1}`,
-        name: kind === "texture" ? "Large surface region" : kind === "shape" ? "Elongated detail" : `Graphic region ${index + 1}`,
+        name: kind === "shape" ? "Elongated detail" : `Graphic region ${index + 1}`,
         kind,
         x, y, width: right - x, height: bottom - y,
         coverage: Math.round(coverage * 1000) / 10,
