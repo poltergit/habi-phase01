@@ -18,7 +18,7 @@ const MENUS: { label: string; items: string[] }[] = [
 export function MenuBar() {
   const [open, setOpen] = useState<string | null>(null);
   const isMac = useIsMac();
-  const pathname = usePathname();
+  const pathname = usePathname() ?? "/";
   const root = useRef<HTMLElement>(null);
   useWorkspace((state) => state.activeDocId);
 
@@ -53,7 +53,22 @@ export function MenuBar() {
             className="min-h-9 rounded-full px-3 py-2 text-sm hover:bg-raised aria-expanded:bg-raised"
           >{menu.label}</button>
           {open === menu.label && (
-            <ul id={"navigation-" + menu.label.toLowerCase()} className="absolute left-0 top-full z-30 min-w-56 rounded-xl border border-line bg-panel py-1 shadow-xl">
+            <ul
+              id={"navigation-" + menu.label.toLowerCase()}
+              role="menu"
+              onKeyDown={(event) => {
+                if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) return;
+                const items = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="menuitem"]:not(:disabled)'));
+                if (!items.length) return;
+                event.preventDefault();
+                const current = items.indexOf(document.activeElement as HTMLButtonElement);
+                const next = event.key === "Home" ? 0 : event.key === "End" ? items.length - 1
+                  : event.key === "ArrowDown" ? (current + 1) % items.length
+                  : (current - 1 + items.length) % items.length;
+                items[next]?.focus();
+              }}
+              className="absolute left-0 top-full z-30 min-w-56 rounded-xl border border-line bg-panel py-1 shadow-xl"
+            >
               {menu.items.map((id) => {
                 const command = commands.get(id);
                 if (!command) return null;
@@ -62,6 +77,7 @@ export function MenuBar() {
                   <li key={id}>
                     <button
                       type="button"
+                      role="menuitem"
                       disabled={!enabled}
                       onClick={() => { setOpen(null); commands.run(id); }}
                       className="flex min-h-10 w-full items-center justify-between gap-6 px-3 py-2 text-left text-sm hover:bg-raised disabled:opacity-40 disabled:hover:bg-transparent"
