@@ -1,6 +1,7 @@
-import { Ellipse, Rect, type Canvas } from "fabric";
+import "fake-indexeddb/auto";
+import { Ellipse, Rect, type Canvas, type FabricObject } from "fabric";
 import { describe, expect, it } from "vitest";
-import { createFabricObject, getFabricTextOptions, snapshotDocumentFromCanvas } from "@/engine/canvas/fabric-adapter";
+import { createFabricObject, getFabricTextOptions, renderDocumentObjects, snapshotDocumentFromCanvas } from "@/engine/canvas/fabric-adapter";
 import { createDocument } from "@/engine/document/model";
 import type { DocumentObject } from "@/engine/document/model";
 
@@ -94,7 +95,39 @@ describe("Fabric canvas adapter", () => {
     expect(options.charSpacing).toBeCloseTo((-2 / 180) * 1000);
   });
 
-  it("does not pretend image rendering exists before the asset pipeline", () => {
+  it("continues rendering other artwork when a referenced image asset is missing", async () => {
+    const document = createDocument(
+      { name: "Missing asset", width: 12, height: 16, unit: "in", dpi: 300 },
+      { id: "missing-asset-doc", layerId: "missing-asset-layer", now: 1 },
+    );
+    const image: DocumentObject = {
+      ...base,
+      id: "missing-image",
+      type: "image",
+      assetId: "asset-that-does-not-exist",
+      mimeType: "image/png",
+      sourceWidth: 200,
+      sourceHeight: 100,
+    };
+    const shape: DocumentObject = {
+      ...base,
+      id: "still-visible",
+      type: "rectangle",
+      fill: "#ffffff",
+      stroke: null,
+      strokeWidth: 0,
+      cornerRadius: 0,
+    };
+    const added: FabricObject[] = [];
+    const canvas = { add: (object: FabricObject) => added.push(object) } as unknown as Canvas;
+
+    await expect(renderDocumentObjects(canvas, { ...document, objects: [image, shape] }))
+      .rejects.toThrow(/missing from this device/);
+    expect(added).toHaveLength(1);
+    expect(added[0]).toBeInstanceOf(Rect);
+  });
+
+  it("keeps synchronous shape creation separate from asynchronous image loading", () => {
     const image: DocumentObject = {
       ...base,
       type: "image",
