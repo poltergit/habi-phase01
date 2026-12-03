@@ -1,6 +1,6 @@
 import type { ImageCandidate } from "./analysis";
 
-export const MAX_EXTRACTION_PIXELS = 12_000_000;
+export const MAX_EXTRACTION_PIXELS = 8_000_000;
 
 export interface TransparentExtraction {
   width: number;
@@ -37,6 +37,9 @@ export function extractBorderConnectedBackground(
     throw new Error(
       `Transparent extraction is limited to ${MAX_EXTRACTION_PIXELS.toLocaleString()} source pixels per operation. Use a smaller reference or crop it first.`,
     );
+  }
+  if (![bounds.x, bounds.y, bounds.width, bounds.height].every(Number.isFinite) || bounds.width <= 0 || bounds.height <= 0) {
+    throw new Error("Choose a candidate with valid image bounds.");
   }
   const x = Math.max(0, Math.floor(bounds.x));
   const y = Math.max(0, Math.floor(bounds.y));
