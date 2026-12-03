@@ -7,6 +7,7 @@ type HabiFabricObject = FabricObject & {
   habiType?: DocumentObject["type"];
   habiColorRole?: DocumentObject["colorRole"];
   habiPanelId?: DocumentObject["panelId"];
+  habiMockupGuideId?: DocumentObject["mockupGuideId"];
 };
 
 export function getFabricTextOptions(object: TextObject) {
@@ -81,6 +82,7 @@ export function createFabricObject(object: DocumentObject, layerOpacity = 1, lay
   tagged.habiType = object.type;
   tagged.habiColorRole = object.colorRole;
   tagged.habiPanelId = object.panelId;
+  tagged.habiMockupGuideId = object.mockupGuideId;
   return rendered;
 }
 
@@ -125,6 +127,7 @@ export async function createFabricImageObject(
     tagged.habiType = object.type;
     tagged.habiColorRole = object.colorRole;
     tagged.habiPanelId = object.panelId;
+    tagged.habiMockupGuideId = object.mockupGuideId;
     return rendered;
   } finally {
     URL.revokeObjectURL(sourceUrl);
@@ -196,6 +199,7 @@ export function snapshotDocumentFromCanvas(canvas: Canvas, document: HabiDocumen
       locked: original?.locked ?? !object.selectable,
       colorRole: object.habiColorRole ?? original?.colorRole,
       panelId: object.habiPanelId ?? original?.panelId,
+      mockupGuideId: object.habiMockupGuideId ?? original?.mockupGuideId,
     };
 
     if (object instanceof Rect) {
