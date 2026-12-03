@@ -150,6 +150,10 @@ export function ImageLabWorkspace() {
 
   const saveSelectedCrop = async () => {
     if (!sourceUrl || !source || !selectedCandidate) return;
+    if (selectedCandidate.width * selectedCandidate.height > MAX_EXTRACTION_PIXELS) {
+      setError(`This crop exceeds the ${MAX_EXTRACTION_PIXELS.toLocaleString()}-pixel extraction limit. Choose a smaller candidate to protect browser memory.`);
+      return;
+    }
     setSaving(true);
     setError(null);
     try {
