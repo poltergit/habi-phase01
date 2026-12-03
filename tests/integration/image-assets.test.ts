@@ -81,7 +81,7 @@ describe("image asset storage", () => {
       fileSize: 1,
       createdAt: 100,
       source: makeBlob(["x"]),
-      thumbnail: new NodeBlob(["x"], { type: "image/png" }),
+      thumbnail: makeBlob(["x"]),
     });
     await withStore(IMAGE_ASSET_STORE, "readwrite", (store) => store.put(makeRecord("asset-delete-a")));
     await withStore(IMAGE_ASSET_STORE, "readwrite", (store) => store.put(makeRecord("asset-delete-b")));
