@@ -14,6 +14,7 @@ export interface MockupPanelLayout {
   height: number;
   shape: MockupPanelShape;
   color: string;
+  visible?: boolean;
 }
 
 export interface MockupPanelDefinition extends Omit<MockupPanelLayout, "width" | "height"> {
@@ -73,7 +74,7 @@ export function validateMockupInput(input: CreateMockupInput): string[] {
     ![layout.x, layout.y, layout.width, layout.height].every(Number.isFinite)
     || layout.x < 0 || layout.y < 0 || layout.width < 5 || layout.height < 5
     || layout.x + layout.width > 100 || layout.y + layout.height > 100
-    || !SHAPES.includes(layout.shape) || !/^#[0-9a-f]{6}$/i.test(layout.color)))) {
+    || !SHAPES.includes(layout.shape) || !/^#[0-9a-f]{6}$/i.test(layout.color) || (layout.visible !== undefined && typeof layout.visible !== "boolean")))) {
     errors.push("One or more visual panel layouts are outside the mockup canvas or invalid.");
   }
   if (input.viewLayouts) {
@@ -86,7 +87,7 @@ export function validateMockupInput(input: CreateMockupInput): string[] {
         ![item.x, item.y, item.width, item.height].every(Number.isFinite)
         || item.x < 0 || item.y < 0 || item.width < 5 || item.height < 5
         || item.x + item.width > 100 || item.y + item.height > 100
-        || !SHAPES.includes(item.shape) || !/^#[0-9a-f]{6}$/i.test(item.color))) {
+        || !SHAPES.includes(item.shape) || !/^#[0-9a-f]{6}$/i.test(item.color) || (item.visible !== undefined && typeof item.visible !== "boolean"))) {
         errors.push(`One or more design areas in the ${view} view are invalid.`);
       }
     }
@@ -119,7 +120,7 @@ export function createMockupTemplate(input: CreateMockupInput, now = Date.now(),
       const layout = layouts[index] ?? defaultLayout(index);
       return {
         id: `${id}-view-${viewIndex + 1}-panel-${index + 1}`, name, role: "custom", width: null, height: null,
-        x: layout.x, y: layout.y, layoutWidth: layout.width, layoutHeight: layout.height, shape: layout.shape, color: layout.color,
+        x: layout.x, y: layout.y, layoutWidth: layout.width, layoutHeight: layout.height, shape: layout.shape, color: layout.color, visible: layout.visible ?? true,
       };
     });
   const viewLayouts = Object.fromEntries(views.map((view, viewIndex) => {
