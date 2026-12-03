@@ -97,7 +97,7 @@ export default function MockupsPage() {
     setForm({
       name: template.name, category: template.category, description: template.description,
       width: String(template.width), height: String(template.height), unit: template.unit,
-      dpi: String(template.dpi), views: template.views.join("\\n"),
+      dpi: String(template.dpi), views: template.views.join("\n"),
     });
     setPanels(template.panels.map((panel) => ({
       id: panel.id, name: panel.name, x: panel.x, y: panel.y,
