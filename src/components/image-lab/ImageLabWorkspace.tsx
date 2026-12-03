@@ -70,6 +70,7 @@ export function ImageLabWorkspace() {
     let active = true;
     let objectUrl: string | null = null;
     if (!sourceId) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setSource(null);
       setSourceUrl(null);
       setCandidates([]);
