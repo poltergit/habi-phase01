@@ -134,6 +134,7 @@ export default function MockupsPage() {
       width: panel.layoutWidth, height: panel.layoutHeight, shape: panel.shape, color: panel.color,
     })));
     setSelectedPanel(0);
+    setActiveView(template.views[0] ?? "Front");
     setNewPanelName("");
     setExpanded(true);
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -144,6 +145,7 @@ export default function MockupsPage() {
     setForm(starter);
     setPanels(starterPanels);
     setSelectedPanel(0);
+    setActiveView("Front");
     setError(null);
   }
 
