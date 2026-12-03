@@ -524,8 +524,8 @@ export function EditorCanvas({
               const top = viewportTransform[5] + guide.y * viewportTransform[3];
               const width = guide.width * viewportTransform[0];
               const height = guide.height * viewportTransform[3];
-              const common = { fill: guide.color, fillOpacity: isSelected ? 0.16 : 0.07, stroke: isSelected ? "#ffffff" : guide.color, strokeOpacity: 0.95, strokeWidth: isSelected ? 2.5 : 1.25, strokeDasharray: "6 4" };
               const isSelected = selectedMockupGuideId === guide.id;
+              const common = { fill: guide.color, fillOpacity: isSelected ? 0.16 : 0.07, stroke: isSelected ? "#ffffff" : guide.color, strokeOpacity: 0.95, strokeWidth: isSelected ? 2.5 : 1.25, strokeDasharray: "6 4" };
               return <g key={guide.id} onClick={(event) => { event.stopPropagation(); setSelectedMockupGuideId(guide.id); }} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); setSelectedMockupGuideId(guide.id); } }} role="button" tabIndex={0} aria-label={`Select mockup area ${guide.name}`} aria-pressed={isSelected} className="cursor-pointer" style={{ pointerEvents: "visiblePainted" }}>
                 {guide.shape === "ellipse" ? <ellipse cx={left + width / 2} cy={top + height / 2} rx={width / 2} ry={height / 2} {...common} /> : guide.shape === "diamond" ? <polygon points={`${left + width / 2},${top} ${left + width},${top + height / 2} ${left + width / 2},${top + height} ${left},${top + height / 2}`} {...common} /> : <rect x={left} y={top} width={width} height={height} rx={guide.shape === "rounded" ? 8 : 0} {...common} />}
                 <text x={left + 6} y={top + 16} fill={guide.color} fontSize="12" fontWeight="600" pointerEvents="none">{guide.name}</text>
