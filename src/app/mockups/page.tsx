@@ -191,14 +191,17 @@ export default function MockupsPage() {
       const document = await getProjectDocument(project.id);
       if (!document) throw new Error("The new project could not be loaded.");
       const panelsForProject = template.panels.map((panel, index) => createGarmentPanel(panel.name, "custom", Date.now() + index));
-      const mockupGuides = template.panels.map((panel) => ({
-        id: panel.id, name: panel.name,
-        x: (panel.x / 100) * document.pixelWidth,
-        y: (panel.y / 100) * document.pixelHeight,
-        width: (panel.layoutWidth / 100) * document.pixelWidth,
-        height: (panel.layoutHeight / 100) * document.pixelHeight,
-        shape: panel.shape, color: panel.color,
-      }));
+      const layoutsByView = template.viewLayouts ?? Object.fromEntries(template.views.map((view) => [view, template.panels]));
+      const mockupGuides = template.views.flatMap((view) =>
+        (layoutsByView[view] ?? template.panels).filter((panel) => panel.visible !== false).map((panel) => ({
+          id: panel.id, name: panel.name, mockupView: view,
+          x: (panel.x / 100) * document.pixelWidth,
+          y: (panel.y / 100) * document.pixelHeight,
+          width: (panel.layoutWidth / 100) * document.pixelWidth,
+          height: (panel.layoutHeight / 100) * document.pixelHeight,
+          shape: panel.shape, color: panel.color,
+        })),
+      );
       const nextDocument = { ...document, panels: panelsForProject, activePanelId: panelsForProject[0]?.id ?? null, mockupGuides, mockup: { templateId: template.id, category: template.category, garmentColor: template.garmentColor ?? "#f7f7f2", views: [...template.views] } };
       await saveProjectDocument(project.id, nextDocument);
       useWorkspace.getState().openDocument({ id: project.id, name: project.name, width: project.width, height: project.height, unit: project.unit });
