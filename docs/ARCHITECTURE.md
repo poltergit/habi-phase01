@@ -80,3 +80,7 @@ one role. Applying or editing a colorway updates only assigned objects, preservi
 editable geometry and typography. Colorway definitions and the active variant are stored in
 the document. Legacy documents receive the starter colorway set during deserialization.
 \n## Image Lab\n\nThe Image Lab product direction, asset model, analysis boundaries, fidelity labels, integration requirements, and staged delivery plan are documented in `docs/IMAGE-LAB-ARCHITECTURE.md`. Image Lab is automatic-first and targets graphics, textures, patterns, typography, logos, shapes, and decorative elements. The original reference remains immutable; extracted assets retain provenance and distinguish source pixels, segmented source pixels, reconstruction, and vector approximation.\n
+
+## Local image asset engine
+
+Imported PNG, JPEG, and WebP files are stored as original Blobs in the IndexedDB `imageAssets` store, with separate PNG thumbnails and metadata. Documents reference these assets by `assetId`; they do not embed or rewrite the source image bytes. The Fabric adapter loads referenced assets asynchronously and applies document transforms, visibility, object opacity, and layer opacity. Native-size PNG export uses the same renderer. A missing or corrupt image is reported explicitly while other valid artwork continues to render. The asset library is local to the browser profile; moving a project to another device requires a future asset-package workflow.
