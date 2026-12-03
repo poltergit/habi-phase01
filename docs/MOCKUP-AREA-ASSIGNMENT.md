@@ -39,3 +39,5 @@ The selected area also reports how many artwork objects are currently associated
 - Multiple views are currently represented by the saved mockup reference; per-view editor switching is a later milestone.
 
 This establishes direct selection and bounded geometry editing before introducing clipping or more advanced manipulation.
+
+Geometry edits are covered by unit tests for bounds, positive dimensions, and invalid numeric values.
