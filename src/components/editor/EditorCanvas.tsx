@@ -1,11 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ActiveSelection, Canvas, type FabricObject } from "fabric";
+import { ActiveSelection, Canvas, StaticCanvas, type FabricObject } from "fabric";
 import type { DocumentObject, HabiDocument } from "@/engine/document/model";
 import { alignObjects, distributeObjects, snapPosition } from "@/engine/layout/smart-layout";
 import { createFabricObject, renderDocumentObjects, snapshotDocumentFromCanvas } from "@/engine/canvas/fabric-adapter";
 import { saveProjectDocument } from "@/storage/indexeddb/projects";
+import { buildPngExportPlan } from "@/engine/production/png-export";
 
 function createId(): string {
   return crypto.randomUUID();
@@ -298,6 +299,45 @@ export function EditorCanvas({
     });
   };
 
+  const exportPng = () => {
+    const current = documentRef.current;
+    const plan = buildPngExportPlan(current);
+    if (!plan.ready) {
+      setMessage(plan.issues.join(" "));
+      return;
+    }
+
+    const element = window.document.createElement("canvas");
+    const exportCanvas = new StaticCanvas(element, {
+      width: plan.width,
+      height: plan.height,
+      backgroundColor: current.background.type === "solid" ? current.background.color : "transparent",
+      enableRetinaScaling: false,
+    });
+
+    try {
+      for (const layer of [...current.layers].reverse()) {
+        if (!layer.visible) continue;
+        for (const object of current.objects) {
+          if (object.layerId !== layer.id || !object.visible) continue;
+          const rendered = createFabricObject(object, layer.opacity, layer.locked);
+          if (rendered) exportCanvas.add(rendered);
+        }
+      }
+      exportCanvas.renderAll();
+      const dataUrl = exportCanvas.toDataURL({ format: "png", multiplier: 1 });
+      const anchor = window.document.createElement("a");
+      anchor.href = dataUrl;
+      anchor.download = plan.fileName;
+      anchor.click();
+      setMessage(`PNG exported · ${plan.width} × ${plan.height} px · ${plan.dpi} DPI`);
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "PNG export failed.");
+    } finally {
+      void exportCanvas.dispose();
+    }
+  };
+
   async function save() {
     setSaving(true);
     setMessage("Saving project…");
@@ -339,6 +379,7 @@ export function EditorCanvas({
         <button type="button" onClick={() => distributeSelection("horizontal")} disabled={selectedIds.length < 3} title="Distribute equal horizontal gaps" className="rounded border border-line px-2 py-1 hover:bg-raised disabled:opacity-35">Distribute H</button>
         <button type="button" onClick={() => distributeSelection("vertical")} disabled={selectedIds.length < 3} title="Distribute equal vertical gaps" className="rounded border border-line px-2 py-1 hover:bg-raised disabled:opacity-35">Distribute V</button>
         <span className="ml-auto truncate text-xs text-muted" role="status">{message}</span>
+        <button type="button" onClick={exportPng} title="Export visible artwork at the document pixel dimensions" className="rounded border border-accent px-3 py-1 font-medium text-accent">Export PNG</button>
         <button type="button" onClick={save} disabled={saving} className="rounded bg-accent px-3 py-1 font-medium text-[var(--hb-accent-ink)] disabled:opacity-50">
           {saving ? "Saving…" : "Save"}
         </button>
