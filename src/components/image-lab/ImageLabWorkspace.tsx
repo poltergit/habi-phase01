@@ -224,7 +224,9 @@ export function ImageLabWorkspace() {
       outputCanvas.height = extraction.height;
       const outputContext = outputCanvas.getContext("2d");
       if (!outputContext) throw new Error("Could not create the transparent output canvas.");
-      outputContext.putImageData(new ImageData(extraction.data, extraction.width, extraction.height), 0, 0);
+      const outputImage = new ImageData(extraction.width, extraction.height);
+      outputImage.data.set(extraction.data);
+      outputContext.putImageData(outputImage, 0, 0);
       const blob = await new Promise<Blob>((resolve, reject) => {
         outputCanvas.toBlob((result) => result ? resolve(result) : reject(new Error("Could not encode the transparent PNG.")), "image/png");
       });
