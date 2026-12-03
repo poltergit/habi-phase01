@@ -341,8 +341,8 @@ export function ImageLabWorkspace() {
                 </div>
                 <p className="mt-3 text-xs leading-relaxed text-muted">{selectedCandidate.note}</p>
                 <div className="mt-3 rounded border border-line px-2 py-2 text-xs">
-                  <div className="font-medium text-ink">Source pixels · rectangular crop</div>
-                  <div className="mt-1 text-muted">No background removal or reconstruction is applied. Pixels inside the selected rectangle are copied unchanged.</div>
+                  <div className="font-medium text-ink">Two extraction paths</div>
+                  <div className="mt-1 text-muted">Crop copies the selected rectangle unchanged. Transparent cutout clears border-connected pixels similar to the estimated background and retains the remaining source RGB values. This is color-based masking, not object-aware segmentation; edge-touching artwork may be removed.</div>
                 </div>
                 <button type="button" disabled={!source || saving || savingTransparent || analyzing} onClick={() => void saveTransparentCutout()} className="mt-3 w-full rounded bg-accent px-3 py-2 font-medium text-[var(--hb-accent-ink)] disabled:cursor-not-allowed disabled:opacity-40">
                   {savingTransparent ? "Creating transparent PNG…" : "Extract with transparent background"}
