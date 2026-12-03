@@ -14,7 +14,7 @@ describe("mockup templates", () => {
     expect(template.views).toEqual(["Front", "Back"]);
     expect(template.panels.map((panel) => panel.name)).toEqual(["Front body", "Back body", "Sleeves"]);
     expect(template.panels.every((panel) => panel.width === null && panel.height === null)).toBe(true);
-    expect(template.panels[0]).toMatchObject({ x: 5, y: 5, width: 27, height: 27, shape: "rounded" });
+    expect(template.panels[0]).toMatchObject({ x: 5, y: 5, layoutWidth: 27, layoutHeight: 27, shape: "rounded" });
   });
 
   it("persists custom visual panel geometry and shape", () => {
