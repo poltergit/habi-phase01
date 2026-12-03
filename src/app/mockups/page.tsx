@@ -70,7 +70,7 @@ export default function MockupsPage() {
 
   const categories = useMemo(() => ["All categories", ...Array.from(new Set((items ?? []).map((item) => item.category))).sort()], [items]);
   const visibleItems = (items ?? []).filter((item) => categoryFilter === "All categories" || item.category === categoryFilter);
-  const availableViews = form.views.split("\\n").map((value) => value.trim()).filter(Boolean);
+  const availableViews = form.views.split("\n").map((value) => value.trim()).filter(Boolean);
   const currentView = availableViews.includes(activeView) ? activeView : availableViews[0] ?? "Front";
   const set = (key: keyof typeof form, value: string) => setForm((current) => ({ ...current, [key]: value }));
   const updatePanel = (index: number, patch: Partial<MockupPanelLayout> & { name?: string }) => {
