@@ -443,6 +443,16 @@ export function EditorCanvas({
           y: offsetY + (item.y - bounds.top) * scale,
           width: item.width * scale,
           height: item.height * scale,
+          ...(item.type === "text" ? {
+            fontSize: Math.max(1, item.fontSize * scale),
+            letterSpacing: item.letterSpacing * scale,
+            strokeWidth: item.strokeWidth * scale,
+          } : item.type === "rectangle" ? {
+            cornerRadius: item.cornerRadius * scale,
+            strokeWidth: item.strokeWidth * scale,
+          } : item.type === "ellipse" ? {
+            strokeWidth: item.strokeWidth * scale,
+          } : {}),
           mockupGuideId: guide.id,
         }
       : item);
