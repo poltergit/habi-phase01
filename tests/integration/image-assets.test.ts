@@ -1,4 +1,5 @@
 import "fake-indexeddb/auto";
+import { Blob as NodeBlob } from "node:buffer";
 import { describe, expect, it } from "vitest";
 import type { ImageAssetRecord } from "@/engine/assets/image-asset";
 import { deleteImageAsset, getImageAsset, listImageAssets } from "@/storage/indexeddb/image-assets";
@@ -6,8 +7,8 @@ import { IMAGE_ASSET_STORE, withStore } from "@/storage/indexeddb/database";
 
 describe("image asset storage", () => {
   it("persists source bytes and thumbnail separately from document metadata", async () => {
-    const source = new Blob(["original-image-bytes"], { type: "image/png" });
-    const thumbnail = new Blob(["thumbnail-bytes"], { type: "image/png" });
+    const source = new NodeBlob(["original-image-bytes"], { type: "image/png" });
+    const thumbnail = new NodeBlob(["thumbnail-bytes"], { type: "image/png" });
     const record: ImageAssetRecord = {
       id: "asset-persistence-test",
       name: "front-art.png",
@@ -25,8 +26,8 @@ describe("image asset storage", () => {
     const restored = await getImageAsset(record.id);
 
     expect(restored?.name).toBe("front-art.png");
-    expect(restored?.source).toBeInstanceOf(Blob);
-    expect(restored?.thumbnail).toBeInstanceOf(Blob);
+    expect(restored?.source).toBeInstanceOf(NodeBlob);
+    expect(restored?.thumbnail).toBeInstanceOf(NodeBlob);
     expect(restored?.source.size).toBe(source.size);
     expect(restored?.thumbnail.size).toBe(thumbnail.size);
     expect(await listImageAssets()).toEqual([{
@@ -50,8 +51,8 @@ describe("image asset storage", () => {
       sourceHeight: 10,
       fileSize: 1,
       createdAt: 100,
-      source: new Blob(["x"], { type: "image/png" }),
-      thumbnail: new Blob(["x"], { type: "image/png" }),
+      source: new NodeBlob(["x"], { type: "image/png" }),
+      thumbnail: new NodeBlob(["x"], { type: "image/png" }),
     });
     await withStore(IMAGE_ASSET_STORE, "readwrite", (store) => store.put(makeRecord("asset-delete-a")));
     await withStore(IMAGE_ASSET_STORE, "readwrite", (store) => store.put(makeRecord("asset-delete-b")));
