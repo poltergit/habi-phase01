@@ -4,6 +4,7 @@ import type { GarmentPanel } from "@/engine/document/model";
 export function SeamAllowanceDiagram({ panel, unit }: { panel: GarmentPanel; unit: string }) {
   if (panel.width === null || panel.height === null) return null;
   const hasAllowance = panel.seamAllowance > 0;
+  const inset = hasAllowance ? 16 : 0;
   return (
     <section aria-label={`${panel.name} seam allowance diagram`} className="rounded border border-line bg-canvas/60 p-2">
       <div className="mb-1 flex items-center justify-between gap-2">
@@ -12,7 +13,7 @@ export function SeamAllowanceDiagram({ panel, unit }: { panel: GarmentPanel; uni
       </div>
       <svg viewBox="0 0 300 164" role="img" aria-label={`Schematic showing a ${panel.width} by ${panel.height} ${unit} panel with ${panel.seamAllowance} ${unit} allowance on each edge`} className="h-auto w-full">
         <rect x="18" y="12" width="264" height="140" rx="3" fill="none" stroke="#e5a84b" strokeWidth="1.5" strokeDasharray="5 4" />
-        <rect x="34" y="28" width="232" height="108" rx="2" fill="#7f9cf5" fillOpacity=".10" stroke="#7f9cf5" strokeWidth="1.5" />
+        <rect x={18 + inset} y={12 + inset} width={264 - inset * 2} height={140 - inset * 2} rx="2" fill="#7f9cf5" fillOpacity=".10" stroke="#7f9cf5" strokeWidth="1.5" />
         <path d="M18 7 V17 M282 7 V17 M18 9 H282" stroke="#e5a84b" strokeWidth="1" />
         <text x="150" y="7" textAnchor="middle" fontSize="8" fill="#e5a84b">CUT EDGE</text>
         <text x="150" y="85" textAnchor="middle" fontSize="10" fill="currentColor">PANEL / STITCH AREA</text>
