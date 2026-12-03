@@ -13,6 +13,33 @@ import type { Unit } from "@/types/project";
 const inputClass = "mt-1 min-h-10 w-full rounded-lg border border-line bg-raised px-3 py-2 text-sm text-ink";
 const starter = { name: "My apparel mockup", category: "T-shirts", description: "", width: "1920", height: "1920", unit: "px" as Unit, dpi: "300", views: "Front\nBack" };
 type MockupPanelDraft = MockupPanelLayout & { id: string; name: string };
+
+function silhouetteKind(category: string): "top" | "hoodie" | "pants" | "dress" | "cap" | "bag" | "shoe" {
+  const value = category.toLowerCase();
+  if (/hood|sweatshirt/.test(value)) return "hoodie";
+  if (/pant|short|trouser/.test(value)) return "pants";
+  if (/dress|skirt/.test(value)) return "dress";
+  if (/cap|hat|headwear/.test(value)) return "cap";
+  if (/bag|tote|accessor/.test(value)) return "bag";
+  if (/shoe|footwear/.test(value)) return "shoe";
+  return "top";
+}
+
+function GarmentSilhouette({ category, view }: { category: string; view: string }) {
+  const kind = silhouetteKind(category);
+  const side = /left|right|side|profile/i.test(view);
+  const back = /back/i.test(view);
+  const common = { fill: "#d8dbe2", fillOpacity: 0.1, stroke: "#d8dbe2", strokeOpacity: 0.62, strokeWidth: 0.65, strokeLinejoin: "round" as const };
+  if (kind === "pants") return <g {...common}><path d="M29 12 H71 L68 48 L64 91 H48 L46 53 L43 91 H27 L32 48 Z" /><path d="M29 12 H71 M50 13 V51" fill="none" /></g>;
+  if (kind === "dress") return <g {...common}><path d="M42 12 H58 L62 28 L72 38 L83 91 H17 L27 38 L38 28 Z" /><path d="M42 12 Q50 22 58 12" fill="none" /></g>;
+  if (kind === "cap") return <g {...common}><path d="M20 53 Q23 20 50 18 Q77 20 80 53 Z" /><path d="M20 53 Q49 44 83 58 Q67 76 34 63 Z" /><path d="M50 19 V48" fill="none" /></g>;
+  if (kind === "bag") return <g {...common}><rect x="22" y="34" width="56" height="57" rx="7" /><path d="M36 36 V28 Q36 12 50 12 Q64 12 64 28 V36" fill="none" /></g>;
+  if (kind === "shoe") return <g {...common}><path d="M13 61 Q26 59 37 34 L51 42 Q57 57 76 61 Q88 64 88 79 H13 Z" /><path d="M13 72 H88 M39 43 L49 51 M47 39 L57 49" fill="none" /></g>;
+  if (side) return <g {...common}><path d="M43 12 Q58 10 62 24 L68 37 L63 46 L70 91 H27 L34 48 L28 38 L35 24 Z" /><path d="M35 24 L18 48 L27 54 L39 38 M62 24 L78 48 L69 54 L58 38" fill="none" /></g>;
+  if (kind === "hoodie") return <g {...common}><path d="M39 15 Q50 2 61 15 L68 25 L82 36 L75 53 L68 48 L72 91 H28 L32 48 L25 53 L18 36 L32 25 Z" /><path d="M39 15 Q50 31 61 15 M43 26 L40 43 M57 26 L60 43 M42 58 V91 M58 58 V91" fill="none" /></g>;
+  return <g {...common}><path d="M38 13 Q50 23 62 13 L70 24 L84 36 L76 54 L67 48 L71 91 H29 L33 48 L24 54 L16 36 L30 24 Z" /><path d={back ? "M38 13 Q50 23 62 13 M50 23 V91" : "M38 13 Q50 23 62 13 M50 23 V91 M42 15 Q50 29 58 15"} fill="none" /></g>;
+}
+
 const starterPanels: MockupPanelDraft[] = ["Front Body", "Back Body", "Left Sleeve", "Right Sleeve", "Collar"].map((name, index) => ({
   id: `draft-${index + 1}`, name, x: 5 + (index % 3) * 32, y: 5 + Math.floor(index / 3) * 32,
   width: 27, height: 27, shape: "rounded" as MockupPanelShape,
@@ -25,6 +52,7 @@ export default function MockupsPage() {
   const [form, setForm] = useState(starter);
   const [panels, setPanels] = useState<MockupPanelDraft[]>(starterPanels);
   const [selectedPanel, setSelectedPanel] = useState(0);
+  const [activeView, setActiveView] = useState("Front");
   const [newPanelName, setNewPanelName] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("All categories");
   const [error, setError] = useState<string | null>(null);
@@ -42,6 +70,8 @@ export default function MockupsPage() {
 
   const categories = useMemo(() => ["All categories", ...Array.from(new Set((items ?? []).map((item) => item.category))).sort()], [items]);
   const visibleItems = (items ?? []).filter((item) => categoryFilter === "All categories" || item.category === categoryFilter);
+  const availableViews = form.views.split("\\n").map((value) => value.trim()).filter(Boolean);
+  const currentView = availableViews.includes(activeView) ? activeView : availableViews[0] ?? "Front";
   const set = (key: keyof typeof form, value: string) => setForm((current) => ({ ...current, [key]: value }));
   const updatePanel = (index: number, patch: Partial<MockupPanelLayout> & { name?: string }) => {
     setPanels((current) => current.map((panel, panelIndex) => {
@@ -85,7 +115,7 @@ export default function MockupsPage() {
     try {
       if (editingId) await updateMockup(editingId, input);
       else await createMockup(input);
-      setForm(starter); setPanels(starterPanels); setSelectedPanel(0); setEditingId(null); setExpanded(false); refresh();
+      setForm(starter); setPanels(starterPanels); setSelectedPanel(0); setActiveView("Front"); setEditingId(null); setExpanded(false); refresh();
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Could not save this mockup.");
     } finally { setBusy(false); }
@@ -177,8 +207,8 @@ export default function MockupsPage() {
             </div>
 
             <div className="rounded-xl border border-line bg-app p-3 sm:p-4">
-              <div className="flex flex-wrap items-center justify-between gap-2"><div><h2 className="font-semibold">Design area canvas</h2><p className="text-xs text-muted">Drag an area to move it. Drag its white corner handle to resize.</p></div><span className="rounded-full bg-raised px-2 py-1 text-xs text-muted">{panels.length} areas</span></div>
-              <svg viewBox="0 0 100 100" role="group" aria-label="Visual mockup canvas with draggable and resizable design areas" onPointerMove={(event) => {
+              <div className="flex flex-wrap items-center justify-between gap-2"><div><h2 className="font-semibold">Garment layout · {currentView}</h2><p className="text-xs text-muted">Choose a view, then drag or resize its design areas.</p></div><span className="rounded-full bg-raised px-2 py-1 text-xs text-muted">{panels.length} areas</span></div>
+              <div className="mt-3 flex flex-wrap gap-2" aria-label="Garment view">{availableViews.map((view) => <button key={view} type="button" aria-pressed={currentView === view} onClick={() => setActiveView(view)} className={`min-h-8 rounded-full border px-3 text-xs ${currentView === view ? "border-accent bg-accent/15 text-ink" : "border-line text-muted hover:bg-raised"}`}>{view}</button>)}</div><svg viewBox="0 0 100 100" role="group" aria-label={"Mockup canvas showing " + currentView + " view"} onPointerMove={(event) => {
                 if (!gesture) return;
                 const bounds = event.currentTarget.getBoundingClientRect();
                 const dx = ((event.clientX - gesture.startX) / bounds.width) * 100;
@@ -187,7 +217,7 @@ export default function MockupsPage() {
                 else updatePanel(gesture.index, { width: gesture.width + dx, height: gesture.height + dy });
               }} onPointerUp={() => setGesture(null)} onPointerCancel={() => setGesture(null)} className="mt-3 max-h-[420px] w-full touch-none rounded-lg border border-line bg-[#15171b]">
                 <defs><pattern id="mockup-grid" width="5" height="5" patternUnits="userSpaceOnUse"><path d="M 5 0 L 0 0 0 5" fill="none" stroke="#ffffff" strokeOpacity=".07" strokeWidth=".15" /></pattern></defs>
-                <rect width="100" height="100" fill="url(#mockup-grid)" />
+                <rect width="100" height="100" fill="url(#mockup-grid)" /><GarmentSilhouette category={form.category} view={currentView} />
                 {panels.map((panel, index) => {
                   const common = { fill: panel.color, fillOpacity: selectedPanel === index ? 0.8 : 0.42, stroke: selectedPanel === index ? "#ffffff" : panel.color, strokeWidth: selectedPanel === index ? 0.9 : 0.35 };
                   return <g key={panel.id ?? index} role="button" tabIndex={0} aria-label={"Select and drag " + (panel.name ?? "design area")} aria-pressed={selectedPanel === index} onClick={() => setSelectedPanel(index)} onPointerDown={(event) => {
@@ -225,7 +255,7 @@ export default function MockupsPage() {
             </div>
           </div>
           <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
-            <p className="max-w-2xl text-xs leading-5 text-muted">Your panel arrangement is saved as a reusable visual layout. Canvas dimensions are design settings—not inferred garment measurements or a production-ready sewing pattern.</p>
+            <p className="max-w-2xl text-xs leading-5 text-muted">Your design areas are layout guides over a category-based garment illustration. Views are reusable presentation views, not production sewing patterns.</p>
             <div className="flex flex-wrap gap-2"><button type="submit" disabled={busy} className="min-h-11 rounded-full bg-accent px-5 font-semibold text-[var(--hb-accent-ink)] disabled:opacity-50">{busy ? "Saving…" : editingId ? "Save changes" : "Save reusable mockup"}</button>{editingId && <button type="button" onClick={cancelEditing} disabled={busy} className="min-h-11 rounded-full border border-line px-5 text-sm hover:bg-raised">Cancel edit</button>}</div>
           </div>
         </form>}
