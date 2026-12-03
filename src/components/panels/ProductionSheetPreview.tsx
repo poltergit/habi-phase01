@@ -1,6 +1,41 @@
 import type { HabiDocument } from "@/engine/document/model";
 import type { ProductionWorkspaceSnapshot } from "@/engine/production/production-workspace";
 
+function downloadProductionSheet(document: HabiDocument, snapshot: ProductionWorkspaceSnapshot) {
+  const visibleLayerIds = new Set(document.layers.filter((layer) => layer.visible).map((layer) => layer.id));
+  const columns = ["Panel", "Panel type", "Panel width", "Panel height", "Unit", "Seam allowance per edge", "Estimated cut width", "Estimated cut height", "Artwork name", "Artwork type", "Artwork visibility", "Panel notes"];
+  const rows: string[][] = [columns];
+  for (const panel of snapshot.panels) {
+    const sourcePanel = document.panels.find((item) => item.id === panel.panelId);
+    const artwork = document.objects.filter((item) => item.panelId === panel.panelId);
+    const entries = artwork.length ? artwork : [null];
+    for (const item of entries) {
+      rows.push([
+        panel.panelName,
+        panel.panelType,
+        panel.width === null ? "" : String(panel.width),
+        panel.height === null ? "" : String(panel.height),
+        document.unit,
+        String(panel.seamAllowance),
+        panel.cutWidth === null ? "" : String(panel.cutWidth),
+        panel.cutHeight === null ? "" : String(panel.cutHeight),
+        item?.name ?? "",
+        item?.type ?? "",
+        item ? (item.visible && visibleLayerIds.has(item.layerId) ? "Visible" : "Hidden") : "",
+        sourcePanel?.notes ?? "",
+      ]);
+    }
+  }
+  const csv = "\\uFEFF" + rows.map((row) => row.map((value) => `"${value.replaceAll('"', '""')}"`).join(",")).join("\\r\\n");
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const anchor = window.document.createElement("a");
+  anchor.href = url;
+  anchor.download = `${document.name.trim().replace(/[^a-z0-9-_]+/gi, "-") || "habi"}-production-sheet.csv`;
+  anchor.click();
+  URL.revokeObjectURL(url);
+}
+
 export function ProductionSheetPreview({
   document,
   snapshot,
@@ -12,6 +47,7 @@ export function ProductionSheetPreview({
   return (
     <section aria-label="Multi-panel production sheet preview" className="space-y-3 rounded border border-accent/50 bg-canvas p-3 text-xs">
       <header className="flex items-start justify-between gap-2 border-b border-line pb-2">
+        <button type="button" onClick={() => downloadProductionSheet(document, snapshot)} className="rounded border border-accent px-2 py-1 text-[10px] text-accent">Download CSV</button>
         <div>
           <p className="font-semibold">PRODUCTION SHEET</p>
           <p className="text-[10px] text-muted">{document.name} · {snapshot.panels.length} garment panels</p>
