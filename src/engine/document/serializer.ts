@@ -206,7 +206,7 @@ export function assertValidDocument(value: unknown): asserts value is HabiDocume
   if (new Set((value.colorways as DocumentColorway[]).map((item) => item.id)).size !== value.colorways.length || !(value.colorways as DocumentColorway[]).some((item) => item.id === value.activeColorwayId)) {
     throw new DocumentFormatError("Colorway IDs must be unique and the active colorway must exist.");
   }
-  if (!isFiniteNumber(value.createdAt) || !isFiniteNumber(value.updatedAt)) {
+  if (value.mockup !== undefined) {\n    if (!isRecord(value.mockup) || !isNonEmptyString(value.mockup.templateId) || !isNonEmptyString(value.mockup.category)\n      || !Array.isArray(value.mockup.views) || value.mockup.views.length === 0 || value.mockup.views.length > 12\n      || !value.mockup.views.every((view) => isNonEmptyString(view) && view.length <= 40)) {\n      throw new DocumentFormatError("The project mockup reference is invalid.");\n    }\n  }\n  if (!isFiniteNumber(value.createdAt) || !isFiniteNumber(value.updatedAt)) {
     throw new DocumentFormatError("The project timestamps are invalid.");
   }
 

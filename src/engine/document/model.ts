@@ -151,7 +151,7 @@ export type DocumentBackground =
   | { type: "transparent" }
   | { type: "solid"; color: string };
 
-export interface HabiDocument {
+export interface DocumentMockupReference {\n  templateId: string;\n  category: string;\n  views: string[];\n}\n\nexport interface HabiDocument {
   format: typeof DOCUMENT_FORMAT;
   version: typeof DOCUMENT_SCHEMA_VERSION;
   id: string;
@@ -171,7 +171,7 @@ export interface HabiDocument {
   panels: GarmentPanel[];
   activePanelId: string | null;
   colorways: DocumentColorway[];
-  activeColorwayId: string;
+  activeColorwayId: string;\n  /** Source reusable mockup setup, when this project was created from Mockup Studio. */\n  mockup?: DocumentMockupReference;
   createdAt: number;
   updatedAt: number;
 }
