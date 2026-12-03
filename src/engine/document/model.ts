@@ -171,6 +171,7 @@ export interface DocumentMockupGuide {
 export interface DocumentMockupReference {
   templateId: string;
   category: string;
+  garmentColor?: string;
   views: string[];
 }
 
