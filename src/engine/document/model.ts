@@ -41,6 +41,8 @@ export interface ObjectTransform {
 interface BaseDocumentObject extends ObjectTransform {
   id: string;
   panelId?: string;
+  /** Reusable visual mockup area assignment; does not clip or alter artwork. */
+  mockupGuideId?: string;
   colorRole?: GarmentColorRole;
   layerId: string;
   name: string;
@@ -91,6 +93,7 @@ export type DocumentObjectPatch = Partial<ObjectTransform> & {
   name?: string;
   colorRole?: GarmentColorRole;
   panelId?: string;
+  mockupGuideId?: string;
   fill?: string;
   stroke?: string | null;
   strokeWidth?: number;
