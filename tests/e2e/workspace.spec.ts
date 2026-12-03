@@ -121,7 +121,7 @@ test("applies editable apparel typography and persists the styling", async ({ pa
   await page.getByRole("main").getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.locator('span[role="status"]')).toHaveText("Saved on this device");
  const savedDocument=await page.evaluate(async()=>{
-  const db=await new Promise<IDBDatabase>((resolve,reject)=>{const request=indexedDB.open("habi",3);request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error);});
+  const db=await new Promise<IDBDatabase>((resolve,reject)=>{const request=indexedDB.open("habi", 4);request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error);});
   const json=await new Promise<string>((resolve,reject)=>{const tx=db.transaction("projects","readonly");const request=tx.objectStore("projects").getAll();request.onsuccess=()=>{const record=request.result.find((item:{name:string;documentJson?:string})=>item.name==="Typography Lab");if(!record?.documentJson){reject(new Error("Saved project document was not found"));return;}resolve(record.documentJson);};request.onerror=()=>reject(request.error);});
   db.close();return JSON.parse(json) as {objects:Array<Record<string,unknown>>};
  });
@@ -138,7 +138,7 @@ test("generates and persists a seeded editable repeat pattern",async({page})=>{
  await expect(page.getByText(/\d+ objects/)).toBeVisible();
  await page.getByRole("main").getByRole("button",{name:"Save",exact:true}).click();await expect(page.locator('span[role="status"]')).toHaveText("Saved on this device");
  const saved=await page.evaluate(async()=>{
-  const db=await new Promise<IDBDatabase>((resolve,reject)=>{const request=indexedDB.open("habi",3);request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error);});
+  const db=await new Promise<IDBDatabase>((resolve,reject)=>{const request=indexedDB.open("habi", 4);request.onsuccess=()=>resolve(request.result);request.onerror=()=>reject(request.error);});
   const json=await new Promise<string>((resolve,reject)=>{const tx=db.transaction("projects","readonly");const request=tx.objectStore("projects").getAll();request.onsuccess=()=>{const record=request.result.find((item:{name:string;documentJson?:string})=>item.name==="Pattern Lab");if(!record?.documentJson){reject(new Error("Saved project was not found"));return;}resolve(record.documentJson);};request.onerror=()=>reject(request.error);});
   db.close();return JSON.parse(json) as {patterns:Array<{config:{seed:string};objectIds:string[]}>;objects:Array<{id:string}>};
  });
