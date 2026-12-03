@@ -17,7 +17,8 @@ export interface MockupPanelLayout {
 }
 
 export interface MockupPanelDefinition extends Omit<MockupPanelLayout, "width" | "height"> {
-  layoutWidth: number;\n  layoutHeight: number;
+  layoutWidth: number;
+  layoutHeight: number;
   id: string;
   name: string;
   role: string;
