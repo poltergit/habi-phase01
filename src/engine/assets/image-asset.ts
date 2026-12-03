@@ -48,6 +48,6 @@ export function createImageAssetId(): string {
 }
 
 export function getImageAssetDisplayName(name: string): string {
-  const cleaned = name.replace(/[\\/]+/g, "-").replace(/[<>:"|?*\\u0000-\\u001f]/g, "").trim();
+  const cleaned = name.replace(/[\\/]+/g, "-").replace(/[<>:"|?*\u0000-\u001f]/g, "").trim();
   return cleaned.slice(0, 120) || "Untitled image";
 }
