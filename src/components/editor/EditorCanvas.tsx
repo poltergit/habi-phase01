@@ -15,7 +15,7 @@ function createId(): string {
 }
 
 /** Adds the selected blank garment image as a locked, non-exporting editor reference. */
-async function addMockupBase(canvas: Canvas, document: HabiDocument, view: string): Promise<void> {
+async function addMockupBase(canvas: Canvas, document: HabiDocument, view: string, includeInExport = false): Promise<void> {
   const source = document.mockup?.viewImages?.[view];
   if (!source) return;
 
@@ -35,7 +35,7 @@ async function addMockupBase(canvas: Canvas, document: HabiDocument, view: strin
     scaleY: scale,
     selectable: false,
     evented: false,
-    excludeFromExport: true,
+    excludeFromExport: !includeInExport,
     objectCaching: false,
     hoverCursor: "default",
   });
@@ -476,6 +476,43 @@ export function EditorCanvas({
     });
   };
 
+  const exportMockupPng = async () => {
+    const current = documentRef.current;
+    const view = activeMockupView || current.mockup?.views[0] || "";
+    if (!view || !current.mockup?.viewImages?.[view]) {
+      setMessage("Add a garment image for this view in Mockup Builder before exporting a mockup preview.");
+      return;
+    }
+    const plan = buildPngExportPlan(current);
+    if (!plan.ready) {
+      setMessage(plan.issues.join(" "));
+      return;
+    }
+
+    const exportCanvas = new StaticCanvas(window.document.createElement("canvas"), {
+      width: plan.width,
+      height: plan.height,
+      backgroundColor: current.background.type === "solid" ? current.background.color : "transparent",
+      enableRetinaScaling: false,
+    });
+
+    try {
+      await addMockupBase(exportCanvas as unknown as Canvas, current, view, true);
+      const exportDocument = { ...current, objects: current.objects.filter((item) => !item.mockupView || item.mockupView === view) };
+      await renderDocumentObjects(exportCanvas as unknown as Canvas, exportDocument);
+      exportCanvas.renderAll();
+      const anchor = window.document.createElement("a");
+      anchor.href = exportCanvas.toDataURL({ format: "png", multiplier: 1 });
+      anchor.download = plan.fileName.replace(/\\.png$/i, "") + "-mockup.png";
+      anchor.click();
+      setMessage(`Garment preview exported · ${plan.width} × ${plan.height} px`);
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Mockup preview export failed.");
+    } finally {
+      void exportCanvas.dispose();
+    }
+  };
+
   const exportPng = async () => {
     const current = documentRef.current;
     const plan = buildPngExportPlan(current);
@@ -598,6 +635,7 @@ export function EditorCanvas({
         <button type="button" onClick={() => distributeSelection("vertical")} disabled={selectedIds.length < 3} title="Distribute equal vertical gaps" className="rounded border border-line px-2 py-1 hover:bg-raised disabled:opacity-35">Distribute V</button>
         <span className="ml-auto truncate text-xs text-muted" role="status">{message}</span>
         <button type="button" onClick={exportPng} title="Export visible artwork at the document pixel dimensions" className="rounded border border-accent px-3 py-1 font-medium text-accent">Export PNG</button>
+        {document.mockup?.viewImages?.[activeMockupView || document.mockup.views[0] || ""] ? <button type="button" onClick={exportMockupPng} title="Export the garment image with this view's artwork as a presentation preview" className="rounded border border-line px-3 py-1 font-medium hover:bg-raised">Mockup PNG</button> : null}
         <button type="button" onClick={save} disabled={saving} className="rounded bg-accent px-3 py-1 font-medium text-[var(--hb-accent-ink)] disabled:opacity-50">
           {saving ? "Saving…" : "Save"}
         </button>
