@@ -12,7 +12,7 @@ import type { Unit } from "@/types/project";
 
 const inputClass = "mt-1 min-h-10 w-full rounded-lg border border-line bg-raised px-3 py-2 text-sm text-ink";
 const starter = { name: "My apparel mockup", category: "T-shirts", description: "", width: "1920", height: "1920", unit: "px" as Unit, dpi: "300", views: "Front\nBack" };
-type MockupPanelDraft = MockupPanelLayout & { id: string; name: string };
+type MockupPanelDraft = MockupPanelLayout & { id: string; name: string; visible: boolean };
 
 function silhouetteKind(category: string): "top" | "hoodie" | "pants" | "dress" | "cap" | "bag" | "shoe" {
   const value = category.toLowerCase();
@@ -42,7 +42,7 @@ function GarmentSilhouette({ category, view }: { category: string; view: string 
 
 const starterPanels: MockupPanelDraft[] = ["Front Body", "Back Body", "Left Sleeve", "Right Sleeve", "Collar"].map((name, index) => ({
   id: `draft-${index + 1}`, name, x: 5 + (index % 3) * 32, y: 5 + Math.floor(index / 3) * 32,
-  width: 27, height: 27, shape: "rounded" as MockupPanelShape,
+  width: 27, height: 27, shape: "rounded" as MockupPanelShape, visible: true,
   color: ["#91a9ff", "#80cdb9", "#e5b66d", "#d99ac8", "#8db9df"][index]!,
 }));
 
@@ -101,7 +101,7 @@ export default function MockupsPage() {
     setPanels((current) => [...current, {
       id: `draft-${Date.now()}`, name: newPanelName.trim().slice(0, 60),
       x: 8 + (index % 3) * 30, y: 8 + (Math.floor(index / 3) % 3) * 30,
-      width: 24, height: 24, shape: "rounded", color: ["#91a9ff", "#80cdb9", "#e5b66d", "#d99ac8"][index % 4]!,
+      width: 24, height: 24, shape: "rounded", visible: true, color: ["#91a9ff", "#80cdb9", "#e5b66d", "#d99ac8"][index % 4]!,
     }]);
     setSelectedPanel(index); setNewPanelName("");
   };
@@ -118,12 +118,12 @@ export default function MockupsPage() {
       width: Number(form.width), height: Number(form.height), unit: form.unit, dpi: Number(form.dpi),
       views: form.views.split("\n").map((value) => value.trim()).filter(Boolean),
       panelNames: panels.map((panel) => panel.name ?? "Design area"),
-      panelLayouts: panels.map(({ x, y, width, height, shape, color }) => ({ x, y, width, height, shape, color })),
+      panelLayouts: panels.map(({ x, y, width, height, shape, color, visible }) => ({ x, y, width, height, shape, color, visible })),
       viewLayouts: Object.fromEntries(availableViews.map((view) => {
         const viewPanels = (view === currentView ? panels : viewLayouts[view] ?? panels).map((panel) => ({ ...panel }));
         return [view, {
           panelNames: viewPanels.map((panel) => panel.name),
-          panelLayouts: viewPanels.map(({ x, y, width, height, shape, color }) => ({ x, y, width, height, shape, color })),
+          panelLayouts: viewPanels.map(({ x, y, width, height, shape, color, visible }) => ({ x, y, width, height, shape, color, visible })),
         }];
       })),
     };
@@ -149,14 +149,14 @@ export default function MockupsPage() {
     });
     const legacyPanels = template.panels.map((panel) => ({
       id: panel.id, name: panel.name, x: panel.x, y: panel.y,
-      width: panel.layoutWidth, height: panel.layoutHeight, shape: panel.shape, color: panel.color,
+      width: panel.layoutWidth, height: panel.layoutHeight, shape: panel.shape, color: panel.color, visible: panel.visible ?? true,
     }));
     const restoredLayouts = Object.fromEntries(template.views.map((view) => {
       const saved = template.viewLayouts?.[view];
       const source = saved?.length ? saved : template.panels;
       return [view, source.map((panel) => ({
         id: panel.id, name: panel.name, x: panel.x, y: panel.y,
-        width: panel.layoutWidth, height: panel.layoutHeight, shape: panel.shape, color: panel.color,
+        width: panel.layoutWidth, height: panel.layoutHeight, shape: panel.shape, color: panel.color, visible: panel.visible ?? true,
       }))];
     }));
     setViewLayouts(restoredLayouts);
@@ -250,6 +250,7 @@ export default function MockupsPage() {
                 <defs><pattern id="mockup-grid" width="5" height="5" patternUnits="userSpaceOnUse"><path d="M 5 0 L 0 0 0 5" fill="none" stroke="#ffffff" strokeOpacity=".07" strokeWidth=".15" /></pattern></defs>
                 <rect width="100" height="100" fill="url(#mockup-grid)" /><GarmentSilhouette category={form.category} view={currentView} />
                 {panels.map((panel, index) => {
+                  if (!panel.visible) return null;
                   const common = { fill: panel.color, fillOpacity: selectedPanel === index ? 0.8 : 0.42, stroke: selectedPanel === index ? "#ffffff" : panel.color, strokeWidth: selectedPanel === index ? 0.9 : 0.35 };
                   return <g key={panel.id ?? index} role="button" tabIndex={0} aria-label={"Select and drag " + (panel.name ?? "design area")} aria-pressed={selectedPanel === index} onClick={() => setSelectedPanel(index)} onPointerDown={(event) => {
                     if ((event.target as SVGElement).dataset.resizeHandle) return;
@@ -263,16 +264,17 @@ export default function MockupsPage() {
                       event.preventDefault(); event.stopPropagation();
                       event.currentTarget.ownerSVGElement!.setPointerCapture(event.pointerId);
                       setGesture({ index, mode: "resize", startX: event.clientX, startY: event.clientY, x: panel.x, y: panel.y, width: panel.width, height: panel.height });
-                    }} />}
+                    }} /> : null}
                   </g>;
                 })}
               </svg>
               <div className="mt-3 flex flex-wrap gap-2" aria-label="Select design area">
-                {panels.map((panel, index) => <button key={panel.id ?? index} type="button" aria-pressed={selectedPanel === index} onClick={() => setSelectedPanel(index)} className={`min-h-9 rounded-full border px-3 text-xs ${selectedPanel === index ? "border-accent bg-accent/15 text-ink" : "border-line text-muted hover:bg-raised"}`}>{panel.name ?? "Design area"}</button>)}
+                {panels.map((panel, index) => <button key={panel.id ?? index} type="button" aria-pressed={selectedPanel === index} onClick={() => setSelectedPanel(index)} className={`min-h-9 rounded-full border px-3 text-xs ${selectedPanel === index ? "border-accent bg-accent/15 text-ink" : "border-line text-muted hover:bg-raised"}`}>{panel.name ?? "Design area"}{panel.visible ? "" : " · hidden"}</button>)}
               </div>
               {active && <div className="mt-4 border-t border-line pt-4">
                 <div className="flex items-center justify-between gap-3"><h3 className="text-sm font-semibold">Edit selected area</h3><button type="button" disabled={panels.length <= 1} onClick={() => removePanel(selectedPanel)} className="text-xs text-[var(--hb-danger)] disabled:opacity-40">Remove area</button></div>
                 <label className="mt-3 block text-xs font-medium">Area name<input className={inputClass} maxLength={60} value={active.name ?? ""} onChange={(e) => updatePanel(selectedPanel, { name: e.target.value })} /></label>
+                <button type="button" aria-pressed={active.visible} onClick={() => updatePanel(selectedPanel, { visible: !active.visible })} className="mt-3 min-h-9 rounded-lg border border-line px-3 text-xs hover:bg-raised">{active.visible ? "Hide this area in this view" : "Show this area in this view"}</button>
                 <div className="mt-3 grid grid-cols-2 gap-3">
                   {(["x", "y", "width", "height"] as const).map((key) => <label key={key} className="text-xs font-medium capitalize">{key} · %<input type="number" min={key === "width" || key === "height" ? 5 : 0} max="100" className={inputClass} value={Math.round(active[key])} onChange={(e) => updatePanel(selectedPanel, { [key]: Number(e.target.value) })} /></label>)}
                   <label className="text-xs font-medium">Shape<select className={inputClass} value={active.shape} onChange={(e) => updatePanel(selectedPanel, { shape: e.target.value as MockupPanelShape })}><option value="rectangle">Rectangle</option><option value="rounded">Rounded</option><option value="ellipse">Ellipse</option><option value="diamond">Diamond</option></select></label>
@@ -296,7 +298,7 @@ export default function MockupsPage() {
 
       <section className="mt-9" aria-labelledby="saved-mockups-heading">
         <div className="flex flex-wrap items-end justify-between gap-3"><div><h2 id="saved-mockups-heading" className="text-xl font-semibold">Your mockup library</h2><p className="mt-1 text-sm text-muted">Reusable visual layouts you have created.</p></div><label className="text-xs text-muted">Filter category<select aria-label="Filter mockups by category" className="ml-2 min-h-9 rounded-lg border border-line bg-raised px-2 text-sm text-ink" value={categoryFilter} onChange={(e) => setCategoryFilter(e.target.value)}>{categories.map((category) => <option key={category}>{category}</option>)}</select></label></div>
-        {items === null ? <p role="status" className="mt-4 rounded-xl border border-line bg-panel p-6 text-sm text-muted">Loading your mockups…</p> : visibleItems.length === 0 ? <div className="mt-4 rounded-2xl border border-dashed border-line bg-panel px-5 py-10 text-center"><h3 className="font-semibold">No mockups in this view yet</h3><p className="mt-1 text-sm text-muted">Create one above. Add and arrange the areas that make sense for your product.</p></div> : <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{visibleItems.map((template) => <article key={template.id} className="rounded-2xl border border-line bg-panel p-4"><div className="flex items-start justify-between gap-3"><div className="min-w-0"><p className="text-xs font-semibold uppercase tracking-wider text-accent">{template.category}</p><h3 className="mt-1 truncate font-semibold">{template.name}</h3><p className="mt-1 text-xs leading-5 text-muted">{template.description || "Custom reusable visual layout"}</p></div><span aria-hidden="true" className="rounded-lg bg-raised px-2 py-1 text-lg">✳</span></div><div className="mt-4 overflow-hidden rounded-lg border border-line bg-[#15171b]"><svg viewBox="0 0 100 100" className="max-h-36 w-full" aria-hidden="true"><GarmentSilhouette category={template.category} view={template.views[0] ?? "Front"} />{(template.viewLayouts?.[template.views[0] ?? "Front"] ?? template.panels).map((panel) => <rect key={panel.id} x={panel.x ?? 5} y={panel.y ?? 5} width={panel.layoutWidth && panel.layoutWidth > 0 ? panel.layoutWidth : 25} height={panel.layoutHeight && panel.layoutHeight > 0 ? panel.layoutHeight : 25} rx="1.5" fill={panel.color ?? "#91a9ff"} fillOpacity=".65" />)}</svg></div><div className="mt-3 grid grid-cols-2 gap-2"><div className="rounded-lg bg-app p-2"><p className="text-[10px] uppercase tracking-wider text-muted">Canvas</p><p className="mt-1 text-sm font-medium">{template.width} × {template.height} {template.unit}</p></div><div className="rounded-lg bg-app p-2"><p className="text-[10px] uppercase tracking-wider text-muted">Setup</p><p className="mt-1 text-sm font-medium">{template.views.length} views · {(template.viewLayouts?.[template.views[0] ?? "Front"] ?? template.panels).length} areas on first view</p></div></div><div className="mt-4 flex gap-2"><button type="button" disabled={busy} onClick={() => void createProjectFromTemplate(template)} className="min-h-10 flex-1 rounded-full bg-accent px-3 text-xs font-semibold text-[var(--hb-accent-ink)] disabled:opacity-50">Use mockup</button><button type="button" onClick={() => editTemplate(template)} className="min-h-10 rounded-full border border-line px-3 text-xs text-muted hover:bg-raised">Edit</button><button type="button" onClick={() => void removeTemplate(template)} aria-label={"Delete " + template.name} className="min-h-10 rounded-full border border-line px-3 text-xs text-muted hover:border-[var(--hb-danger)]/60 hover:text-[var(--hb-danger)]">Delete</button></div></article>)}</div>}
+        {items === null ? <p role="status" className="mt-4 rounded-xl border border-line bg-panel p-6 text-sm text-muted">Loading your mockups…</p> : visibleItems.length === 0 ? <div className="mt-4 rounded-2xl border border-dashed border-line bg-panel px-5 py-10 text-center"><h3 className="font-semibold">No mockups in this view yet</h3><p className="mt-1 text-sm text-muted">Create one above. Add and arrange the areas that make sense for your product.</p></div> : <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{visibleItems.map((template) => <article key={template.id} className="rounded-2xl border border-line bg-panel p-4"><div className="flex items-start justify-between gap-3"><div className="min-w-0"><p className="text-xs font-semibold uppercase tracking-wider text-accent">{template.category}</p><h3 className="mt-1 truncate font-semibold">{template.name}</h3><p className="mt-1 text-xs leading-5 text-muted">{template.description || "Custom reusable visual layout"}</p></div><span aria-hidden="true" className="rounded-lg bg-raised px-2 py-1 text-lg">✳</span></div><div className="mt-4 overflow-hidden rounded-lg border border-line bg-[#15171b]"><svg viewBox="0 0 100 100" className="max-h-36 w-full" aria-hidden="true"><GarmentSilhouette category={template.category} view={template.views[0] ?? "Front"} />{(template.viewLayouts?.[template.views[0] ?? "Front"] ?? template.panels).filter((panel) => panel.visible !== false).map((panel) => <rect key={panel.id} x={panel.x ?? 5} y={panel.y ?? 5} width={panel.layoutWidth && panel.layoutWidth > 0 ? panel.layoutWidth : 25} height={panel.layoutHeight && panel.layoutHeight > 0 ? panel.layoutHeight : 25} rx="1.5" fill={panel.color ?? "#91a9ff"} fillOpacity=".65" />)}</svg></div><div className="mt-3 grid grid-cols-2 gap-2"><div className="rounded-lg bg-app p-2"><p className="text-[10px] uppercase tracking-wider text-muted">Canvas</p><p className="mt-1 text-sm font-medium">{template.width} × {template.height} {template.unit}</p></div><div className="rounded-lg bg-app p-2"><p className="text-[10px] uppercase tracking-wider text-muted">Setup</p><p className="mt-1 text-sm font-medium">{template.views.length} views · {(template.viewLayouts?.[template.views[0] ?? "Front"] ?? template.panels).length} areas on first view</p></div></div><div className="mt-4 flex gap-2"><button type="button" disabled={busy} onClick={() => void createProjectFromTemplate(template)} className="min-h-10 flex-1 rounded-full bg-accent px-3 text-xs font-semibold text-[var(--hb-accent-ink)] disabled:opacity-50">Use mockup</button><button type="button" onClick={() => editTemplate(template)} className="min-h-10 rounded-full border border-line px-3 text-xs text-muted hover:bg-raised">Edit</button><button type="button" onClick={() => void removeTemplate(template)} aria-label={"Delete " + template.name} className="min-h-10 rounded-full border border-line px-3 text-xs text-muted hover:border-[var(--hb-danger)]/60 hover:text-[var(--hb-danger)]">Delete</button></div></article>)}</div>}
       </section>
     </div>
   );
