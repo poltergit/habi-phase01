@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { MOCKUP_CATEGORY_SUGGESTIONS, validateMockupInput, type MockupPanelLayout, type MockupPanelShape, type MockupTemplate } from "@/engine/mockups/model";
-import { createMockup, deleteMockup, listMockups } from "@/storage/indexeddb/mockups";
+import { createMockup, deleteMockup, listMockups, updateMockup } from "@/storage/indexeddb/mockups";
 import { createProject, getProjectDocument, saveProjectDocument } from "@/storage/indexeddb/projects";
 import { createGarmentPanel } from "@/engine/apparel/garment-panels";
 import { useWorkspace } from "@/state/workspace-store";
@@ -29,6 +29,7 @@ export default function MockupsPage() {
   const [categoryFilter, setCategoryFilter] = useState("All categories");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [expanded, setExpanded] = useState(true);
   const [gesture, setGesture] = useState<{ index: number; mode: "move" | "resize"; startX: number; startY: number; x: number; y: number; width: number; height: number } | null>(null);
 
@@ -82,11 +83,38 @@ export default function MockupsPage() {
     if (errors.length) { setError(errors.join(" ")); return; }
     setBusy(true);
     try {
-      await createMockup(input);
-      setForm(starter); setPanels(starterPanels); setSelectedPanel(0); setExpanded(false); refresh();
+      if (editingId) await updateMockup(editingId, input);
+      else await createMockup(input);
+      setForm(starter); setPanels(starterPanels); setSelectedPanel(0); setEditingId(null); setExpanded(false); refresh();
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Could not save this mockup.");
     } finally { setBusy(false); }
+  }
+
+  function editTemplate(template: MockupTemplate) {
+    setError(null);
+    setEditingId(template.id);
+    setForm({
+      name: template.name, category: template.category, description: template.description,
+      width: String(template.width), height: String(template.height), unit: template.unit,
+      dpi: String(template.dpi), views: template.views.join("\\n"),
+    });
+    setPanels(template.panels.map((panel) => ({
+      id: panel.id, name: panel.name, x: panel.x, y: panel.y,
+      width: panel.layoutWidth, height: panel.layoutHeight, shape: panel.shape, color: panel.color,
+    })));
+    setSelectedPanel(0);
+    setNewPanelName("");
+    setExpanded(true);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function cancelEditing() {
+    setEditingId(null);
+    setForm(starter);
+    setPanels(starterPanels);
+    setSelectedPanel(0);
+    setError(null);
   }
 
   async function createProjectFromTemplate(template: MockupTemplate) {
@@ -130,7 +158,7 @@ export default function MockupsPage() {
 
       <section className="mt-7 overflow-hidden rounded-2xl border border-line bg-panel">
         <button type="button" aria-expanded={expanded} onClick={() => setExpanded((value) => !value)} className="flex min-h-14 w-full items-center justify-between gap-3 px-4 text-left sm:px-5">
-          <span><span className="block font-semibold">Visual mockup builder</span><span className="mt-0.5 block text-xs text-muted">Add design areas, select their shape, and arrange them on your canvas.</span></span>
+          <span><span className="block font-semibold">{editingId ? "Edit saved mockup" : "Visual mockup builder"}</span><span className="mt-0.5 block text-xs text-muted">Add design areas, select their shape, and arrange them on your canvas.</span></span>
           <span aria-hidden="true" className="text-xl text-accent">{expanded ? "−" : "+"}</span>
         </button>
         {expanded && <form onSubmit={saveTemplate} className="border-t border-line p-4 sm:p-5">
@@ -198,7 +226,7 @@ export default function MockupsPage() {
           </div>
           <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
             <p className="max-w-2xl text-xs leading-5 text-muted">Your panel arrangement is saved as a reusable visual layout. Canvas dimensions are design settings—not inferred garment measurements or a production-ready sewing pattern.</p>
-            <button type="submit" disabled={busy} className="min-h-11 rounded-full bg-accent px-5 font-semibold text-[var(--hb-accent-ink)] disabled:opacity-50">{busy ? "Saving…" : "Save reusable mockup"}</button>
+            <div className="flex flex-wrap gap-2"><button type="submit" disabled={busy} className="min-h-11 rounded-full bg-accent px-5 font-semibold text-[var(--hb-accent-ink)] disabled:opacity-50">{busy ? "Saving…" : editingId ? "Save changes" : "Save reusable mockup"}</button>{editingId && <button type="button" onClick={cancelEditing} disabled={busy} className="min-h-11 rounded-full border border-line px-5 text-sm hover:bg-raised">Cancel edit</button>}</div>
           </div>
         </form>}
       </section>
@@ -207,7 +235,7 @@ export default function MockupsPage() {
 
       <section className="mt-9" aria-labelledby="saved-mockups-heading">
         <div className="flex flex-wrap items-end justify-between gap-3"><div><h2 id="saved-mockups-heading" className="text-xl font-semibold">Your mockup library</h2><p className="mt-1 text-sm text-muted">Reusable visual layouts you have created.</p></div><label className="text-xs text-muted">Filter category<select aria-label="Filter mockups by category" className="ml-2 min-h-9 rounded-lg border border-line bg-raised px-2 text-sm text-ink" value={categoryFilter} onChange={(e) => setCategoryFilter(e.target.value)}>{categories.map((category) => <option key={category}>{category}</option>)}</select></label></div>
-        {items === null ? <p role="status" className="mt-4 rounded-xl border border-line bg-panel p-6 text-sm text-muted">Loading your mockups…</p> : visibleItems.length === 0 ? <div className="mt-4 rounded-2xl border border-dashed border-line bg-panel px-5 py-10 text-center"><h3 className="font-semibold">No mockups in this view yet</h3><p className="mt-1 text-sm text-muted">Create one above. Add and arrange the areas that make sense for your product.</p></div> : <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{visibleItems.map((template) => <article key={template.id} className="rounded-2xl border border-line bg-panel p-4"><div className="flex items-start justify-between gap-3"><div className="min-w-0"><p className="text-xs font-semibold uppercase tracking-wider text-accent">{template.category}</p><h3 className="mt-1 truncate font-semibold">{template.name}</h3><p className="mt-1 text-xs leading-5 text-muted">{template.description || "Custom reusable visual layout"}</p></div><span aria-hidden="true" className="rounded-lg bg-raised px-2 py-1 text-lg">✳</span></div><div className="mt-4 overflow-hidden rounded-lg border border-line bg-[#15171b]"><svg viewBox="0 0 100 100" className="max-h-36 w-full" aria-hidden="true">{template.panels.map((panel) => <rect key={panel.id} x={panel.x ?? 5} y={panel.y ?? 5} width={panel.layoutWidth && panel.layoutWidth > 0 ? panel.layoutWidth : 25} height={panel.layoutHeight && panel.layoutHeight > 0 ? panel.layoutHeight : 25} rx="1.5" fill={panel.color ?? "#91a9ff"} fillOpacity=".65" />)}</svg></div><div className="mt-3 grid grid-cols-2 gap-2"><div className="rounded-lg bg-app p-2"><p className="text-[10px] uppercase tracking-wider text-muted">Canvas</p><p className="mt-1 text-sm font-medium">{template.width} × {template.height} {template.unit}</p></div><div className="rounded-lg bg-app p-2"><p className="text-[10px] uppercase tracking-wider text-muted">Setup</p><p className="mt-1 text-sm font-medium">{template.views.length} views · {template.panels.length} areas</p></div></div><div className="mt-4 flex gap-2"><button type="button" disabled={busy} onClick={() => void createProjectFromTemplate(template)} className="min-h-10 flex-1 rounded-full bg-accent px-3 text-xs font-semibold text-[var(--hb-accent-ink)] disabled:opacity-50">Use mockup</button><button type="button" onClick={() => void removeTemplate(template)} aria-label={"Delete " + template.name} className="min-h-10 rounded-full border border-line px-3 text-xs text-muted hover:border-[var(--hb-danger)]/60 hover:text-[var(--hb-danger)]">Delete</button></div></article>)}</div>}
+        {items === null ? <p role="status" className="mt-4 rounded-xl border border-line bg-panel p-6 text-sm text-muted">Loading your mockups…</p> : visibleItems.length === 0 ? <div className="mt-4 rounded-2xl border border-dashed border-line bg-panel px-5 py-10 text-center"><h3 className="font-semibold">No mockups in this view yet</h3><p className="mt-1 text-sm text-muted">Create one above. Add and arrange the areas that make sense for your product.</p></div> : <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{visibleItems.map((template) => <article key={template.id} className="rounded-2xl border border-line bg-panel p-4"><div className="flex items-start justify-between gap-3"><div className="min-w-0"><p className="text-xs font-semibold uppercase tracking-wider text-accent">{template.category}</p><h3 className="mt-1 truncate font-semibold">{template.name}</h3><p className="mt-1 text-xs leading-5 text-muted">{template.description || "Custom reusable visual layout"}</p></div><span aria-hidden="true" className="rounded-lg bg-raised px-2 py-1 text-lg">✳</span></div><div className="mt-4 overflow-hidden rounded-lg border border-line bg-[#15171b]"><svg viewBox="0 0 100 100" className="max-h-36 w-full" aria-hidden="true">{template.panels.map((panel) => <rect key={panel.id} x={panel.x ?? 5} y={panel.y ?? 5} width={panel.layoutWidth && panel.layoutWidth > 0 ? panel.layoutWidth : 25} height={panel.layoutHeight && panel.layoutHeight > 0 ? panel.layoutHeight : 25} rx="1.5" fill={panel.color ?? "#91a9ff"} fillOpacity=".65" />)}</svg></div><div className="mt-3 grid grid-cols-2 gap-2"><div className="rounded-lg bg-app p-2"><p className="text-[10px] uppercase tracking-wider text-muted">Canvas</p><p className="mt-1 text-sm font-medium">{template.width} × {template.height} {template.unit}</p></div><div className="rounded-lg bg-app p-2"><p className="text-[10px] uppercase tracking-wider text-muted">Setup</p><p className="mt-1 text-sm font-medium">{template.views.length} views · {template.panels.length} areas</p></div></div><div className="mt-4 flex gap-2"><button type="button" disabled={busy} onClick={() => void createProjectFromTemplate(template)} className="min-h-10 flex-1 rounded-full bg-accent px-3 text-xs font-semibold text-[var(--hb-accent-ink)] disabled:opacity-50">Use mockup</button><button type="button" onClick={() => editTemplate(template)} className="min-h-10 rounded-full border border-line px-3 text-xs text-muted hover:bg-raised">Edit</button><button type="button" onClick={() => void removeTemplate(template)} aria-label={"Delete " + template.name} className="min-h-10 rounded-full border border-line px-3 text-xs text-muted hover:border-[var(--hb-danger)]/60 hover:text-[var(--hb-danger)]">Delete</button></div></article>)}</div>}
       </section>
     </div>
   );
