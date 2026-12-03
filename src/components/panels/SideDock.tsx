@@ -14,6 +14,7 @@ import { createPlayerKitArtwork } from "@/engine/apparel/player-kit";
 import type { PlayerKitPlacement, PlayerKitPresetId, DocumentPlayerKit, GarmentPanelType } from "@/engine/document/model";
 import { GARMENT_PANEL_TYPES } from "@/engine/document/model";
 import { createGarmentPanel, addStarterGarmentPanels, updateGarmentPanel, removeGarmentPanel } from "@/engine/apparel/garment-panels";
+import { runPrintPreflight } from "@/engine/production/print-preflight";
 
 function createId() { return crypto.randomUUID(); }
 function currentTimestamp() { return Date.now(); }
@@ -60,6 +61,8 @@ export function SideDock({
   const [playerKitPreset, setPlayerKitPreset] = useState<PlayerKitPresetId>("player-number");
   const [playerKitMessage, setPlayerKitMessage] = useState("");
   const [panelMessage, setPanelMessage] = useState("");
+  const [preflightTargetDpi, setPreflightTargetDpi] = useState(300);
+  const preflightReport = document ? runPrintPreflight(document, { targetDpi: preflightTargetDpi }) : null;
   const activeColorway = document?.colorways.find((item) => item.id === document.activeColorwayId) ?? document?.colorways[0];
 
   useEffect(() => {
@@ -457,6 +460,43 @@ export function SideDock({
               {panelMessage && <p className="text-[10px] text-muted">{panelMessage}</p>}
             </div>;
           })()}
+        </div>
+      </section>
+      <section aria-label="Print Preflight" className="flex max-h-[300px] shrink-0 flex-col border-b border-line">
+        <div className="flex items-center justify-between px-3 py-2">
+          <h2 className="font-medium">Print Preflight</h2>
+          <span className={preflightReport?.passed ? "text-[10px] text-emerald-400" : "text-[10px] text-[var(--hb-danger)]"}>
+            {preflightReport ? (preflightReport.passed ? "No blockers" : "Blocked") : "No document"}
+          </span>
+        </div>
+        <div className="min-h-0 space-y-2 overflow-y-auto px-3 pb-3 text-xs">
+          <label className="flex items-center justify-between gap-2">
+            <span className="text-muted">Resolution target</span>
+            <select aria-label="Preflight target resolution" value={preflightTargetDpi} onChange={(event) => setPreflightTargetDpi(Number(event.target.value))} className="rounded border border-line bg-canvas px-2 py-1.5 text-ink">
+              <option value={150}>150 DPI</option><option value={200}>200 DPI</option><option value={300}>300 DPI</option><option value={600}>600 DPI</option>
+            </select>
+          </label>
+          {preflightReport && <>
+            <div className="grid grid-cols-3 gap-1 text-center">
+              <div className="rounded border border-line bg-canvas/60 p-1"><strong className="block text-[var(--hb-danger)]">{preflightReport.counts.blocker}</strong><span className="text-[9px] text-muted">Blockers</span></div>
+              <div className="rounded border border-line bg-canvas/60 p-1"><strong className="block text-amber-300">{preflightReport.counts.warning}</strong><span className="text-[9px] text-muted">Warnings</span></div>
+              <div className="rounded border border-line bg-canvas/60 p-1"><strong className="block text-muted">{preflightReport.counts.info}</strong><span className="text-[9px] text-muted">Notes</span></div>
+            </div>
+            {preflightReport.findings.map((finding) => (
+              <article key={finding.id} className="rounded border border-line bg-canvas/50 p-2">
+                <div className="flex items-start gap-2">
+                  <span aria-hidden="true" className={finding.severity === "blocker" ? "text-[var(--hb-danger)]" : finding.severity === "warning" ? "text-amber-300" : "text-muted"}>
+                    {finding.severity === "blocker" ? "●" : finding.severity === "warning" ? "▲" : "i"}
+                  </span>
+                  <div className="min-w-0">
+                    <p className="font-medium">{finding.title}</p>
+                    <p className="mt-0.5 text-[10px] leading-relaxed text-muted">{finding.detail}</p>
+                  </div>
+                </div>
+              </article>
+            ))}
+            <p className="text-[10px] leading-relaxed text-muted">Advisory checks only. This is not a print certification, color proof, garment-pattern validation, or export readiness guarantee.</p>
+          </>}
         </div>
       </section>
       <section aria-label="Colorway Studio" className="flex max-h-[280px] shrink-0 flex-col border-b border-line">
