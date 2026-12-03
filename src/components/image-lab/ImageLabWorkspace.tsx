@@ -228,7 +228,7 @@ export function ImageLabWorkspace() {
       const blob = await new Promise<Blob>((resolve, reject) => {
         outputCanvas.toBlob((result) => result ? resolve(result) : reject(new Error("Could not encode the transparent PNG.")), "image/png");
       });
-      const safeBase = source.name.replace(/\\.[^.]+$/, "").slice(0, 72) || "image";
+      const safeBase = source.name.replace(/\.[^.]+$/, "").slice(0, 72) || "image";
       const file = new File([blob], `${safeBase}-cutout.png`, { type: "image/png" });
       const metadata = await addImageAsset(file, {
         sourceAssetId: source.id,
