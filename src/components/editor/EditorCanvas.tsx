@@ -46,6 +46,8 @@ export function EditorCanvas({
   const onRedoRef = useRef(onRedo);
   const onDocumentChangeRef = useRef(onDocumentChange);
   const [saving, setSaving] = useState(false);
+  const [activeMockupView, setActiveMockupView] = useState(document.mockup?.views[0] ?? "");
+  const activeMockupViewRef = useRef(activeMockupView);
   const [snapEnabled, setSnapEnabled] = useState(true);
   const [guidesEnabled, setGuidesEnabled] = useState(true);
   const [mockupGuidesVisible, setMockupGuidesVisible] = useState(true);
@@ -82,9 +84,11 @@ export function EditorCanvas({
   useEffect(() => {
     const layersChanged = layersRef.current !== document.layers;
     const objectsChanged = syncedObjectsRef.current !== document.objects;
-    if (!layersChanged && !objectsChanged) return;
+    const viewChanged = activeMockupViewRef.current !== activeMockupView;
+    if (!layersChanged && !objectsChanged && !viewChanged) return;
     layersRef.current = document.layers;
     syncedObjectsRef.current = document.objects;
+    activeMockupViewRef.current = activeMockupView;
     const canvas = fabricRef.current;
     if (!canvas) return;
     const selectionToRestore = selectedIds;
@@ -92,7 +96,8 @@ export function EditorCanvas({
     isSyncingRef.current = true;
     canvas.clear();
     canvas.backgroundColor = document.background.type === "solid" ? document.background.color : "transparent";
-    void renderDocumentObjects(canvas, document).then(() => {
+    const viewDocument = activeMockupView ? { ...document, objects: document.objects.filter((item) => !item.mockupView || item.mockupView === activeMockupView) } : document;
+    void renderDocumentObjects(canvas, viewDocument).then(() => {
       if (cancelled) return;
       const restored = selectionToRestore
         .map((id) => canvas.getObjects().find((item) => (item as typeof item & { habiId?: string }).habiId === id))
@@ -107,7 +112,7 @@ export function EditorCanvas({
       if (!cancelled) isSyncingRef.current = false;
     });
     return () => { cancelled = true; };
-  }, [document.layers, document.objects, document.background, document, selectedIds]);
+  }, [document.layers, document.objects, document.background, document, selectedIds, activeMockupView]);
 
   useEffect(() => {
     const element = elementRef.current;
@@ -121,7 +126,8 @@ export function EditorCanvas({
       enableRetinaScaling: true,
     });
     fabricRef.current = canvas;
-    void renderDocumentObjects(canvas, document).then(() => {
+    const initialViewDocument = activeMockupView ? { ...document, objects: document.objects.filter((item) => !item.mockupView || item.mockupView === activeMockupView) } : document;
+    void renderDocumentObjects(canvas, initialViewDocument).then(() => {
       if (fabricRef.current === canvas) canvas.requestRenderAll();
     }).catch((error: unknown) => {
       setMessage(error instanceof Error ? error.message : "Could not render an image asset.");
@@ -147,7 +153,7 @@ export function EditorCanvas({
 
     const onModified = () => {
       if (isSyncingRef.current) return;
-      const next = snapshotDocumentFromCanvas(canvas, documentRef.current);
+      const next = snapshotDocumentFromCanvas(canvas, documentRef.current, activeMockupViewRef.current);
       documentRef.current = next;
       syncedObjectsRef.current = next.objects;
       onDocumentChangeRef.current(next);
@@ -233,21 +239,22 @@ export function EditorCanvas({
     const canvas = fabricRef.current;
     const layer = documentRef.current.layers.find((item) => item.id === object.layerId);
     if (!canvas || !layer) return;
-    const rendered = createFabricObject(object, layer.opacity, layer.locked);
+    const scopedObject = activeMockupView && documentRef.current.mockup?.views.length ? { ...object, mockupView: object.mockupView ?? activeMockupView } as DocumentObject : object;
+    const rendered = createFabricObject(scopedObject, layer.opacity, layer.locked);
     if (!rendered) return;
     canvas.add(rendered);
     canvas.setActiveObject(rendered);
     canvas.requestRenderAll();
     const next = {
       ...documentRef.current,
-      objects: [...documentRef.current.objects, object],
+      objects: [...documentRef.current.objects, scopedObject],
       updatedAt: Date.now(),
     };
     documentRef.current = next;
     syncedObjectsRef.current = next.objects;
     onDocumentChangeRef.current(next);
-    onSelectionChangeRef.current?.(object);
-    setMessage("Unsaved changes");
+    onSelectionChangeRef.current?.(scopedObject);
+    setMessage(activeMockupView ? `Added artwork to ${activeMockupView} · unsaved` : "Unsaved changes");
   }, []);
 
   const handleImageImport = async (event: ChangeEvent<HTMLInputElement>) => {
@@ -276,6 +283,7 @@ export function EditorCanvas({
         layerId: layer.id,
         name: metadata.name,
         type: "image",
+        ...(activeMockupView && current.mockup?.views.length ? { mockupView: activeMockupView } : {}),
         x: Math.max(0, (current.pixelWidth - width) / 2),
         y: Math.max(0, (current.pixelHeight - height) / 2),
         width,
@@ -431,7 +439,8 @@ export function EditorCanvas({
     });
 
     try {
-      await renderDocumentObjects(exportCanvas as unknown as Canvas, current);
+      const exportDocument = activeMockupView ? { ...current, objects: current.objects.filter((item) => !item.mockupView || item.mockupView === activeMockupView) } : current;
+      await renderDocumentObjects(exportCanvas as unknown as Canvas, exportDocument);
       exportCanvas.renderAll();
       const dataUrl = exportCanvas.toDataURL({ format: "png", multiplier: 1 });
       const anchor = window.document.createElement("a");
@@ -452,7 +461,7 @@ export function EditorCanvas({
     try {
       const canvas = fabricRef.current;
       const current = canvas
-        ? snapshotDocumentFromCanvas(canvas, documentRef.current)
+        ? snapshotDocumentFromCanvas(canvas, documentRef.current, activeMockupView)
         : documentRef.current;
       await saveProjectDocument(current.id, current);
       documentRef.current = current;
@@ -470,10 +479,33 @@ export function EditorCanvas({
       <div className="flex h-10 shrink-0 items-center gap-2 overflow-x-auto whitespace-nowrap border-b border-line bg-panel px-3">
         <button type="button" onClick={onUndo} disabled={!canUndo} title="Undo (Ctrl/Cmd + Z)" aria-label="Undo" className="rounded border border-line px-2 py-1 hover:bg-raised disabled:cursor-not-allowed disabled:opacity-35">↶</button>
         <button type="button" onClick={onRedo} disabled={!canRedo} title="Redo (Ctrl/Cmd + Shift + Z)" aria-label="Redo" className="rounded border border-line px-2 py-1 hover:bg-raised disabled:cursor-not-allowed disabled:opacity-35">↷</button>
+        {document.mockup?.views.length ? <>
+          <span className="mx-1 h-5 border-l border-line" />
+          <label className="flex items-center gap-1 text-xs text-muted">View
+            <select aria-label="Active garment view" value={activeMockupView} onChange={(event) => { setActiveMockupView(event.target.value); setSelectedMockupGuideId(""); }} className="max-w-28 rounded border border-line bg-canvas px-2 py-1 text-xs text-ink">
+              {document.mockup.views.map((view) => <option key={view} value={view}>{view}</option>)}
+            </select>
+          </label>
+        </> : null}
         <span className="mx-1 h-5 border-l border-line" />
         <button type="button" onClick={addRectangle} className="rounded border border-line px-2 py-1 hover:bg-raised">Rectangle</button>
         <button type="button" onClick={addEllipse} className="rounded border border-line px-2 py-1 hover:bg-raised">Ellipse</button>
         <button type="button" onClick={addText} className="rounded border border-line px-2 py-1 hover:bg-raised">Text</button>
+        {document.mockup?.views.length ? <label className="flex items-center gap-1 text-xs text-muted">Selected artwork
+          <select aria-label="Selected artwork view" disabled={selectedIds.length !== 1} value={document.objects.find((item) => item.id === selectedIds[0])?.mockupView ?? "all"} onChange={(event) => {
+            if (selectedIds.length !== 1) return;
+            const targetView = event.target.value;
+            const nextObjects = documentRef.current.objects.map((item) => {
+              if (item.id !== selectedIds[0]) return item;
+              if (targetView === "all") { const { mockupView: _view, ...shared } = item; return shared as DocumentObject; }
+              return { ...item, mockupView: targetView } as DocumentObject;
+            });
+            applyLayout(nextObjects, targetView === "all" ? "Artwork shared across all views · unsaved" : `Artwork assigned to ${targetView} · unsaved`);
+          }} className="max-w-32 rounded border border-line bg-canvas px-2 py-1 text-xs text-ink disabled:opacity-40">
+            <option value="all">All views</option>
+            {document.mockup.views.map((view) => <option key={view} value={view}>{view}</option>)}
+          </select>
+        </label> : null}
         <input ref={imageInputRef} type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={handleImageImport} aria-label="Import image file" />
         <button type="button" onClick={() => imageInputRef.current?.click()} className="rounded border border-line px-2 py-1 hover:bg-raised">Import image</button>
         <span className="mx-1 h-5 border-l border-line" />
