@@ -8,6 +8,7 @@ import { createFabricImageObject, createFabricObject, renderDocumentObjects, sna
 import { saveProjectDocument } from "@/storage/indexeddb/projects";
 import { addImageAsset } from "@/storage/indexeddb/image-assets";
 import { buildPngExportPlan } from "@/engine/production/png-export";
+import { updateMockupGuideGeometry } from "@/engine/mockup/mockup-guides";
 
 function createId(): string {
   return crypto.randomUUID();
@@ -327,12 +328,7 @@ export function EditorCanvas({
     const guides = current.mockupGuides ?? [];
     const target = guides.find((guide) => guide.id === guideId);
     if (!target) return;
-    const nextGuide = { ...target, ...patch };
-    if (![nextGuide.x, nextGuide.y, nextGuide.width, nextGuide.height].every(Number.isFinite)) return;
-    nextGuide.x = Math.max(0, Math.min(current.pixelWidth - 1, nextGuide.x));
-    nextGuide.y = Math.max(0, Math.min(current.pixelHeight - 1, nextGuide.y));
-    nextGuide.width = Math.max(1, Math.min(current.pixelWidth - nextGuide.x, nextGuide.width));
-    nextGuide.height = Math.max(1, Math.min(current.pixelHeight - nextGuide.y, nextGuide.height));
+    const nextGuide = updateMockupGuideGeometry(target, patch, current.pixelWidth, current.pixelHeight);
     const next = { ...current, mockupGuides: guides.map((guide) => guide.id === guideId ? nextGuide : guide), updatedAt: Date.now() };
     documentRef.current = next;
     onDocumentChangeRef.current(next);
@@ -486,7 +482,7 @@ export function EditorCanvas({
         {document.mockupGuides?.length ? <button type="button" onClick={() => setMockupGuidesVisible((value) => !value)} aria-pressed={mockupGuidesVisible} title="Show or hide the non-printing areas from your mockup" className={`rounded border px-2 py-1 ${mockupGuidesVisible ? "border-accent text-accent" : "border-line text-muted"}`}>Mockup areas</button> : null}
         {selectedMockupGuide ? <>
           <span className="mx-1 h-5 border-l border-line" />
-          <span className="text-xs font-semibold text-accent">Area: {selectedMockupGuide.name}</span>
+          <label className="flex items-center gap-1 text-[10px] text-muted">Name<input aria-label="Mockup area name" maxLength={60} value={selectedMockupGuide.name} onChange={(event) => updateMockupGuide(selectedMockupGuide.id, { name: event.target.value })} className="w-28 rounded border border-line bg-canvas px-1 py-1 text-xs text-ink" /></label>
           <label className="flex items-center gap-1 text-[10px] text-muted">X<input aria-label="Mockup area X" type="number" min="0" max={document.pixelWidth - 1} value={Math.round(selectedMockupGuide.x)} onChange={(event) => updateMockupGuide(selectedMockupGuide.id, { x: Number(event.target.value) })} className="w-16 rounded border border-line bg-canvas px-1 py-1 text-xs text-ink" /></label>
           <label className="flex items-center gap-1 text-[10px] text-muted">Y<input aria-label="Mockup area Y" type="number" min="0" max={document.pixelHeight - 1} value={Math.round(selectedMockupGuide.y)} onChange={(event) => updateMockupGuide(selectedMockupGuide.id, { y: Number(event.target.value) })} className="w-16 rounded border border-line bg-canvas px-1 py-1 text-xs text-ink" /></label>
           <label className="flex items-center gap-1 text-[10px] text-muted">W<input aria-label="Mockup area width" type="number" min="1" max={document.pixelWidth} value={Math.round(selectedMockupGuide.width)} onChange={(event) => updateMockupGuide(selectedMockupGuide.id, { width: Number(event.target.value) })} className="w-16 rounded border border-line bg-canvas px-1 py-1 text-xs text-ink" /></label>
