@@ -16,7 +16,8 @@ export interface MockupPanelLayout {
   color: string;
 }
 
-export interface MockupPanelDefinition extends Omit<MockupPanelLayout, "width" | "height"> {\n  layoutWidth: number;\n  layoutHeight: number;
+export interface MockupPanelDefinition extends Omit<MockupPanelLayout, "width" | "height"> {
+  layoutWidth: number;\n  layoutHeight: number;
   id: string;
   name: string;
   role: string;
