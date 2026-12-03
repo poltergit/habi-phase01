@@ -39,6 +39,7 @@ export function ImageLabWorkspace() {
   }, []);
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     void refreshAssets().then((records) => {
       if (!sourceId && records.length) {
         const original = records.find((item) => !item.provenance) ?? records[0]!;
@@ -53,8 +54,11 @@ export function ImageLabWorkspace() {
     let active = true;
     let objectUrl: string | null = null;
     if (!sourceId) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setSource(null);
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setSourceUrl(null);
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setCandidates([]);
       return;
     }
@@ -85,7 +89,8 @@ export function ImageLabWorkspace() {
   useEffect(() => {
     if (!sourceUrl || !source) return;
     let cancelled = false;
-    // eslint-disable-next-line react-hooks/set-state-in-effect\n    setAnalyzing(true);
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setAnalyzing(true);
     const image = new Image();
     image.onload = () => {
       if (cancelled) return;
