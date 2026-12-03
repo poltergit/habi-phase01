@@ -8,6 +8,7 @@ import { ToolBar } from "@/components/panels/ToolBar";
 import { SideDock } from "@/components/panels/SideDock";
 import { NewProjectDialog } from "@/components/dialogs/NewProjectDialog";
 import { ShortcutsDialog } from "@/components/dialogs/ShortcutsDialog";
+import { GuideAssistant } from "@/components/application/GuideAssistant";
 import type { DocumentObject, DocumentObjectPatch, HabiDocument } from "@/engine/document/model";
 
 /** Application frame shared by the project browser and the editor. */
@@ -41,6 +42,7 @@ export function AppShell({
       <footer role="status" aria-live="polite" aria-atomic="true" className="flex min-h-[var(--hb-statusbar-h)] items-center border-t border-line bg-panel px-3 py-1 text-xs text-muted">
         {status ?? "Ready"}
       </footer>
+      <GuideAssistant editor={editor} />
       {newOpen && <NewProjectDialog />}
       {shortcutsOpen && <ShortcutsDialog />}
     </div>
