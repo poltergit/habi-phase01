@@ -8,6 +8,7 @@ type HabiFabricObject = FabricObject & {
   habiColorRole?: DocumentObject["colorRole"];
   habiPanelId?: DocumentObject["panelId"];
   habiMockupGuideId?: DocumentObject["mockupGuideId"];
+  habiMockupView?: DocumentObject["mockupView"];
 };
 
 export function getFabricTextOptions(object: TextObject) {
