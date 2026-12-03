@@ -11,12 +11,15 @@ import { useWorkspace } from "@/state/workspace-store";
 import type { Unit } from "@/types/project";
 
 const inputClass = "mt-1 min-h-10 w-full rounded-lg border border-line bg-raised px-3 py-2 text-sm text-ink";
-const starter = { name: "My apparel mockup", category: "T-shirts", description: "", width: "1920", height: "1920", unit: "px" as Unit, dpi: "300", views: "Front\nBack" };
+const starter = { name: "My apparel mockup", category: "T-shirts", description: "", garmentColor: "#f7f7f2", width: "1920", height: "1920", unit: "px" as Unit, dpi: "300", views: "Front\nBack" };
 type MockupPanelDraft = MockupPanelLayout & { id: string; name: string; visible: boolean };
 
-function silhouetteKind(category: string): "top" | "hoodie" | "pants" | "dress" | "cap" | "bag" | "shoe" {
+function silhouetteKind(category: string): "top" | "jersey" | "jacket" | "polo" | "hoodie" | "pants" | "dress" | "cap" | "bag" | "shoe" {
   const value = category.toLowerCase();
   if (/hood|sweatshirt/.test(value)) return "hoodie";
+  if (/jersey|teamwear|sportswear/.test(value)) return "jersey";
+  if (/jacket|outerwear|windbreaker|coat/.test(value)) return "jacket";
+  if (/polo/.test(value)) return "polo";
   if (/pant|short|trouser/.test(value)) return "pants";
   if (/dress|skirt/.test(value)) return "dress";
   if (/cap|hat|headwear/.test(value)) return "cap";
@@ -25,19 +28,22 @@ function silhouetteKind(category: string): "top" | "hoodie" | "pants" | "dress" 
   return "top";
 }
 
-function GarmentSilhouette({ category, view }: { category: string; view: string }) {
+function GarmentSilhouette({ category, view, garmentColor = "#f7f7f2" }: { category: string; view: string; garmentColor?: string }) {
   const kind = silhouetteKind(category);
   const side = /left|right|side|profile/i.test(view);
   const back = /back/i.test(view);
-  const common = { fill: "#d8dbe2", fillOpacity: 0.1, stroke: "#d8dbe2", strokeOpacity: 0.62, strokeWidth: 0.65, strokeLinejoin: "round" as const };
+  const common = { fill: garmentColor, fillOpacity: 0.96, stroke: "#aeb5c0", strokeOpacity: 0.95, strokeWidth: 0.8, strokeLinejoin: "round" as const };
   if (kind === "pants") return <g {...common}><path d="M29 12 H71 L68 48 L64 91 H48 L46 53 L43 91 H27 L32 48 Z" /><path d="M29 12 H71 M50 13 V51" fill="none" /></g>;
   if (kind === "dress") return <g {...common}><path d="M42 12 H58 L62 28 L72 38 L83 91 H17 L27 38 L38 28 Z" /><path d="M42 12 Q50 22 58 12" fill="none" /></g>;
   if (kind === "cap") return <g {...common}><path d="M20 53 Q23 20 50 18 Q77 20 80 53 Z" /><path d="M20 53 Q49 44 83 58 Q67 76 34 63 Z" /><path d="M50 19 V48" fill="none" /></g>;
   if (kind === "bag") return <g {...common}><rect x="22" y="34" width="56" height="57" rx="7" /><path d="M36 36 V28 Q36 12 50 12 Q64 12 64 28 V36" fill="none" /></g>;
   if (kind === "shoe") return <g {...common}><path d="M13 61 Q26 59 37 34 L51 42 Q57 57 76 61 Q88 64 88 79 H13 Z" /><path d="M13 72 H88 M39 43 L49 51 M47 39 L57 49" fill="none" /></g>;
   if (side) return <g {...common}><path d="M43 12 Q58 10 62 24 L68 37 L63 46 L70 91 H27 L34 48 L28 38 L35 24 Z" /><path d="M35 24 L18 48 L27 54 L39 38 M62 24 L78 48 L69 54 L58 38" fill="none" /></g>;
-  if (kind === "hoodie") return <g {...common}><path d="M39 15 Q50 2 61 15 L68 25 L82 36 L75 53 L68 48 L72 91 H28 L32 48 L25 53 L18 36 L32 25 Z" /><path d="M39 15 Q50 31 61 15 M43 26 L40 43 M57 26 L60 43 M42 58 V91 M58 58 V91" fill="none" /></g>;
-  return <g {...common}><path d="M38 13 Q50 23 62 13 L70 24 L84 36 L76 54 L67 48 L71 91 H29 L33 48 L24 54 L16 36 L30 24 Z" /><path d={back ? "M38 13 Q50 23 62 13 M50 23 V91" : "M38 13 Q50 23 62 13 M50 23 V91 M42 15 Q50 29 58 15"} fill="none" /></g>;
+  if (kind === "hoodie") return <g {...common}><path d="M39 15 Q50 2 61 15 L68 25 L82 36 L75 53 L68 48 L72 91 H28 L32 48 L25 53 L18 36 L32 25 Z" /><path d="M39 15 Q50 31 61 15 M43 26 L40 43 M57 26 L60 43 M42 58 Q50 64 58 58 L58 91 H42 Z" fill="none" /><path d="M42 58 Q50 64 58 58 M50 65 V73 M42 91 H58" fill="none" stroke="#aeb5c0" strokeWidth=".55" /></g>;
+  if (kind === "jersey") return <g {...common}><path d="M38 13 Q50 23 62 13 L72 23 L87 34 L78 56 L67 49 L71 91 H29 L33 49 L22 56 L13 34 L28 23 Z" /><path d="M38 13 Q50 26 62 13 M30 25 L39 38 M70 25 L61 38 M50 39 V91" fill="none" stroke="#aeb5c0" strokeWidth=".7" /><path d="M42 55 H58 V75 H42 Z" fill="none" stroke="#aeb5c0" strokeWidth=".55" /></g>;
+  if (kind === "jacket") return <g {...common}><path d="M38 13 Q50 23 62 13 L70 24 L84 36 L76 54 L67 48 L71 91 H29 L33 48 L24 54 L16 36 L30 24 Z" /><path d="M38 13 L45 27 L50 23 L55 27 L62 13 M50 23 V91 M35 58 H46 M54 58 H65 M42 15 L46 27 M58 15 L54 27" fill="none" stroke="#aeb5c0" strokeWidth=".7" /><circle cx="52" cy="38" r=".8" fill="#8b929c"/><circle cx="52" cy="50" r=".8" fill="#8b929c"/><circle cx="52" cy="62" r=".8" fill="#8b929c"/></g>;
+  if (kind === "polo") return <g {...common}><path d="M38 13 Q50 23 62 13 L70 24 L84 36 L76 54 L67 48 L71 91 H29 L33 48 L24 54 L16 36 L30 24 Z" /><path d="M38 13 L45 28 L50 23 L55 28 L62 13 M50 23 V39 M46 31 L50 39 L54 31" fill="none" stroke="#aeb5c0" strokeWidth=".7" /><circle cx="52" cy="33" r=".65" fill="#8b929c"/></g>;
+  return <g {...common}><path d="M38 13 Q50 23 62 13 L70 24 L84 36 L76 54 L67 48 L71 91 H29 L33 48 L24 54 L16 36 L30 24 Z" /><path d={back ? "M38 13 Q50 23 62 13 M50 23 V91" : "M38 13 Q50 23 62 13 M50 23 V91 M42 15 Q50 29 58 15"} fill="none" stroke="#aeb5c0" strokeWidth=".7" /></g>;
 }
 
 const starterPanels: MockupPanelDraft[] = ["Front Body", "Back Body", "Left Sleeve", "Right Sleeve", "Collar"].map((name, index) => ({
@@ -114,7 +120,7 @@ export default function MockupsPage() {
   async function saveTemplate(event: React.FormEvent) {
     event.preventDefault(); setError(null);
     const input = {
-      name: form.name, category: form.category, description: form.description,
+      name: form.name, category: form.category, description: form.description, garmentColor: form.garmentColor,
       width: Number(form.width), height: Number(form.height), unit: form.unit, dpi: Number(form.dpi),
       views: form.views.split("\n").map((value) => value.trim()).filter(Boolean),
       panelNames: panels.map((panel) => panel.name ?? "Design area"),
@@ -143,7 +149,7 @@ export default function MockupsPage() {
     setError(null);
     setEditingId(template.id);
     setForm({
-      name: template.name, category: template.category, description: template.description,
+      name: template.name, category: template.category, description: template.description, garmentColor: template.garmentColor ?? "#f7f7f2",
       width: String(template.width), height: String(template.height), unit: template.unit,
       dpi: String(template.dpi), views: template.views.join("\n"),
     });
@@ -193,7 +199,7 @@ export default function MockupsPage() {
         height: (panel.layoutHeight / 100) * document.pixelHeight,
         shape: panel.shape, color: panel.color,
       }));
-      const nextDocument = { ...document, panels: panelsForProject, activePanelId: panelsForProject[0]?.id ?? null, mockupGuides, mockup: { templateId: template.id, category: template.category, views: [...template.views] } };
+      const nextDocument = { ...document, panels: panelsForProject, activePanelId: panelsForProject[0]?.id ?? null, mockupGuides, mockup: { templateId: template.id, category: template.category, garmentColor: template.garmentColor ?? "#f7f7f2", views: [...template.views] } };
       await saveProjectDocument(project.id, nextDocument);
       useWorkspace.getState().openDocument({ id: project.id, name: project.name, width: project.width, height: project.height, unit: project.unit });
       router.push("/editor/" + project.id);
@@ -227,6 +233,7 @@ export default function MockupsPage() {
             <div className="grid content-start gap-4 sm:grid-cols-2">
               <label className="text-sm font-medium">Mockup name<input required maxLength={80} className={inputClass} value={form.name} onChange={(e) => set("name", e.target.value)} placeholder="e.g. Performance jersey layout" /></label>
               <label className="text-sm font-medium">Category<input required list="mockup-categories" maxLength={60} className={inputClass} value={form.category} onChange={(e) => set("category", e.target.value)} placeholder="Choose or type your own" /><datalist id="mockup-categories">{MOCKUP_CATEGORY_SUGGESTIONS.map((category) => <option key={category} value={category} />)}</datalist></label>
+              <label className="text-sm font-medium">Blank garment color<input aria-label="Blank garment base color" type="color" className="mt-1 h-10 w-full cursor-pointer rounded-lg border border-line bg-raised p-1" value={form.garmentColor} onChange={(e) => set("garmentColor", e.target.value)} /><span className="mt-1 block text-xs font-normal text-muted">Start with white, or choose a base color.</span></label>
               <label className="text-sm font-medium sm:col-span-2">Description <span className="font-normal text-muted">(optional)</span><input maxLength={500} className={inputClass} value={form.description} onChange={(e) => set("description", e.target.value)} placeholder="What is this mockup intended for?" /></label>
               <div className="grid grid-cols-2 gap-3 sm:col-span-2">
                 <label className="text-sm font-medium">Canvas width<input required type="number" min="1" max="20000" className={inputClass} value={form.width} onChange={(e) => set("width", e.target.value)} /></label>
@@ -248,7 +255,7 @@ export default function MockupsPage() {
                 else updatePanel(gesture.index, { width: gesture.width + dx, height: gesture.height + dy });
               }} onPointerUp={() => setGesture(null)} onPointerCancel={() => setGesture(null)} className="mt-3 max-h-[420px] w-full touch-none rounded-lg border border-line bg-[#15171b]">
                 <defs><pattern id="mockup-grid" width="5" height="5" patternUnits="userSpaceOnUse"><path d="M 5 0 L 0 0 0 5" fill="none" stroke="#ffffff" strokeOpacity=".07" strokeWidth=".15" /></pattern></defs>
-                <rect width="100" height="100" fill="url(#mockup-grid)" /><GarmentSilhouette category={form.category} view={currentView} />
+                <rect width="100" height="100" fill="url(#mockup-grid)" /><GarmentSilhouette category={form.category} view={currentView} garmentColor={form.garmentColor} />
                 {panels.map((panel, index) => {
                   if (!panel.visible) return null;
                   const common = { fill: panel.color, fillOpacity: selectedPanel === index ? 0.8 : 0.42, stroke: selectedPanel === index ? "#ffffff" : panel.color, strokeWidth: selectedPanel === index ? 0.9 : 0.35 };
@@ -298,7 +305,7 @@ export default function MockupsPage() {
 
       <section className="mt-9" aria-labelledby="saved-mockups-heading">
         <div className="flex flex-wrap items-end justify-between gap-3"><div><h2 id="saved-mockups-heading" className="text-xl font-semibold">Your mockup library</h2><p className="mt-1 text-sm text-muted">Reusable visual layouts you have created.</p></div><label className="text-xs text-muted">Filter category<select aria-label="Filter mockups by category" className="ml-2 min-h-9 rounded-lg border border-line bg-raised px-2 text-sm text-ink" value={categoryFilter} onChange={(e) => setCategoryFilter(e.target.value)}>{categories.map((category) => <option key={category}>{category}</option>)}</select></label></div>
-        {items === null ? <p role="status" className="mt-4 rounded-xl border border-line bg-panel p-6 text-sm text-muted">Loading your mockups…</p> : visibleItems.length === 0 ? <div className="mt-4 rounded-2xl border border-dashed border-line bg-panel px-5 py-10 text-center"><h3 className="font-semibold">No mockups in this view yet</h3><p className="mt-1 text-sm text-muted">Create one above. Add and arrange the areas that make sense for your product.</p></div> : <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{visibleItems.map((template) => <article key={template.id} className="rounded-2xl border border-line bg-panel p-4"><div className="flex items-start justify-between gap-3"><div className="min-w-0"><p className="text-xs font-semibold uppercase tracking-wider text-accent">{template.category}</p><h3 className="mt-1 truncate font-semibold">{template.name}</h3><p className="mt-1 text-xs leading-5 text-muted">{template.description || "Custom reusable visual layout"}</p></div><span aria-hidden="true" className="rounded-lg bg-raised px-2 py-1 text-lg">✳</span></div><div className="mt-4 overflow-hidden rounded-lg border border-line bg-[#15171b]"><svg viewBox="0 0 100 100" className="max-h-36 w-full" aria-hidden="true"><GarmentSilhouette category={template.category} view={template.views[0] ?? "Front"} />{(template.viewLayouts?.[template.views[0] ?? "Front"] ?? template.panels).filter((panel) => panel.visible !== false).map((panel) => <rect key={panel.id} x={panel.x ?? 5} y={panel.y ?? 5} width={panel.layoutWidth && panel.layoutWidth > 0 ? panel.layoutWidth : 25} height={panel.layoutHeight && panel.layoutHeight > 0 ? panel.layoutHeight : 25} rx="1.5" fill={panel.color ?? "#91a9ff"} fillOpacity=".65" />)}</svg></div><div className="mt-3 grid grid-cols-2 gap-2"><div className="rounded-lg bg-app p-2"><p className="text-[10px] uppercase tracking-wider text-muted">Canvas</p><p className="mt-1 text-sm font-medium">{template.width} × {template.height} {template.unit}</p></div><div className="rounded-lg bg-app p-2"><p className="text-[10px] uppercase tracking-wider text-muted">Setup</p><p className="mt-1 text-sm font-medium">{template.views.length} views · {(template.viewLayouts?.[template.views[0] ?? "Front"] ?? template.panels).length} areas on first view</p></div></div><div className="mt-4 flex gap-2"><button type="button" disabled={busy} onClick={() => void createProjectFromTemplate(template)} className="min-h-10 flex-1 rounded-full bg-accent px-3 text-xs font-semibold text-[var(--hb-accent-ink)] disabled:opacity-50">Use mockup</button><button type="button" onClick={() => editTemplate(template)} className="min-h-10 rounded-full border border-line px-3 text-xs text-muted hover:bg-raised">Edit</button><button type="button" onClick={() => void removeTemplate(template)} aria-label={"Delete " + template.name} className="min-h-10 rounded-full border border-line px-3 text-xs text-muted hover:border-[var(--hb-danger)]/60 hover:text-[var(--hb-danger)]">Delete</button></div></article>)}</div>}
+        {items === null ? <p role="status" className="mt-4 rounded-xl border border-line bg-panel p-6 text-sm text-muted">Loading your mockups…</p> : visibleItems.length === 0 ? <div className="mt-4 rounded-2xl border border-dashed border-line bg-panel px-5 py-10 text-center"><h3 className="font-semibold">No mockups in this view yet</h3><p className="mt-1 text-sm text-muted">Create one above. Add and arrange the areas that make sense for your product.</p></div> : <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{visibleItems.map((template) => <article key={template.id} className="rounded-2xl border border-line bg-panel p-4"><div className="flex items-start justify-between gap-3"><div className="min-w-0"><p className="text-xs font-semibold uppercase tracking-wider text-accent">{template.category}</p><h3 className="mt-1 truncate font-semibold">{template.name}</h3><p className="mt-1 text-xs leading-5 text-muted">{template.description || "Custom reusable visual layout"}</p></div><span aria-hidden="true" className="rounded-lg bg-raised px-2 py-1 text-lg">✳</span></div><div className="mt-4 overflow-hidden rounded-lg border border-line bg-[#15171b]"><svg viewBox="0 0 100 100" className="max-h-36 w-full" aria-hidden="true"><GarmentSilhouette category={template.category} view={template.views[0] ?? "Front"} garmentColor={template.garmentColor ?? "#f7f7f2"} />{(template.viewLayouts?.[template.views[0] ?? "Front"] ?? template.panels).filter((panel) => panel.visible !== false).map((panel) => <rect key={panel.id} x={panel.x ?? 5} y={panel.y ?? 5} width={panel.layoutWidth && panel.layoutWidth > 0 ? panel.layoutWidth : 25} height={panel.layoutHeight && panel.layoutHeight > 0 ? panel.layoutHeight : 25} rx="1.5" fill={panel.color ?? "#91a9ff"} fillOpacity=".65" />)}</svg></div><div className="mt-3 grid grid-cols-2 gap-2"><div className="rounded-lg bg-app p-2"><p className="text-[10px] uppercase tracking-wider text-muted">Canvas</p><p className="mt-1 text-sm font-medium">{template.width} × {template.height} {template.unit}</p></div><div className="rounded-lg bg-app p-2"><p className="text-[10px] uppercase tracking-wider text-muted">Setup</p><p className="mt-1 text-sm font-medium">{template.views.length} views · {(template.viewLayouts?.[template.views[0] ?? "Front"] ?? template.panels).length} areas on first view</p></div></div><div className="mt-4 flex gap-2"><button type="button" disabled={busy} onClick={() => void createProjectFromTemplate(template)} className="min-h-10 flex-1 rounded-full bg-accent px-3 text-xs font-semibold text-[var(--hb-accent-ink)] disabled:opacity-50">Use mockup</button><button type="button" onClick={() => editTemplate(template)} className="min-h-10 rounded-full border border-line px-3 text-xs text-muted hover:bg-raised">Edit</button><button type="button" onClick={() => void removeTemplate(template)} aria-label={"Delete " + template.name} className="min-h-10 rounded-full border border-line px-3 text-xs text-muted hover:border-[var(--hb-danger)]/60 hover:text-[var(--hb-danger)]">Delete</button></div></article>)}</div>}
       </section>
     </div>
   );
