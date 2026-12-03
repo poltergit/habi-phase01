@@ -165,7 +165,7 @@ test("assigns semantic garment roles and switches saved colorways", async ({ pag
   await page.getByRole("main").getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.locator('span[role="status"]')).toHaveText("Saved on this device");
   const saved = await page.evaluate(async () => {
-    const db = await new Promise<IDBDatabase>((resolve, reject) => { const request = indexedDB.open("habi", 3); request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error); });
+    const db = await new Promise<IDBDatabase>((resolve, reject) => { const request = indexedDB.open("habi", 4); request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error); });
     const json = await new Promise<string>((resolve, reject) => { const tx = db.transaction("projects", "readonly"); const request = tx.objectStore("projects").getAll(); request.onsuccess = () => { const record = request.result.find((item: { name: string; documentJson?: string }) => item.name === "Colorway Study"); if (!record?.documentJson) { reject(new Error("Saved document not found")); return; } resolve(record.documentJson); }; request.onerror = () => reject(request.error); });
     db.close(); return JSON.parse(json) as { activeColorwayId: string; colorways: Array<{ id: string; name: string }>; objects: Array<{ colorRole?: string; fill?: string }> };
   });
@@ -190,7 +190,7 @@ test("generates editable player name and number artwork and persists its kit rec
   await page.getByRole("main").getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.locator('span[role="status"]')).toHaveText("Saved on this device");
   const saved = await page.evaluate(async () => {
-    const db = await new Promise<IDBDatabase>((resolve, reject) => { const request = indexedDB.open("habi", 3); request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error); });
+    const db = await new Promise<IDBDatabase>((resolve, reject) => { const request = indexedDB.open("habi", 4); request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error); });
     const json = await new Promise<string>((resolve, reject) => { const tx = db.transaction("projects", "readonly"); const request = tx.objectStore("projects").getAll(); request.onsuccess = () => { const record = request.result.find((item: { name: string; documentJson?: string }) => item.name === "Player Kit Study"); if (!record?.documentJson) { reject(new Error("Saved document not found")); return; } resolve(record.documentJson); }; request.onerror = () => reject(request.error); });
     db.close(); return JSON.parse(json) as { playerKits: Array<{ playerName: string; number: string; objectIds: string[] }>; objects: Array<{ id: string; type: string; text?: string; colorRole?: string }> };
   });
@@ -220,7 +220,7 @@ test("creates measured garment panel records and persists their specifications",
   await expect(page.locator('span[role="status"]')).toHaveText("Saved on this device");
   const saved = await page.evaluate(async () => {
     const db = await new Promise<IDBDatabase>((resolve, reject) => {
-      const request = indexedDB.open("habi", 3);
+      const request = indexedDB.open("habi", 4);
       request.onsuccess = () => resolve(request.result);
       request.onerror = () => reject(request.error);
     });
