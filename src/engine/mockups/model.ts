@@ -32,6 +32,7 @@ export interface MockupTemplate {
   name: string;
   category: string;
   description: string;
+  garmentColor: string;
   width: number;
   height: number;
   unit: Unit;
@@ -48,6 +49,7 @@ export interface CreateMockupInput {
   name: string;
   category: string;
   description?: string;
+  garmentColor?: string;
   width: number;
   height: number;
   unit: Unit;
@@ -65,6 +67,7 @@ export function validateMockupInput(input: CreateMockupInput): string[] {
   const errors: string[] = [];
   if (!input.name.trim() || input.name.trim().length > 80) errors.push("Give your mockup a name (1–80 characters).");
   if (!input.category.trim() || input.category.trim().length > 60) errors.push("Enter a category (1–60 characters).");
+  if (input.garmentColor !== undefined && !/^#[0-9a-f]{6}$/i.test(input.garmentColor)) errors.push("Choose a valid garment base color.");
   if (!Number.isFinite(input.width) || input.width <= 0 || input.width > 20000) errors.push("Width must be between 0 and 20,000.");
   if (!Number.isFinite(input.height) || input.height <= 0 || input.height > 20000) errors.push("Height must be between 0 and 20,000.");
   if (!Number.isFinite(input.dpi) || input.dpi < 72 || input.dpi > 1200) errors.push("Resolution must be between 72 and 1200 DPI.");
@@ -129,6 +132,7 @@ export function createMockupTemplate(input: CreateMockupInput, now = Date.now(),
   }));
   return {
     id, name: input.name.trim(), category: input.category.trim(),
+    garmentColor: input.garmentColor ?? "#f7f7f2",
     description: (input.description ?? "").trim().slice(0, 500),
     width: input.width, height: input.height, unit: input.unit, dpi: input.dpi,
     views,
