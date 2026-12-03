@@ -63,7 +63,8 @@ function validateObject(value: unknown): value is DocumentObject {
     && typeof value.visible === "boolean"
     && typeof value.locked === "boolean"
     && (value.colorRole === undefined || GARMENT_COLOR_ROLES.includes(value.colorRole as (typeof GARMENT_COLOR_ROLES)[number]))
-    && (value.panelId === undefined || isNonEmptyString(value.panelId));
+    && (value.panelId === undefined || isNonEmptyString(value.panelId))
+    && (value.mockupGuideId === undefined || isNonEmptyString(value.mockupGuideId));
 
   if (!baseValid) return false;
 
@@ -247,6 +248,7 @@ export function assertValidDocument(value: unknown): asserts value is HabiDocume
     patternIds.add(pattern.id);
   }
   const panelIds = new Set((value.panels as GarmentPanel[]).map((panel) => panel.id));
+  const mockupGuideIds = new Set(((value.mockupGuides ?? []) as DocumentMockupGuide[]).map((guide) => guide.id));
   const objectIds = new Set<string>();
   for (const object of value.objects as DocumentObject[]) {
     if (objectIds.has(object.id)) throw new DocumentFormatError("Object IDs must be unique.");
@@ -254,6 +256,7 @@ export function assertValidDocument(value: unknown): asserts value is HabiDocume
       throw new DocumentFormatError("Every object must reference an existing layer.");
     }
     if (object.panelId !== undefined && !panelIds.has(object.panelId)) throw new DocumentFormatError("Every panel-assigned object must reference an existing garment panel.");
+    if (object.mockupGuideId !== undefined && !mockupGuideIds.has(object.mockupGuideId)) throw new DocumentFormatError("Every mockup-assigned object must reference an existing mockup area.");
     objectIds.add(object.id);
   }
 }
