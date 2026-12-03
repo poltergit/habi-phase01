@@ -14,6 +14,15 @@ describe("mockup templates", () => {
     expect(template.views).toEqual(["Front", "Back"]);
     expect(template.panels.map((panel) => panel.name)).toEqual(["Front body", "Back body", "Sleeves"]);
     expect(template.panels.every((panel) => panel.width === null && panel.height === null)).toBe(true);
+    expect(template.panels[0]).toMatchObject({ x: 5, y: 5, width: 27, height: 27, shape: "rounded" });
+  });
+
+  it("persists custom visual panel geometry and shape", () => {
+    const template = createMockupTemplate({
+      ...valid,
+      panelLayouts: [{ x: 12, y: 18, width: 30, height: 40, shape: "ellipse", color: "#abcdef" }, ...valid.panelNames.slice(1).map((_, index) => ({ x: 5 + index * 30, y: 5, width: 20, height: 20, shape: "diamond" as const, color: "#123456" }))],
+    }, 123, "mockup-visual");
+    expect(template.panels[0]).toMatchObject({ x: 12, y: 18, width: 30, height: 40, shape: "ellipse", color: "#abcdef" });
   });
 
   it("removes duplicate view and panel names without inventing measurements", () => {
@@ -25,6 +34,11 @@ describe("mockup templates", () => {
 
   it("rejects missing category, dimensions, views, and panels", () => {
     expect(validateMockupInput({ ...valid, category: "", width: 0, views: [], panelNames: [] })).toHaveLength(4);
+  });
+
+  it("rejects visual panels that overflow the artboard", () => {
+    const layouts = valid.panelNames.map(() => ({ x: 90, y: 0, width: 20, height: 20, shape: "rectangle" as const, color: "#ffffff" }));
+    expect(validateMockupInput({ ...valid, panelLayouts: layouts })).toContain("One or more visual panel layouts are outside the mockup canvas or invalid.");
   });
 
   it("allows arbitrary user-defined categories", () => {
