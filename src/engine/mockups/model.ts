@@ -41,6 +41,8 @@ export interface MockupTemplate {
   panels: MockupPanelDefinition[];
   /** Independent design-area layouts keyed by the view name. Missing entries use the legacy panels layout. */
   viewLayouts?: Record<string, MockupPanelDefinition[]>;
+  /** User-supplied blank garment photography or render, stored per view as a data URL. */
+  viewImages?: Record<string, string>;
   createdAt: number;
   updatedAt: number;
 }
@@ -58,6 +60,7 @@ export interface CreateMockupInput {
   panelNames: string[];
   panelLayouts?: MockupPanelLayout[];
   viewLayouts?: Record<string, { panelNames: string[]; panelLayouts: MockupPanelLayout[] }>;
+  viewImages?: Record<string, string>;
 }
 
 const DEFAULT_PANEL_COLORS = ["#91a9ff", "#80cdb9", "#e5b66d", "#d99ac8", "#8db9df", "#c4b2f0"];
@@ -79,6 +82,12 @@ export function validateMockupInput(input: CreateMockupInput): string[] {
     || layout.x + layout.width > 100 || layout.y + layout.height > 100
     || !SHAPES.includes(layout.shape) || !/^#[0-9a-f]{6}$/i.test(layout.color) || (layout.visible !== undefined && typeof layout.visible !== "boolean")))) {
     errors.push("One or more visual panel layouts are outside the mockup canvas or invalid.");
+  }
+  if (input.viewImages) {
+    for (const [view, image] of Object.entries(input.viewImages)) {
+      if (!input.views.includes(view)) errors.push(`Image provided for unknown view "${view}".`);
+      if (typeof image !== "string" || !/^data:image\/(png|jpeg|webp);base64,/.test(image) || image.length > 12_000_000) errors.push(`The ${view} garment image must be PNG, JPEG, or WebP and under 9 MB.`);
+    }
   }
   if (input.viewLayouts) {
     for (const [view, layout] of Object.entries(input.viewLayouts)) {
@@ -138,6 +147,7 @@ export function createMockupTemplate(input: CreateMockupInput, now = Date.now(),
     views,
     panels: viewLayouts[views[0]!] ?? buildPanels(names, input.panelLayouts ?? [], 0),
     viewLayouts,
+    viewImages: input.viewImages ? { ...input.viewImages } : {},
     createdAt: now, updatedAt: now,
   };
 }
