@@ -1,11 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ChangeEvent } from "react";
 import { ActiveSelection, Canvas, StaticCanvas, type FabricObject } from "fabric";
 import type { DocumentObject, HabiDocument } from "@/engine/document/model";
 import { alignObjects, distributeObjects, snapPosition } from "@/engine/layout/smart-layout";
-import { createFabricObject, renderDocumentObjects, snapshotDocumentFromCanvas } from "@/engine/canvas/fabric-adapter";
+import { createFabricImageObject, createFabricObject, renderDocumentObjects, snapshotDocumentFromCanvas } from "@/engine/canvas/fabric-adapter";
 import { saveProjectDocument } from "@/storage/indexeddb/projects";
+import { addImageAsset } from "@/storage/indexeddb/image-assets";
 import { buildPngExportPlan } from "@/engine/production/png-export";
 
 function createId(): string {
@@ -33,6 +34,7 @@ export function EditorCanvas({
 }) {
   const stageRef = useRef<HTMLDivElement>(null);
   const elementRef = useRef<HTMLCanvasElement>(null);
+  const imageInputRef = useRef<HTMLInputElement>(null);
   const fabricRef = useRef<Canvas | null>(null);
   const documentRef = useRef(document);
   const layersRef = useRef(document.layers);
@@ -83,21 +85,25 @@ export function EditorCanvas({
     const canvas = fabricRef.current;
     if (!canvas) return;
     const selectionToRestore = selectedIds;
+    let cancelled = false;
     isSyncingRef.current = true;
-    try {
-      canvas.clear();
-      canvas.backgroundColor = document.background.type === "solid" ? document.background.color : "transparent";
-      renderDocumentObjects(canvas, document);
+    canvas.clear();
+    canvas.backgroundColor = document.background.type === "solid" ? document.background.color : "transparent";
+    void renderDocumentObjects(canvas, document).then(() => {
+      if (cancelled) return;
       const restored = selectionToRestore
         .map((id) => canvas.getObjects().find((item) => (item as typeof item & { habiId?: string }).habiId === id))
         .filter((item): item is FabricObject => Boolean(item));
       if (restored.length === 1) canvas.setActiveObject(restored[0]!);
       else if (restored.length > 1) canvas.setActiveObject(new ActiveSelection(restored, { canvas }));
       canvas.requestRenderAll();
-    } finally {
-      isSyncingRef.current = false;
-    }
-    setMessage("Unsaved changes");
+      setMessage("Unsaved changes");
+    }).catch((error: unknown) => {
+      if (!cancelled) setMessage(error instanceof Error ? error.message : "Could not render an image asset.");
+    }).finally(() => {
+      if (!cancelled) isSyncingRef.current = false;
+    });
+    return () => { cancelled = true; };
   }, [document.layers, document.objects, document.background, document, selectedIds]);
 
   useEffect(() => {
@@ -112,7 +118,11 @@ export function EditorCanvas({
       enableRetinaScaling: true,
     });
     fabricRef.current = canvas;
-    renderDocumentObjects(canvas, document);
+    void renderDocumentObjects(canvas, document).then(() => {
+      if (fabricRef.current === canvas) canvas.requestRenderAll();
+    }).catch((error: unknown) => {
+      setMessage(error instanceof Error ? error.message : "Could not render an image asset.");
+    });
     syncedObjectsRef.current = document.objects;
     layersRef.current = document.layers;
 
@@ -237,6 +247,61 @@ export function EditorCanvas({
     setMessage("Unsaved changes");
   }, []);
 
+  const handleImageImport = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.currentTarget.files?.[0];
+    event.currentTarget.value = "";
+    if (!file) return;
+
+    const startingDocumentId = documentRef.current.id;
+    try {
+      const metadata = await addImageAsset(file);
+      if (documentRef.current.id !== startingDocumentId) return;
+      const current = documentRef.current;
+      const layer = current.layers.find((item) => item.id === activeLayerId) ?? current.layers[0];
+      const canvas = fabricRef.current;
+      if (!layer || !canvas) throw new Error("Open a document layer before importing an image.");
+
+      const scale = Math.min(
+        1,
+        (current.pixelWidth * 0.6) / metadata.sourceWidth,
+        (current.pixelHeight * 0.6) / metadata.sourceHeight,
+      );
+      const width = Math.max(1, metadata.sourceWidth * scale);
+      const height = Math.max(1, metadata.sourceHeight * scale);
+      const object: DocumentObject = {
+        id: createId(),
+        layerId: layer.id,
+        name: metadata.name,
+        type: "image",
+        x: Math.max(0, (current.pixelWidth - width) / 2),
+        y: Math.max(0, (current.pixelHeight - height) / 2),
+        width,
+        height,
+        rotation: 0,
+        opacity: 1,
+        visible: true,
+        locked: false,
+        assetId: metadata.id,
+        mimeType: metadata.mimeType,
+        sourceWidth: metadata.sourceWidth,
+        sourceHeight: metadata.sourceHeight,
+      };
+      const rendered = await createFabricImageObject(object, layer.opacity, layer.locked);
+      if (documentRef.current.id !== startingDocumentId) return;
+      canvas.add(rendered);
+      canvas.setActiveObject(rendered);
+      canvas.requestRenderAll();
+      const next = { ...documentRef.current, objects: [...documentRef.current.objects, object], updatedAt: Date.now() };
+      documentRef.current = next;
+      syncedObjectsRef.current = next.objects;
+      onDocumentChangeRef.current(next);
+      onSelectionChangeRef.current?.(object);
+      setMessage("Image imported · unsaved");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Could not import this image.");
+    }
+  };
+
   const applyLayout = (objects: DocumentObject[], label: string) => {
     const next = { ...documentRef.current, objects, updatedAt: Date.now() };
     documentRef.current = next;
@@ -299,7 +364,7 @@ export function EditorCanvas({
     });
   };
 
-  const exportPng = () => {
+  const exportPng = async () => {
     const current = documentRef.current;
     const plan = buildPngExportPlan(current);
     if (!plan.ready) {
@@ -316,14 +381,7 @@ export function EditorCanvas({
     });
 
     try {
-      for (const layer of [...current.layers].reverse()) {
-        if (!layer.visible) continue;
-        for (const object of current.objects) {
-          if (object.layerId !== layer.id || !object.visible) continue;
-          const rendered = createFabricObject(object, layer.opacity, layer.locked);
-          if (rendered) exportCanvas.add(rendered);
-        }
-      }
+      await renderDocumentObjects(exportCanvas as unknown as Canvas, current);
       exportCanvas.renderAll();
       const dataUrl = exportCanvas.toDataURL({ format: "png", multiplier: 1 });
       const anchor = window.document.createElement("a");
@@ -366,6 +424,8 @@ export function EditorCanvas({
         <button type="button" onClick={addRectangle} className="rounded border border-line px-2 py-1 hover:bg-raised">Rectangle</button>
         <button type="button" onClick={addEllipse} className="rounded border border-line px-2 py-1 hover:bg-raised">Ellipse</button>
         <button type="button" onClick={addText} className="rounded border border-line px-2 py-1 hover:bg-raised">Text</button>
+        <input ref={imageInputRef} type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={handleImageImport} aria-label="Import image file" />
+        <button type="button" onClick={() => imageInputRef.current?.click()} className="rounded border border-line px-2 py-1 hover:bg-raised">Import image</button>
         <span className="mx-1 h-5 border-l border-line" />
         <button type="button" onClick={() => setSnapEnabled((value) => !value)} aria-pressed={snapEnabled} title="Snap objects to canvas and artwork" className={`rounded border px-2 py-1 ${snapEnabled ? "border-accent text-accent" : "border-line text-muted"}`}>Snap {snapEnabled ? "On" : "Off"}</button>
         <button type="button" onClick={() => setGuidesEnabled((value) => !value)} aria-pressed={guidesEnabled} title="Show or hide temporary alignment guides" className={`rounded border px-2 py-1 ${guidesEnabled ? "border-accent text-accent" : "border-line text-muted"}`}>Guides</button>
