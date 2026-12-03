@@ -142,4 +142,4 @@ Do not label reconstructed or vector-approximated content as an exact original. 
 
 - Phase 00 audit: completed for the current repository snapshot.
 - Phase 01: IndexedDB image asset storage, source/thumbnail records, import validation, metadata CRUD, asynchronous Fabric rendering, editor image import, and native-size PNG rendering integration are implemented. Assets are stored locally and referenced by document object IDs; missing assets fail visibly rather than disappearing.
-- Image Lab UI and automatic analysis are not implemented yet.
+- Phase 02: initial Image Lab route and workspace are implemented with local-library source selection, original-reference preview, automatic contrast-based connected-region proposals, candidate bounds, and source-pixel rectangular crop extraction saved as traceable derived assets. This is an exploratory proposal engine, not semantic segmentation; masks, OCR, texture classification, and model-based extraction remain future work.
