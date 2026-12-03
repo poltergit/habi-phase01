@@ -23,5 +23,7 @@ describe("image asset validation", () => {
   it("sanitizes display names without changing the original asset bytes", () => {
     expect(getImageAssetDisplayName("../kit:front?.png")).toBe("..-kitfront.png");
     expect(getImageAssetDisplayName("   ")).toBe("Untitled image");
+    expect(getImageAssetDisplayName("bad\\u0000name.png")).toBe("badname.png");
+    expect(getImageAssetDisplayName("x".repeat(140))).toHaveLength(120);
   });
 });
