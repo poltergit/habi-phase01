@@ -255,7 +255,7 @@ test("provides a clear and keyboard-accessible starting point", async ({ page })
   await expect(page.getByRole("heading", { name: "Prepare your artwork" })).toBeVisible();
   await expect(page.getByRole("list", { name: "Image preparation steps" })).toBeVisible();
   await expect(page.getByRole("region", { name: "Image preview" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Choose an image" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Choose an image", exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Choose the part you need" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Save your result" })).toBeVisible();
 });
