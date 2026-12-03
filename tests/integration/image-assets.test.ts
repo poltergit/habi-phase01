@@ -42,6 +42,31 @@ describe("image asset storage", () => {
     }]);
   });
 
+
+  it("persists segmented-source provenance for transparent derivatives", async () => {
+    const record: ImageAssetRecord = {
+      id: "asset-transparent-provenance",
+      name: "logo-cutout.png",
+      mimeType: "image/png",
+      sourceWidth: 320,
+      sourceHeight: 180,
+      fileSize: 12,
+      createdAt: 200,
+      provenance: {
+        sourceAssetId: "original-reference",
+        extractionMethod: "border-connected-background-removal",
+        fidelity: "segmented-source-pixels",
+      },
+      source: new NodeBlob(["transparent-png"], { type: "image/png" }),
+      thumbnail: new NodeBlob(["thumbnail"], { type: "image/png" }),
+    };
+
+    await withStore(IMAGE_ASSET_STORE, "readwrite", (store) => store.put(record));
+
+    expect((await getImageAsset(record.id))?.provenance).toEqual(record.provenance);
+    expect((await listImageAssets()).find((asset) => asset.id === record.id)?.provenance).toEqual(record.provenance);
+  });
+
   it("deletes an asset without affecting other records", async () => {
     const makeRecord = (id: string): ImageAssetRecord => ({
       id,
