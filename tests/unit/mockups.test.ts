@@ -22,7 +22,7 @@ describe("mockup templates", () => {
       ...valid,
       panelLayouts: [{ x: 12, y: 18, width: 30, height: 40, shape: "ellipse", color: "#abcdef" }, ...valid.panelNames.slice(1).map((_, index) => ({ x: 5 + index * 30, y: 5, width: 20, height: 20, shape: "diamond" as const, color: "#123456" }))],
     }, 123, "mockup-visual");
-    expect(template.panels[0]).toMatchObject({ x: 12, y: 18, width: 30, height: 40, shape: "ellipse", color: "#abcdef" });
+    expect(template.panels[0]).toMatchObject({ x: 12, y: 18, layoutWidth: 30, layoutHeight: 40, width: null, height: null, shape: "ellipse", color: "#abcdef" });
   });
 
   it("removes duplicate view and panel names without inventing measurements", () => {

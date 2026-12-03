@@ -16,7 +16,7 @@ export interface MockupPanelLayout {
   color: string;
 }
 
-export interface MockupPanelDefinition extends MockupPanelLayout {
+export interface MockupPanelDefinition extends Omit<MockupPanelLayout, "width" | "height"> {\n  layoutWidth: number;\n  layoutHeight: number;
   id: string;
   name: string;
   role: string;
@@ -102,7 +102,7 @@ export function createMockupTemplate(input: CreateMockupInput, now = Date.now(),
       const layout = input.panelLayouts?.[index] ?? defaultLayout(index);
       return {
         id: `${id}-panel-${index + 1}`, name, role: "custom", width: null, height: null,
-        ...layout,
+        x: layout.x, y: layout.y, layoutWidth: layout.width, layoutHeight: layout.height, shape: layout.shape, color: layout.color,
       };
     }),
     createdAt: now, updatedAt: now,
