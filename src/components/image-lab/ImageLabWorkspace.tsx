@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
 import Link from "next/link";
-import Image as NextImage from "next/image";
+import NextImage from "next/image";
 import type { ImageAssetMetadata } from "@/engine/assets/image-asset";
 import type { ImageCandidate } from "@/engine/image-lab/analysis";
 import { analyzeImageRegions } from "@/engine/image-lab/analysis";
