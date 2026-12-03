@@ -577,7 +577,7 @@ export function EditorCanvas({
         <canvas ref={elementRef} aria-label="Design canvas" />
         {mockupGuidesVisible && document.mockupGuides?.length ? (
           <svg aria-label="Selectable non-printing mockup layout guides" className="pointer-events-none absolute inset-0 z-[9] h-full w-full" role="group">
-            {document.mockupGuides.map((guide) => {
+            {document.mockupGuides.filter((guide) => !guide.mockupView || guide.mockupView === activeMockupView).map((guide) => {
               const left = viewportTransform[4] + guide.x * viewportTransform[0];
               const top = viewportTransform[5] + guide.y * viewportTransform[3];
               const width = guide.width * viewportTransform[0];
