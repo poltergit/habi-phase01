@@ -151,7 +151,18 @@ export type DocumentBackground =
   | { type: "transparent" }
   | { type: "solid"; color: string };
 
-export interface DocumentMockupGuide {\n  id: string;\n  name: string;\n  x: number;\n  y: number;\n  width: number;\n  height: number;\n  shape: "rectangle" | "rounded" | "ellipse" | "diamond";\n  color: string;\n}\n\nexport interface DocumentMockupReference {
+export interface DocumentMockupGuide {
+  id: string;
+  name: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  shape: "rectangle" | "rounded" | "ellipse" | "diamond";
+  color: string;
+}
+
+export interface DocumentMockupReference {
   templateId: string;
   category: string;
   views: string[];
@@ -179,7 +190,9 @@ export interface HabiDocument {
   colorways: DocumentColorway[];
   activeColorwayId: string;
   /** Source reusable mockup setup, when this project was created from Mockup Studio. */
-  mockup?: DocumentMockupReference;\n  /** Non-printing visual guides copied from the source mockup template. */\n  mockupGuides?: DocumentMockupGuide[];
+  mockup?: DocumentMockupReference;
+  /** Non-printing visual guides copied from the source mockup template. */
+  mockupGuides?: DocumentMockupGuide[];
   createdAt: number;
   updatedAt: number;
 }

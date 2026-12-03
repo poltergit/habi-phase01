@@ -1,188 +1,478 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { MOCKUP_CATEGORY_SUGGESTIONS, validateMockupInput, type MockupPanelLayout, type MockupPanelShape, type MockupTemplate } from "@/engine/mockups/model";
-import { createMockup, deleteMockup, listMockups } from "@/storage/indexeddb/mockups";
-import { createProject, getProjectDocument, saveProjectDocument } from "@/storage/indexeddb/projects";
-import { createGarmentPanel } from "@/engine/apparel/garment-panels";
-import { useWorkspace } from "@/state/workspace-store";
-import type { Unit } from "@/types/project";
+import { useCallback, useEffect, useRef, useState, type ChangeEvent } from "react";
+import { ActiveSelection, Canvas, StaticCanvas, type FabricObject } from "fabric";
+import type { DocumentObject, HabiDocument } from "@/engine/document/model";
+import { alignObjects, distributeObjects, snapPosition } from "@/engine/layout/smart-layout";
+import { createFabricImageObject, createFabricObject, renderDocumentObjects, snapshotDocumentFromCanvas } from "@/engine/canvas/fabric-adapter";
+import { saveProjectDocument } from "@/storage/indexeddb/projects";
+import { addImageAsset } from "@/storage/indexeddb/image-assets";
+import { buildPngExportPlan } from "@/engine/production/png-export";
 
-const inputClass = "mt-1 min-h-10 w-full rounded-lg border border-line bg-raised px-3 py-2 text-sm text-ink";
-const starter = { name: "My apparel mockup", category: "T-shirts", description: "", width: "1920", height: "1920", unit: "px" as Unit, dpi: "300", views: "Front\nBack" };
-type MockupPanelDraft = MockupPanelLayout & { id: string; name: string };
-const starterPanels: MockupPanelDraft[] = ["Front Body", "Back Body", "Left Sleeve", "Right Sleeve", "Collar"].map((name, index) => ({
-  id: `draft-${index + 1}`, name, x: 5 + (index % 3) * 32, y: 5 + Math.floor(index / 3) * 32,
-  width: 27, height: 27, shape: "rounded" as MockupPanelShape,
-  color: ["#91a9ff", "#80cdb9", "#e5b66d", "#d99ac8", "#8db9df"][index]!,
-}));
+function createId(): string {
+  return crypto.randomUUID();
+}
 
-export default function MockupsPage() {
-  const router = useRouter();
-  const [items, setItems] = useState<MockupTemplate[] | null>(null);
-  const [form, setForm] = useState(starter);
-  const [panels, setPanels] = useState<MockupPanelDraft[]>(starterPanels);
-  const [selectedPanel, setSelectedPanel] = useState(0);
-  const [newPanelName, setNewPanelName] = useState("");
-  const [categoryFilter, setCategoryFilter] = useState("All categories");
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [expanded, setExpanded] = useState(true);
+export function EditorCanvas({
+  document,
+  onDocumentChange,
+  activeLayerId,
+  onSelectionChange,
+  canUndo = false,
+  canRedo = false,
+  onUndo,
+  onRedo,
+}: {
+  document: HabiDocument;
+  onDocumentChange: (document: HabiDocument) => void;
+  activeLayerId?: string;
+  onSelectionChange?: (object: DocumentObject | null) => void;
+  canUndo?: boolean;
+  canRedo?: boolean;
+  onUndo?: () => void;
+  onRedo?: () => void;
+}) {
+  const stageRef = useRef<HTMLDivElement>(null);
+  const elementRef = useRef<HTMLCanvasElement>(null);
+  const imageInputRef = useRef<HTMLInputElement>(null);
+  const fabricRef = useRef<Canvas | null>(null);
+  const documentRef = useRef(document);
+  const layersRef = useRef(document.layers);
+  const syncedObjectsRef = useRef(document.objects);
+  const isSyncingRef = useRef(false);
+  const onSelectionChangeRef = useRef(onSelectionChange);
+  const onUndoRef = useRef(onUndo);
+  const onRedoRef = useRef(onRedo);
+  const onDocumentChangeRef = useRef(onDocumentChange);
+  const [saving, setSaving] = useState(false);
+  const [snapEnabled, setSnapEnabled] = useState(true);
+  const [guidesEnabled, setGuidesEnabled] = useState(true);
+  const [mockupGuidesVisible, setMockupGuidesVisible] = useState(true);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [guides, setGuides] = useState<{ vertical: number | null; horizontal: number | null } | null>(null);
+  const [viewportTransform, setViewportTransform] = useState<[number, number, number, number, number, number]>([1, 0, 0, 1, 0, 0]);
+  const snapEnabledRef = useRef(true);
+  const guidesEnabledRef = useRef(true);
+  const [message, setMessage] = useState("All changes are local until saved.");
 
-  const refresh = useCallback(() => {
-    listMockups().then(setItems).catch((reason: unknown) => setError(reason instanceof Error ? reason.message : "Could not load your mockups."));
-  }, []);
-  useEffect(() => { // eslint-disable-next-line react-hooks/set-state-in-effect
-    refresh();
-  }, [refresh]);
+  useEffect(() => {
+    documentRef.current = document;
+  }, [document]);
 
-  const categories = useMemo(() => ["All categories", ...Array.from(new Set((items ?? []).map((item) => item.category))).sort()], [items]);
-  const visibleItems = (items ?? []).filter((item) => categoryFilter === "All categories" || item.category === categoryFilter);
-  const set = (key: keyof typeof form, value: string) => setForm((current) => ({ ...current, [key]: value }));
-  const updatePanel = (index: number, patch: Partial<MockupPanelLayout> & { name?: string }) => {
-    setPanels((current) => current.map((panel, panelIndex) => {
-      if (panelIndex !== index) return panel;
-      const next = { ...panel, ...patch };
-      next.x = Math.max(0, Math.min(next.x, 100 - next.width));
-      next.y = Math.max(0, Math.min(next.y, 100 - next.height));
-      next.width = Math.max(5, Math.min(next.width, 100 - next.x));
-      next.height = Math.max(5, Math.min(next.height, 100 - next.y));
-      return next;
-    }));
-  };
-  const addPanel = () => {
-    if (!newPanelName.trim() || panels.length >= 40) return;
-    const index = panels.length;
-    setPanels((current) => [...current, {
-      id: `draft-${Date.now()}`, name: newPanelName.trim().slice(0, 60),
-      x: 8 + (index % 3) * 30, y: 8 + (Math.floor(index / 3) % 3) * 30,
-      width: 24, height: 24, shape: "rounded", color: ["#91a9ff", "#80cdb9", "#e5b66d", "#d99ac8"][index % 4]!,
-    }]);
-    setSelectedPanel(index); setNewPanelName("");
-  };
-  const removePanel = (index: number) => {
-    if (panels.length <= 1) return;
-    setPanels((current) => current.filter((_, i) => i !== index));
-    setSelectedPanel((current) => Math.max(0, current > index ? current - 1 : Math.min(current, panels.length - 2)));
-  };
+  useEffect(() => {
+    onDocumentChangeRef.current = onDocumentChange;
+  }, [onDocumentChange]);
 
-  async function saveTemplate(event: React.FormEvent) {
-    event.preventDefault(); setError(null);
-    const input = {
-      name: form.name, category: form.category, description: form.description,
-      width: Number(form.width), height: Number(form.height), unit: form.unit, dpi: Number(form.dpi),
-      views: form.views.split("\n").map((value) => value.trim()).filter(Boolean),
-      panelNames: panels.map((panel) => panel.name ?? "Design area"),
-      panelLayouts: panels.map(({ x, y, width, height, shape, color }) => ({ x, y, width, height, shape, color })),
+  useEffect(() => {
+    onSelectionChangeRef.current = onSelectionChange;
+  }, [onSelectionChange]);
+
+  useEffect(() => { snapEnabledRef.current = snapEnabled; }, [snapEnabled]);
+  useEffect(() => { guidesEnabledRef.current = guidesEnabled; }, [guidesEnabled]);
+
+  useEffect(() => {
+    onUndoRef.current = onUndo;
+    onRedoRef.current = onRedo;
+  }, [onUndo, onRedo]);
+
+  // Layer edits are applied as a controlled canvas refresh. Ordinary object transforms
+  // keep the same layer array reference, so they do not interrupt pointer interaction.
+  useEffect(() => {
+    const layersChanged = layersRef.current !== document.layers;
+    const objectsChanged = syncedObjectsRef.current !== document.objects;
+    if (!layersChanged && !objectsChanged) return;
+    layersRef.current = document.layers;
+    syncedObjectsRef.current = document.objects;
+    const canvas = fabricRef.current;
+    if (!canvas) return;
+    const selectionToRestore = selectedIds;
+    let cancelled = false;
+    isSyncingRef.current = true;
+    canvas.clear();
+    canvas.backgroundColor = document.background.type === "solid" ? document.background.color : "transparent";
+    void renderDocumentObjects(canvas, document).then(() => {
+      if (cancelled) return;
+      const restored = selectionToRestore
+        .map((id) => canvas.getObjects().find((item) => (item as typeof item & { habiId?: string }).habiId === id))
+        .filter((item): item is FabricObject => Boolean(item));
+      if (restored.length === 1) canvas.setActiveObject(restored[0]!);
+      else if (restored.length > 1) canvas.setActiveObject(new ActiveSelection(restored, { canvas }));
+      canvas.requestRenderAll();
+      setMessage("Unsaved changes");
+    }).catch((error: unknown) => {
+      if (!cancelled) setMessage(error instanceof Error ? error.message : "Could not render an image asset.");
+    }).finally(() => {
+      if (!cancelled) isSyncingRef.current = false;
+    });
+    return () => { cancelled = true; };
+  }, [document.layers, document.objects, document.background, document, selectedIds]);
+
+  useEffect(() => {
+    const element = elementRef.current;
+    const stage = stageRef.current;
+    if (!element || !stage) return;
+
+    const canvas = new Canvas(element, {
+      selection: true,
+      preserveObjectStacking: true,
+      backgroundColor: document.background.type === "solid" ? document.background.color : "transparent",
+      enableRetinaScaling: true,
+    });
+    fabricRef.current = canvas;
+    void renderDocumentObjects(canvas, document).then(() => {
+      if (fabricRef.current === canvas) canvas.requestRenderAll();
+    }).catch((error: unknown) => {
+      setMessage(error instanceof Error ? error.message : "Could not render an image asset.");
+    });
+    syncedObjectsRef.current = document.objects;
+    layersRef.current = document.layers;
+
+    const fit = () => {
+      const width = Math.max(1, stage.clientWidth);
+      const height = Math.max(1, stage.clientHeight);
+      canvas.setDimensions({ width, height });
+      const scale = Math.min((width - 96) / document.pixelWidth, (height - 96) / document.pixelHeight, 1);
+      const safeScale = Math.max(0.02, scale);
+      const transform: [number, number, number, number, number, number] = [safeScale, 0, 0, safeScale, (width - document.pixelWidth * safeScale) / 2, (height - document.pixelHeight * safeScale) / 2];
+      canvas.setViewportTransform(transform);
+      setViewportTransform(transform);
+      canvas.requestRenderAll();
     };
-    const errors = validateMockupInput(input);
-    if (errors.length) { setError(errors.join(" ")); return; }
-    setBusy(true);
-    try {
-      await createMockup(input);
-      setForm(starter); setPanels(starterPanels); setSelectedPanel(0); setExpanded(false); refresh();
-    } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Could not save this mockup.");
-    } finally { setBusy(false); }
-  }
 
-  async function createProjectFromTemplate(template: MockupTemplate) {
-    setBusy(true); setError(null);
+    const observer = new ResizeObserver(fit);
+    observer.observe(stage);
+    fit();
+
+    const onModified = () => {
+      if (isSyncingRef.current) return;
+      const next = snapshotDocumentFromCanvas(canvas, documentRef.current);
+      documentRef.current = next;
+      syncedObjectsRef.current = next.objects;
+      onDocumentChangeRef.current(next);
+      setGuides(null);
+      setMessage("Unsaved changes");
+    };
+    const onAdded = () => { if (!isSyncingRef.current) setMessage("Unsaved changes"); };
+    const onSelection = () => {
+      const activeObjects = canvas.getActiveObjects() as Array<{ habiId?: string }>;
+      const ids = activeObjects.map((item) => item.habiId).filter((value): value is string => Boolean(value));
+      setSelectedIds(ids);
+      const selected = ids.length === 1
+        ? documentRef.current.objects.find((item) => item.id === ids[0]) ?? null
+        : null;
+      onSelectionChangeRef.current?.(selected);
+    };
+    const onMoving = (event: { target?: FabricObject }) => {
+      const target = event.target as (FabricObject & { habiId?: string }) | undefined;
+      if (!target?.habiId || !target.set || !snapEnabledRef.current) { setGuides(null); return; }
+      const current = documentRef.current;
+      const result = snapPosition(
+        { x: target.left ?? 0, y: target.top ?? 0, width: (target.width ?? 1) * (target.scaleX ?? 1), height: (target.height ?? 1) * (target.scaleY ?? 1) },
+        current.objects.filter((item) => item.id !== target.habiId && item.visible),
+        current.pixelWidth,
+        current.pixelHeight,
+        8 / Math.max(0.02, canvas.getZoom()),
+      );
+      target.set({ left: result.x, top: result.y });
+      setGuides(guidesEnabledRef.current && (result.vertical !== null || result.horizontal !== null)
+        ? { vertical: result.vertical, horizontal: result.horizontal }
+        : null);
+    };
+    canvas.on("selection:created", onSelection);
+    canvas.on("selection:updated", onSelection);
+    canvas.on("selection:cleared", onSelection);
+    canvas.on("object:modified", onModified);
+    canvas.on("object:moving", onMoving);
+    canvas.on("object:removed", onModified);
+    canvas.on("text:changed", onModified);
+    canvas.on("object:added", onAdded);
+
+    return () => {
+      observer.disconnect();
+      canvas.off("selection:created", onSelection);
+      canvas.off("selection:updated", onSelection);
+      canvas.off("selection:cleared", onSelection);
+      canvas.off("object:modified", onModified);
+      canvas.off("object:moving", onMoving);
+      canvas.off("object:removed", onModified);
+      canvas.off("text:changed", onModified);
+      canvas.off("object:added", onAdded);
+      fabricRef.current = null;
+      void canvas.dispose();
+    };
+  // One Fabric instance is created per document. Document changes are applied through canvas events.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [document.id]);
+
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (target?.matches("input, textarea, select, [contenteditable='true']")) return;
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "z") {
+        event.preventDefault();
+        if (event.shiftKey) onRedoRef.current?.();
+        else onUndoRef.current?.();
+        return;
+      }
+      if (event.key !== "Delete" && event.key !== "Backspace") return;
+      const canvas = fabricRef.current;
+      const active = canvas?.getActiveObject();
+      if (!canvas || !active || (active as typeof active & { isEditing?: boolean }).isEditing) return;
+      event.preventDefault();
+      canvas.remove(active);
+      canvas.discardActiveObject();
+      canvas.requestRenderAll();
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [document.id]);
+
+  const addObject = useCallback((object: DocumentObject) => {
+    const canvas = fabricRef.current;
+    const layer = documentRef.current.layers.find((item) => item.id === object.layerId);
+    if (!canvas || !layer) return;
+    const rendered = createFabricObject(object, layer.opacity, layer.locked);
+    if (!rendered) return;
+    canvas.add(rendered);
+    canvas.setActiveObject(rendered);
+    canvas.requestRenderAll();
+    const next = {
+      ...documentRef.current,
+      objects: [...documentRef.current.objects, object],
+      updatedAt: Date.now(),
+    };
+    documentRef.current = next;
+    syncedObjectsRef.current = next.objects;
+    onDocumentChangeRef.current(next);
+    onSelectionChangeRef.current?.(object);
+    setMessage("Unsaved changes");
+  }, []);
+
+  const handleImageImport = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.currentTarget.files?.[0];
+    event.currentTarget.value = "";
+    if (!file) return;
+
+    const startingDocumentId = documentRef.current.id;
     try {
-      const project = await createProject({ name: template.name, width: template.width, height: template.height, unit: template.unit, dpi: template.dpi });
-      const document = await getProjectDocument(project.id);
-      if (!document) throw new Error("The new project could not be loaded.");
-      const panelsForProject = template.panels.map((panel, index) => createGarmentPanel(panel.name, "custom", Date.now() + index));
-      const nextDocument = { ...document, panels: panelsForProject, activePanelId: panelsForProject[0]?.id ?? null, mockup: { templateId: template.id, category: template.category, views: [...template.views] } };
-      await saveProjectDocument(project.id, nextDocument);
-      useWorkspace.getState().openDocument({ id: project.id, name: project.name, width: project.width, height: project.height, unit: project.unit });
-      router.push("/editor/" + project.id);
-    } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Could not create a project from this mockup.");
-      setBusy(false);
+      const metadata = await addImageAsset(file);
+      if (documentRef.current.id !== startingDocumentId) return;
+      const current = documentRef.current;
+      const layer = current.layers.find((item) => item.id === activeLayerId) ?? current.layers[0];
+      const canvas = fabricRef.current;
+      if (!layer || !canvas) throw new Error("Open a document layer before importing an image.");
+
+      const scale = Math.min(
+        1,
+        (current.pixelWidth * 0.6) / metadata.sourceWidth,
+        (current.pixelHeight * 0.6) / metadata.sourceHeight,
+      );
+      const width = Math.max(1, metadata.sourceWidth * scale);
+      const height = Math.max(1, metadata.sourceHeight * scale);
+      const object: DocumentObject = {
+        id: createId(),
+        layerId: layer.id,
+        name: metadata.name,
+        type: "image",
+        x: Math.max(0, (current.pixelWidth - width) / 2),
+        y: Math.max(0, (current.pixelHeight - height) / 2),
+        width,
+        height,
+        rotation: 0,
+        opacity: 1,
+        visible: true,
+        locked: false,
+        assetId: metadata.id,
+        mimeType: metadata.mimeType,
+        sourceWidth: metadata.sourceWidth,
+        sourceHeight: metadata.sourceHeight,
+      };
+      const rendered = await createFabricImageObject(object, layer.opacity, layer.locked);
+      if (documentRef.current.id !== startingDocumentId) return;
+      canvas.add(rendered);
+      canvas.setActiveObject(rendered);
+      canvas.requestRenderAll();
+      const next = { ...documentRef.current, objects: [...documentRef.current.objects, object], updatedAt: Date.now() };
+      documentRef.current = next;
+      syncedObjectsRef.current = next.objects;
+      onDocumentChangeRef.current(next);
+      onSelectionChangeRef.current?.(object);
+      setMessage("Image imported · unsaved");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Could not import this image.");
+    }
+  };
+
+  const applyLayout = (objects: DocumentObject[], label: string) => {
+    const next = { ...documentRef.current, objects, updatedAt: Date.now() };
+    documentRef.current = next;
+    syncedObjectsRef.current = next.objects;
+    onDocumentChangeRef.current(next);
+    setMessage(label);
+  };
+
+  const alignSelection = (mode: "left" | "center-x" | "right" | "top" | "center-y" | "bottom") => {
+    if (selectedIds.length < 2) return;
+    applyLayout(alignObjects(documentRef.current.objects, selectedIds, mode), "Aligned selection — unsaved");
+  };
+
+  const distributeSelection = (axis: "horizontal" | "vertical") => {
+    if (selectedIds.length < 3) return;
+    applyLayout(distributeObjects(documentRef.current.objects, selectedIds, axis), "Distributed selection — unsaved");
+  };
+
+  const duplicateSelection = () => {
+    if (!selectedIds.length) return;
+    const selected = documentRef.current.objects.filter((item) => selectedIds.includes(item.id));
+    const copies = selected.map((item) => ({ ...item, id: createId(), name: item.name + " copy", x: item.x + 24, y: item.y + 24 }));
+    applyLayout([...documentRef.current.objects, ...copies], "Duplicated selection — unsaved");
+    setSelectedIds(copies.map((item) => item.id));
+  };
+
+  const addRectangle = () => {
+    const layer = documentRef.current.layers.find((item) => item.id === activeLayerId) ?? documentRef.current.layers[0];
+    if (!layer) return;
+    addObject({
+      id: createId(), layerId: layer.id, name: "Rectangle",
+      type: "rectangle", x: 120, y: 120, width: 420, height: 260,
+      rotation: 0, opacity: 1, visible: true, locked: false,
+      fill: "#7f9cf5", stroke: null, strokeWidth: 0, cornerRadius: 8,
+    });
+  };
+
+  const addEllipse = () => {
+    const layer = documentRef.current.layers.find((item) => item.id === activeLayerId) ?? documentRef.current.layers[0];
+    if (!layer) return;
+    addObject({
+      id: createId(), layerId: layer.id, name: "Ellipse",
+      type: "ellipse", x: 180, y: 180, width: 280, height: 280,
+      rotation: 0, opacity: 1, visible: true, locked: false,
+      fill: "#f2a7b5", stroke: null, strokeWidth: 0,
+    });
+  };
+
+  const addText = () => {
+    const layer = documentRef.current.layers.find((item) => item.id === activeLayerId) ?? documentRef.current.layers[0];
+    if (!layer) return;
+    addObject({
+      id: createId(), layerId: layer.id, name: "Text",
+      type: "text", x: 160, y: 160, width: 720, height: 100,
+      rotation: 0, opacity: 1, visible: true, locked: false,
+      text: "YOUR DESIGN", fontFamily: "Arial", fontSize: 72,
+      fontWeight: 700, lineHeight: 1.16, letterSpacing: 0,
+      textAlign: "left", fill: "#ffffff",
+      stroke: null, strokeWidth: 0, fontStyle: "normal", underline: false,
+    });
+  };
+
+  const exportPng = async () => {
+    const current = documentRef.current;
+    const plan = buildPngExportPlan(current);
+    if (!plan.ready) {
+      setMessage(plan.issues.join(" "));
+      return;
+    }
+
+    const element = window.document.createElement("canvas");
+    const exportCanvas = new StaticCanvas(element, {
+      width: plan.width,
+      height: plan.height,
+      backgroundColor: current.background.type === "solid" ? current.background.color : "transparent",
+      enableRetinaScaling: false,
+    });
+
+    try {
+      await renderDocumentObjects(exportCanvas as unknown as Canvas, current);
+      exportCanvas.renderAll();
+      const dataUrl = exportCanvas.toDataURL({ format: "png", multiplier: 1 });
+      const anchor = window.document.createElement("a");
+      anchor.href = dataUrl;
+      anchor.download = plan.fileName;
+      anchor.click();
+      setMessage(`PNG exported · ${plan.width} × ${plan.height} px · ${plan.dpi} DPI`);
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "PNG export failed.");
+    } finally {
+      void exportCanvas.dispose();
+    }
+  };
+
+  async function save() {
+    setSaving(true);
+    setMessage("Saving project…");
+    try {
+      const canvas = fabricRef.current;
+      const current = canvas
+        ? snapshotDocumentFromCanvas(canvas, documentRef.current)
+        : documentRef.current;
+      await saveProjectDocument(current.id, current);
+      documentRef.current = current;
+      syncedObjectsRef.current = current.objects;
+      setMessage("Saved on this device");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Could not save this project.");
+    } finally {
+      setSaving(false);
     }
   }
 
-  async function removeTemplate(template: MockupTemplate) {
-    if (!window.confirm(`Delete the "${template.name}" mockup? Existing projects created from it will not be affected.`)) return;
-    try { await deleteMockup(template.id); refresh(); }
-    catch (reason) { setError(reason instanceof Error ? reason.message : "Could not delete this mockup."); }
-  }
-
-  const active = panels[selectedPanel];
   return (
-    <div className="mx-auto min-h-full max-w-7xl px-4 py-7 sm:px-6 sm:py-10">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div><p className="text-xs font-semibold uppercase tracking-[0.18em] text-accent">Your reusable foundations</p><h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">Mockup Studio</h1><p className="mt-2 max-w-2xl text-sm leading-6 text-muted">Build a visual design foundation for any product category. Arrange your own panels, shapes, and views, then reuse the layout in new projects.</p></div>
-        <Link href="/" className="inline-flex min-h-10 items-center rounded-full border border-line px-4 text-sm hover:bg-raised">Back to projects</Link>
-      </header>
-
-      <section className="mt-7 overflow-hidden rounded-2xl border border-line bg-panel">
-        <button type="button" aria-expanded={expanded} onClick={() => setExpanded((value) => !value)} className="flex min-h-14 w-full items-center justify-between gap-3 px-4 text-left sm:px-5">
-          <span><span className="block font-semibold">Visual mockup builder</span><span className="mt-0.5 block text-xs text-muted">Add design areas, select their shape, and arrange them on your canvas.</span></span>
-          <span aria-hidden="true" className="text-xl text-accent">{expanded ? "−" : "+"}</span>
+    <section className="flex h-full min-h-0 flex-col">
+      <div className="flex h-10 shrink-0 items-center gap-2 overflow-x-auto whitespace-nowrap border-b border-line bg-panel px-3">
+        <button type="button" onClick={onUndo} disabled={!canUndo} title="Undo (Ctrl/Cmd + Z)" aria-label="Undo" className="rounded border border-line px-2 py-1 hover:bg-raised disabled:cursor-not-allowed disabled:opacity-35">↶</button>
+        <button type="button" onClick={onRedo} disabled={!canRedo} title="Redo (Ctrl/Cmd + Shift + Z)" aria-label="Redo" className="rounded border border-line px-2 py-1 hover:bg-raised disabled:cursor-not-allowed disabled:opacity-35">↷</button>
+        <span className="mx-1 h-5 border-l border-line" />
+        <button type="button" onClick={addRectangle} className="rounded border border-line px-2 py-1 hover:bg-raised">Rectangle</button>
+        <button type="button" onClick={addEllipse} className="rounded border border-line px-2 py-1 hover:bg-raised">Ellipse</button>
+        <button type="button" onClick={addText} className="rounded border border-line px-2 py-1 hover:bg-raised">Text</button>
+        <input ref={imageInputRef} type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={handleImageImport} aria-label="Import image file" />
+        <button type="button" onClick={() => imageInputRef.current?.click()} className="rounded border border-line px-2 py-1 hover:bg-raised">Import image</button>
+        <span className="mx-1 h-5 border-l border-line" />
+        <button type="button" onClick={() => setSnapEnabled((value) => !value)} aria-pressed={snapEnabled} title="Snap objects to canvas and artwork" className={`rounded border px-2 py-1 ${snapEnabled ? "border-accent text-accent" : "border-line text-muted"}`}>Snap {snapEnabled ? "On" : "Off"}</button>
+        <button type="button" onClick={() => setGuidesEnabled((value) => !value)} aria-pressed={guidesEnabled} title="Show or hide temporary alignment guides" className={`rounded border px-2 py-1 ${guidesEnabled ? "border-accent text-accent" : "border-line text-muted"}`}>Guides</button>
+        {document.mockupGuides?.length ? <button type="button" onClick={() => setMockupGuidesVisible((value) => !value)} aria-pressed={mockupGuidesVisible} title="Show or hide the non-printing areas from your mockup" className={`rounded border px-2 py-1 ${mockupGuidesVisible ? "border-accent text-accent" : "border-line text-muted"}`}>Mockup areas</button> : null}
+        <button type="button" onClick={duplicateSelection} disabled={selectedIds.length === 0} title="Duplicate selection (offset 24 px)" className="rounded border border-line px-2 py-1 hover:bg-raised disabled:opacity-35">Duplicate</button>
+        <button type="button" onClick={() => alignSelection("left")} disabled={selectedIds.length < 2} title="Align left edges" className="rounded border border-line px-2 py-1 hover:bg-raised disabled:opacity-35">Align L</button>
+        <button type="button" onClick={() => alignSelection("center-x")} disabled={selectedIds.length < 2} title="Align horizontal centers" className="rounded border border-line px-2 py-1 hover:bg-raised disabled:opacity-35">Center X</button>
+        <button type="button" onClick={() => alignSelection("right")} disabled={selectedIds.length < 2} title="Align right edges" className="rounded border border-line px-2 py-1 hover:bg-raised disabled:opacity-35">Align R</button>
+        <button type="button" onClick={() => alignSelection("top")} disabled={selectedIds.length < 2} title="Align top edges" className="rounded border border-line px-2 py-1 hover:bg-raised disabled:opacity-35">Align T</button>
+        <button type="button" onClick={() => alignSelection("center-y")} disabled={selectedIds.length < 2} title="Align vertical centers" className="rounded border border-line px-2 py-1 hover:bg-raised disabled:opacity-35">Center Y</button>
+        <button type="button" onClick={() => alignSelection("bottom")} disabled={selectedIds.length < 2} title="Align bottom edges" className="rounded border border-line px-2 py-1 hover:bg-raised disabled:opacity-35">Align B</button>
+        <button type="button" onClick={() => distributeSelection("horizontal")} disabled={selectedIds.length < 3} title="Distribute equal horizontal gaps" className="rounded border border-line px-2 py-1 hover:bg-raised disabled:opacity-35">Distribute H</button>
+        <button type="button" onClick={() => distributeSelection("vertical")} disabled={selectedIds.length < 3} title="Distribute equal vertical gaps" className="rounded border border-line px-2 py-1 hover:bg-raised disabled:opacity-35">Distribute V</button>
+        <span className="ml-auto truncate text-xs text-muted" role="status">{message}</span>
+        <button type="button" onClick={exportPng} title="Export visible artwork at the document pixel dimensions" className="rounded border border-accent px-3 py-1 font-medium text-accent">Export PNG</button>
+        <button type="button" onClick={save} disabled={saving} className="rounded bg-accent px-3 py-1 font-medium text-[var(--hb-accent-ink)] disabled:opacity-50">
+          {saving ? "Saving…" : "Save"}
         </button>
-        {expanded && <form onSubmit={saveTemplate} className="border-t border-line p-4 sm:p-5">
-          <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(360px,1.1fr)]">
-            <div className="grid content-start gap-4 sm:grid-cols-2">
-              <label className="text-sm font-medium">Mockup name<input required maxLength={80} className={inputClass} value={form.name} onChange={(e) => set("name", e.target.value)} placeholder="e.g. Performance jersey layout" /></label>
-              <label className="text-sm font-medium">Category<input required list="mockup-categories" maxLength={60} className={inputClass} value={form.category} onChange={(e) => set("category", e.target.value)} placeholder="Choose or type your own" /><datalist id="mockup-categories">{MOCKUP_CATEGORY_SUGGESTIONS.map((category) => <option key={category} value={category} />)}</datalist></label>
-              <label className="text-sm font-medium sm:col-span-2">Description <span className="font-normal text-muted">(optional)</span><input maxLength={500} className={inputClass} value={form.description} onChange={(e) => set("description", e.target.value)} placeholder="What is this mockup intended for?" /></label>
-              <div className="grid grid-cols-2 gap-3 sm:col-span-2">
-                <label className="text-sm font-medium">Canvas width<input required type="number" min="1" max="20000" className={inputClass} value={form.width} onChange={(e) => set("width", e.target.value)} /></label>
-                <label className="text-sm font-medium">Canvas height<input required type="number" min="1" max="20000" className={inputClass} value={form.height} onChange={(e) => set("height", e.target.value)} /></label>
-                <label className="text-sm font-medium">Unit<select className={inputClass} value={form.unit} onChange={(e) => set("unit", e.target.value as Unit)}><option value="px">Pixels</option><option value="mm">Millimeters</option><option value="cm">Centimeters</option><option value="in">Inches</option></select></label>
-                <label className="text-sm font-medium">Resolution (DPI)<input required type="number" min="72" max="1200" className={inputClass} value={form.dpi} onChange={(e) => set("dpi", e.target.value)} /></label>
-              </div>
-              <label className="text-sm font-medium sm:col-span-2">Views <span className="font-normal text-muted">— one per line</span><textarea required rows={2} className={inputClass} value={form.views} onChange={(e) => set("views", e.target.value)} placeholder={"Front\nBack\nSide"} /></label>
-            </div>
-
-            <div className="rounded-xl border border-line bg-app p-3 sm:p-4">
-              <div className="flex flex-wrap items-center justify-between gap-2"><div><h2 className="font-semibold">Design area canvas</h2><p className="text-xs text-muted">Select a panel to edit its position, size, and shape.</p></div><span className="rounded-full bg-raised px-2 py-1 text-xs text-muted">{panels.length} areas</span></div>
-              <svg viewBox="0 0 100 100" role="group" aria-label="Visual mockup canvas with selectable design areas" className="mt-3 max-h-[420px] w-full rounded-lg border border-line bg-[#15171b]">
-                <defs><pattern id="mockup-grid" width="5" height="5" patternUnits="userSpaceOnUse"><path d="M 5 0 L 0 0 0 5" fill="none" stroke="#ffffff" strokeOpacity=".07" strokeWidth=".15" /></pattern></defs>
-                <rect width="100" height="100" fill="url(#mockup-grid)" />
-                {panels.map((panel, index) => {
-                  const common = { fill: panel.color, fillOpacity: selectedPanel === index ? 0.8 : 0.42, stroke: selectedPanel === index ? "#ffffff" : panel.color, strokeWidth: selectedPanel === index ? 0.9 : 0.35 };
-                  return <g key={panel.id ?? index} role="button" tabIndex={0} aria-label={"Select " + (panel.name ?? "design area")} aria-pressed={selectedPanel === index} onClick={() => setSelectedPanel(index)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); setSelectedPanel(index); } }} className="cursor-pointer">
-                    {panel.shape === "ellipse" ? <ellipse cx={panel.x + panel.width / 2} cy={panel.y + panel.height / 2} rx={panel.width / 2} ry={panel.height / 2} {...common} /> : panel.shape === "diamond" ? <polygon points={`${panel.x + panel.width / 2},${panel.y} ${panel.x + panel.width},${panel.y + panel.height / 2} ${panel.x + panel.width / 2},${panel.y + panel.height} ${panel.x},${panel.y + panel.height / 2}`} {...common} /> : <rect x={panel.x} y={panel.y} width={panel.width} height={panel.height} rx={panel.shape === "rounded" ? 2 : 0} {...common} />}
-                    <text x={panel.x + panel.width / 2} y={panel.y + panel.height / 2} fill="#111827" fontSize="3.1" textAnchor="middle" dominantBaseline="middle" pointerEvents="none">{(panel.name ?? "Area").slice(0, 15)}</text>
-                  </g>;
-                })}
-              </svg>
-              <div className="mt-3 flex flex-wrap gap-2" aria-label="Select design area">
-                {panels.map((panel, index) => <button key={panel.id ?? index} type="button" aria-pressed={selectedPanel === index} onClick={() => setSelectedPanel(index)} className={`min-h-9 rounded-full border px-3 text-xs ${selectedPanel === index ? "border-accent bg-accent/15 text-ink" : "border-line text-muted hover:bg-raised"}`}>{panel.name ?? "Design area"}</button>)}
-              </div>
-              {active && <div className="mt-4 border-t border-line pt-4">
-                <div className="flex items-center justify-between gap-3"><h3 className="text-sm font-semibold">Edit selected area</h3><button type="button" disabled={panels.length <= 1} onClick={() => removePanel(selectedPanel)} className="text-xs text-[var(--hb-danger)] disabled:opacity-40">Remove area</button></div>
-                <label className="mt-3 block text-xs font-medium">Area name<input className={inputClass} maxLength={60} value={active.name ?? ""} onChange={(e) => updatePanel(selectedPanel, { name: e.target.value })} /></label>
-                <div className="mt-3 grid grid-cols-2 gap-3">
-                  {(["x", "y", "width", "height"] as const).map((key) => <label key={key} className="text-xs font-medium capitalize">{key} · %<input type="number" min={key === "width" || key === "height" ? 5 : 0} max="100" className={inputClass} value={Math.round(active[key])} onChange={(e) => updatePanel(selectedPanel, { [key]: Number(e.target.value) })} /></label>)}
-                  <label className="text-xs font-medium">Shape<select className={inputClass} value={active.shape} onChange={(e) => updatePanel(selectedPanel, { shape: e.target.value as MockupPanelShape })}><option value="rectangle">Rectangle</option><option value="rounded">Rounded</option><option value="ellipse">Ellipse</option><option value="diamond">Diamond</option></select></label>
-                  <label className="text-xs font-medium">Area color<input type="color" className="mt-1 h-10 w-full cursor-pointer rounded-lg border border-line bg-raised p-1" value={active.color} onChange={(e) => updatePanel(selectedPanel, { color: e.target.value })} /></label>
-                </div>
-              </div>}
-              <div className="mt-4 flex flex-wrap gap-2 border-t border-line pt-4">
-                <input aria-label="New design area name" maxLength={60} className="min-h-10 min-w-0 flex-1 rounded-lg border border-line bg-raised px-3 text-sm text-ink" value={newPanelName} onChange={(e) => setNewPanelName(e.target.value)} placeholder="Add a design area…" />
-                <button type="button" disabled={!newPanelName.trim() || panels.length >= 40} onClick={addPanel} className="min-h-10 rounded-lg border border-line px-4 text-sm font-medium hover:bg-raised disabled:opacity-40">Add area</button>
-              </div>
-            </div>
-          </div>
-          <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
-            <p className="max-w-2xl text-xs leading-5 text-muted">Your panel arrangement is saved as a reusable visual layout. Canvas dimensions are design settings—not inferred garment measurements or a production-ready sewing pattern.</p>
-            <button type="submit" disabled={busy} className="min-h-11 rounded-full bg-accent px-5 font-semibold text-[var(--hb-accent-ink)] disabled:opacity-50">{busy ? "Saving…" : "Save reusable mockup"}</button>
-          </div>
-        </form>}
-      </section>
-
-      {error && <p role="alert" className="mt-4 rounded-xl border border-[var(--hb-danger)]/50 bg-[var(--hb-danger)]/10 px-4 py-3 text-sm text-[var(--hb-danger)]">{error}</p>}
-
-      <section className="mt-9" aria-labelledby="saved-mockups-heading">
-        <div className="flex flex-wrap items-end justify-between gap-3"><div><h2 id="saved-mockups-heading" className="text-xl font-semibold">Your mockup library</h2><p className="mt-1 text-sm text-muted">Reusable visual layouts you have created.</p></div><label className="text-xs text-muted">Filter category<select aria-label="Filter mockups by category" className="ml-2 min-h-9 rounded-lg border border-line bg-raised px-2 text-sm text-ink" value={categoryFilter} onChange={(e) => setCategoryFilter(e.target.value)}>{categories.map((category) => <option key={category}>{category}</option>)}</select></label></div>
-        {items === null ? <p role="status" className="mt-4 rounded-xl border border-line bg-panel p-6 text-sm text-muted">Loading your mockups…</p> : visibleItems.length === 0 ? <div className="mt-4 rounded-2xl border border-dashed border-line bg-panel px-5 py-10 text-center"><h3 className="font-semibold">No mockups in this view yet</h3><p className="mt-1 text-sm text-muted">Create one above. Add and arrange the areas that make sense for your product.</p></div> : <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{visibleItems.map((template) => <article key={template.id} className="rounded-2xl border border-line bg-panel p-4"><div className="flex items-start justify-between gap-3"><div className="min-w-0"><p className="text-xs font-semibold uppercase tracking-wider text-accent">{template.category}</p><h3 className="mt-1 truncate font-semibold">{template.name}</h3><p className="mt-1 text-xs leading-5 text-muted">{template.description || "Custom reusable visual layout"}</p></div><span aria-hidden="true" className="rounded-lg bg-raised px-2 py-1 text-lg">✳</span></div><div className="mt-4 overflow-hidden rounded-lg border border-line bg-[#15171b]"><svg viewBox="0 0 100 100" className="max-h-36 w-full" aria-hidden="true">{template.panels.map((panel) => <rect key={panel.id} x={panel.x ?? 5} y={panel.y ?? 5} width={panel.layoutWidth && panel.layoutWidth > 0 ? panel.layoutWidth : 25} height={panel.layoutHeight && panel.layoutHeight > 0 ? panel.layoutHeight : 25} rx="1.5" fill={panel.color ?? "#91a9ff"} fillOpacity=".65" />)}</svg></div><div className="mt-3 grid grid-cols-2 gap-2"><div className="rounded-lg bg-app p-2"><p className="text-[10px] uppercase tracking-wider text-muted">Canvas</p><p className="mt-1 text-sm font-medium">{template.width} × {template.height} {template.unit}</p></div><div className="rounded-lg bg-app p-2"><p className="text-[10px] uppercase tracking-wider text-muted">Setup</p><p className="mt-1 text-sm font-medium">{template.views.length} views · {template.panels.length} areas</p></div></div><div className="mt-4 flex gap-2"><button type="button" disabled={busy} onClick={() => void createProjectFromTemplate(template)} className="min-h-10 flex-1 rounded-full bg-accent px-3 text-xs font-semibold text-[var(--hb-accent-ink)] disabled:opacity-50">Use mockup</button><button type="button" onClick={() => void removeTemplate(template)} aria-label={"Delete " + template.name} className="min-h-10 rounded-full border border-line px-3 text-xs text-muted hover:border-[var(--hb-danger)]/60 hover:text-[var(--hb-danger)]">Delete</button></div></article>)}</div>}
-      </section>
-    </div>
+      </div>
+      <div ref={stageRef} className="habi-canvas-stage relative min-h-0 flex-1 overflow-hidden">
+        <canvas ref={elementRef} aria-label="Design canvas" />
+        {mockupGuidesVisible && document.mockupGuides?.length ? (
+          <svg aria-label="Non-printing mockup layout guides" className="pointer-events-none absolute inset-0 z-[9] h-full w-full" role="img">
+            {document.mockupGuides.map((guide) => {
+              const left = viewportTransform[4] + guide.x * viewportTransform[0];
+              const top = viewportTransform[5] + guide.y * viewportTransform[3];
+              const width = guide.width * viewportTransform[0];
+              const height = guide.height * viewportTransform[3];
+              const common = { fill: guide.color, fillOpacity: 0.07, stroke: guide.color, strokeOpacity: 0.9, strokeWidth: 1.25, strokeDasharray: "6 4" };
+              return <g key={guide.id}>
+                {guide.shape === "ellipse" ? <ellipse cx={left + width / 2} cy={top + height / 2} rx={width / 2} ry={height / 2} {...common} /> : guide.shape === "diamond" ? <polygon points={`${left + width / 2},${top} ${left + width},${top + height / 2} ${left + width / 2},${top + height} ${left},${top + height / 2}`} {...common} /> : <rect x={left} y={top} width={width} height={height} rx={guide.shape === "rounded" ? 8 : 0} {...common} />}
+                <text x={left + 6} y={top + 16} fill={guide.color} fontSize="12" fontWeight="600">{guide.name}</text>
+              </g>;
+            })}
+          </svg>
+        ) : null}
+        {guides && (() => {
+          const transform = viewportTransform;
+          return (
+            <svg aria-hidden="true" className="pointer-events-none absolute inset-0 z-10 h-full w-full">
+              {guides.vertical !== null && <line x1={transform[4] + guides.vertical * transform[0]} x2={transform[4] + guides.vertical * transform[0]} y1="0" y2="100%" stroke="#ff6b9d" strokeWidth="1" strokeDasharray="4 3" />}
+              {guides.horizontal !== null && <line x1="0" x2="100%" y1={transform[5] + guides.horizontal * transform[3]} y2={transform[5] + guides.horizontal * transform[3]} stroke="#ff6b9d" strokeWidth="1" strokeDasharray="4 3" />}
+            </svg>
+          );
+        })()}
+      </div>
+    </section>
   );
 }

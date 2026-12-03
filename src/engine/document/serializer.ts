@@ -13,7 +13,8 @@ import {
   type RepeatPatternKind,
   type DocumentPlayerKit,
   GARMENT_PANEL_TYPES,
-  type GarmentPanel,\n  type DocumentMockupGuide,
+  type GarmentPanel,
+  type DocumentMockupGuide,
 } from "./model";
 
 const BLEND_MODES: BlendMode[] = ["normal", "multiply", "screen", "overlay"];
@@ -143,7 +144,19 @@ function validateGarmentPanel(value: unknown): value is GarmentPanel {
     && isFiniteNumber(value.createdAt) && isFiniteNumber(value.updatedAt);
 }
 
-function validateMockupGuide(value: unknown): value is DocumentMockupGuide {\n  if (!isRecord(value)) return false;\n  return isNonEmptyString(value.id) && isNonEmptyString(value.name)\n    && [value.x, value.y, value.width, value.height].every(isFiniteNumber)\n    && Number(value.x) >= 0 && Number(value.y) >= 0\n    && Number(value.width) > 0 && Number(value.height) > 0\n    && Number(value.x) + Number(value.width) <= 20000\n    && Number(value.y) + Number(value.height) <= 20000\n    && ["rectangle", "rounded", "ellipse", "diamond"].includes(String(value.shape))\n    && typeof value.color === "string" && /^#[0-9a-f]{6}$/i.test(value.color);\n}\n\nfunction validateColorway(value: unknown): value is DocumentColorway {
+function validateMockupGuide(value: unknown): value is DocumentMockupGuide {
+  if (!isRecord(value)) return false;
+  return isNonEmptyString(value.id) && isNonEmptyString(value.name)
+    && [value.x, value.y, value.width, value.height].every(isFiniteNumber)
+    && Number(value.x) >= 0 && Number(value.y) >= 0
+    && Number(value.width) > 0 && Number(value.height) > 0
+    && Number(value.x) + Number(value.width) <= 20000
+    && Number(value.y) + Number(value.height) <= 20000
+    && ["rectangle", "rounded", "ellipse", "diamond"].includes(String(value.shape))
+    && typeof value.color === "string" && /^#[0-9a-f]{6}$/i.test(value.color);
+}
+
+function validateColorway(value: unknown): value is DocumentColorway {
   if (!isRecord(value) || !isRecord(value.colors)) return false;
   const colors = value.colors as Record<string, unknown>;
   return isNonEmptyString(value.id) && isNonEmptyString(value.name)
@@ -181,7 +194,13 @@ export function assertValidDocument(value: unknown): asserts value is HabiDocume
   if (!Array.isArray(value.objects) || !value.objects.every(validateObject)) {
     throw new DocumentFormatError("The project contains an invalid object list.");
   }
-  if (value.mockupGuides !== undefined && (!Array.isArray(value.mockupGuides) || value.mockupGuides.length > 40 || !value.mockupGuides.every(validateMockupGuide))) {\n    throw new DocumentFormatError("The project contains invalid mockup guide data.");\n  }\n  if (value.mockupGuides && new Set((value.mockupGuides as DocumentMockupGuide[]).map((guide) => guide.id)).size !== value.mockupGuides.length) {\n    throw new DocumentFormatError("Mockup guide IDs must be unique.");\n  }\n  if (!Array.isArray(value.patterns) || !value.patterns.every(validatePattern)) {
+  if (value.mockupGuides !== undefined && (!Array.isArray(value.mockupGuides) || value.mockupGuides.length > 40 || !value.mockupGuides.every(validateMockupGuide))) {
+    throw new DocumentFormatError("The project contains invalid mockup guide data.");
+  }
+  if (value.mockupGuides && new Set((value.mockupGuides as DocumentMockupGuide[]).map((guide) => guide.id)).size !== value.mockupGuides.length) {
+    throw new DocumentFormatError("Mockup guide IDs must be unique.");
+  }
+  if (!Array.isArray(value.patterns) || !value.patterns.every(validatePattern)) {
     throw new DocumentFormatError("The project contains an invalid repeat-pattern definition.");
   }
   if (!Array.isArray(value.panels) || !value.panels.every(validateGarmentPanel)
