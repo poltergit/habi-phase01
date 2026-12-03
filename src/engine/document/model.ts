@@ -160,6 +160,8 @@ export type DocumentBackground =
 export interface DocumentMockupGuide {
   id: string;
   name: string;
+  /** Garment view this guide belongs to; omitted means shared across views. */
+  mockupView?: string;
   x: number;
   y: number;
   width: number;
