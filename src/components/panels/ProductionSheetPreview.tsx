@@ -26,7 +26,7 @@ function downloadProductionSheet(document: HabiDocument, snapshot: ProductionWor
       ]);
     }
   }
-  const csv = "\\uFEFF" + rows.map((row) => row.map((value) => `"${value.replaceAll('"', '""')}"`).join(",")).join("\\r\\n");
+  const csv = "\uFEFF" + rows.map((row) => row.map((value) => `"${value.replaceAll('"', '""')}"`).join(",")).join("\r\n");
   const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
   const url = URL.createObjectURL(blob);
   const anchor = window.document.createElement("a");
@@ -47,12 +47,14 @@ export function ProductionSheetPreview({
   return (
     <section aria-label="Multi-panel production sheet preview" className="space-y-3 rounded border border-accent/50 bg-canvas p-3 text-xs">
       <header className="flex items-start justify-between gap-2 border-b border-line pb-2">
-        <button type="button" onClick={() => downloadProductionSheet(document, snapshot)} className="rounded border border-accent px-2 py-1 text-[10px] text-accent">Download CSV</button>
         <div>
           <p className="font-semibold">PRODUCTION SHEET</p>
           <p className="text-[10px] text-muted">{document.name} · {snapshot.panels.length} garment panels</p>
         </div>
-        <span className="rounded border border-line px-2 py-1 text-[9px] uppercase tracking-wide text-muted">Review copy</span>
+        <div className="flex shrink-0 flex-col items-end gap-1">
+          <span className="rounded border border-line px-2 py-1 text-[9px] uppercase tracking-wide text-muted">Review copy</span>
+          <button type="button" onClick={() => downloadProductionSheet(document, snapshot)} className="rounded border border-accent px-2 py-1 text-[10px] text-accent">Download CSV</button>
+        </div>
       </header>
       {snapshot.panels.length === 0 ? (
         <p className="text-muted">No garment panels have been added to this document.</p>
