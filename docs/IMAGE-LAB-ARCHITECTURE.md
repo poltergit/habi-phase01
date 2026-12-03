@@ -141,5 +141,5 @@ Do not label reconstructed or vector-approximated content as an exact original. 
 ## Current implementation status
 
 - Phase 00 audit: completed for the current repository snapshot.
-- Phase 01: initial IndexedDB image asset store, source/thumbnail record model, import validation, and metadata CRUD have been added. Full editor rendering, project asset lifecycle, and export integration remain in progress.
+- Phase 01: IndexedDB image asset storage, source/thumbnail records, import validation, metadata CRUD, asynchronous Fabric rendering, editor image import, and native-size PNG rendering integration are implemented. Assets are stored locally and referenced by document object IDs; missing assets fail visibly rather than disappearing.
 - Image Lab UI and automatic analysis are not implemented yet.
