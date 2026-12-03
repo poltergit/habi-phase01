@@ -5,10 +5,14 @@ import type { ImageAssetRecord } from "@/engine/assets/image-asset";
 import { deleteImageAsset, getImageAsset, listImageAssets } from "@/storage/indexeddb/image-assets";
 import { IMAGE_ASSET_STORE, withStore } from "@/storage/indexeddb/database";
 
+function makeBlob(parts: string[], type = "image/png"): Blob {
+  return new NodeBlob(parts, { type }) as unknown as Blob;
+}
+
 describe("image asset storage", () => {
   it("persists source bytes and thumbnail separately from document metadata", async () => {
-    const source = new NodeBlob(["original-image-bytes"], { type: "image/png" });
-    const thumbnail = new NodeBlob(["thumbnail-bytes"], { type: "image/png" });
+    const source = makeBlob(["original-image-bytes"]);
+    const thumbnail = makeBlob(["thumbnail-bytes"]);
     const record: ImageAssetRecord = {
       id: "asset-persistence-test",
       name: "front-art.png",
@@ -57,8 +61,8 @@ describe("image asset storage", () => {
         extractionMethod: "border-connected-background-removal",
         fidelity: "segmented-source-pixels",
       },
-      source: new NodeBlob(["transparent-png"], { type: "image/png" }),
-      thumbnail: new NodeBlob(["thumbnail"], { type: "image/png" }),
+      source: makeBlob(["transparent-png"]),
+      thumbnail: makeBlob(["thumbnail"]),
     };
 
     await withStore(IMAGE_ASSET_STORE, "readwrite", (store) => store.put(record));
@@ -76,7 +80,7 @@ describe("image asset storage", () => {
       sourceHeight: 10,
       fileSize: 1,
       createdAt: 100,
-      source: new NodeBlob(["x"], { type: "image/png" }),
+      source: makeBlob(["x"]),
       thumbnail: new NodeBlob(["x"], { type: "image/png" }),
     });
     await withStore(IMAGE_ASSET_STORE, "readwrite", (store) => store.put(makeRecord("asset-delete-a")));
