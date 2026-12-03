@@ -12,7 +12,8 @@ import type { Unit } from "@/types/project";
 
 const inputClass = "mt-1 min-h-10 w-full rounded-lg border border-line bg-raised px-3 py-2 text-sm text-ink";
 const starter = { name: "My apparel mockup", category: "T-shirts", description: "", width: "1920", height: "1920", unit: "px" as Unit, dpi: "300", views: "Front\nBack" };
-type MockupPanelDraft = MockupPanelLayout & { id: string; name: string };\nconst starterPanels: MockupPanelDraft[] = ["Front Body", "Back Body", "Left Sleeve", "Right Sleeve", "Collar"].map((name, index) => ({
+type MockupPanelDraft = MockupPanelLayout & { id: string; name: string };
+const starterPanels: MockupPanelDraft[] = ["Front Body", "Back Body", "Left Sleeve", "Right Sleeve", "Collar"].map((name, index) => ({
   id: `draft-${index + 1}`, name, x: 5 + (index % 3) * 32, y: 5 + Math.floor(index / 3) * 32,
   width: 27, height: 27, shape: "rounded" as MockupPanelShape,
   color: ["#91a9ff", "#80cdb9", "#e5b66d", "#d99ac8", "#8db9df"][index]!,
