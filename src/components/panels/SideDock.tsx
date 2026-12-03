@@ -16,6 +16,7 @@ import { GARMENT_PANEL_TYPES } from "@/engine/document/model";
 import { createGarmentPanel, addStarterGarmentPanels, updateGarmentPanel, removeGarmentPanel } from "@/engine/apparel/garment-panels";
 import { runPrintPreflight } from "@/engine/production/print-preflight";
 import { buildProductionWorkspaceSnapshot } from "@/engine/production/production-workspace";
+import { SeamAllowanceDiagram } from "@/components/panels/SeamAllowanceDiagram";
 
 function createId() { return crypto.randomUUID(); }
 function currentTimestamp() { return Date.now(); }
@@ -488,6 +489,11 @@ export function SideDock({
               </span>
             </button>
           )) : <p className="rounded border border-dashed border-line p-3 text-center text-muted">Add garment panels in Garment Panel Navigator to build a production overview.</p>}
+          {(() => {
+            const activePanel = document?.panels.find((panel) => panel.id === document.activePanelId);
+            if (!activePanel || activePanel.width === null || activePanel.height === null) return null;
+            return <SeamAllowanceDiagram panel={activePanel} unit={document?.unit ?? "in"} />;
+          })()}
           {productionSnapshot && <div className="grid grid-cols-2 gap-2">
             <div className="rounded border border-line bg-canvas/60 p-2"><strong className="block">{productionSnapshot.totalArtworkCount}</strong><span className="text-[10px] text-muted">Total artwork</span></div>
             <div className="rounded border border-line bg-canvas/60 p-2"><strong className="block">{productionSnapshot.unassignedArtworkCount}</strong><span className="text-[10px] text-muted">Unassigned artwork</span></div>
