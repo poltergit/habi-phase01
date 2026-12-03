@@ -49,9 +49,9 @@ export function extractBorderConnectedBackground(
   const sample = (index: number) => {
     const offset = index * 4;
     if (data[offset + 3] === 0) return;
-    edge[0] += data[offset]!;
-    edge[1] += data[offset + 1]!;
-    edge[2] += data[offset + 2]!;
+    edge[0] = edge[0]! + data[offset]!;
+    edge[1] = edge[1]! + data[offset + 1]!;
+    edge[2] = edge[2]! + data[offset + 2]!;
     edgeSamples++;
   };
   const step = Math.max(1, Math.floor(Math.min(width, height) / 160));
@@ -64,9 +64,9 @@ export function extractBorderConnectedBackground(
     sample(py * width + width - 1);
   }
   if (edgeSamples) {
-    edge[0] /= edgeSamples;
-    edge[1] /= edgeSamples;
-    edge[2] /= edgeSamples;
+    edge[0] = edge[0]! / edgeSamples;
+    edge[1] = edge[1]! / edgeSamples;
+    edge[2] = edge[2]! / edgeSamples;
   }
 
   const visited = new Uint8Array(pixelCount);
