@@ -54,7 +54,8 @@ export function ImageLabWorkspace() {
 
   useEffect(() => {
     let active = true;
-    // eslint-disable-next-line react-hooks/set-state-in-effect\n    void refreshAssets().then((records) => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    void refreshAssets().then((records) => {
       if (active && !sourceId && records.length) {
         const original = records.find((item) => !item.provenance) ?? records[0]!;
         setSourceId(original.id);
@@ -69,11 +70,8 @@ export function ImageLabWorkspace() {
     let active = true;
     let objectUrl: string | null = null;
     if (!sourceId) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
       setSource(null);
-      // eslint-disable-next-line react-hooks/set-state-in-effect
       setSourceUrl(null);
-      // eslint-disable-next-line react-hooks/set-state-in-effect
       setCandidates([]);
       return;
     }
