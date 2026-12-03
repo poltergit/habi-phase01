@@ -382,73 +382,83 @@ export function EditorCanvas({
     : 0;
 
   const assignSelectionToMockupArea = () => {
-    if (selectedIds.length !== 1 || !selectedMockupGuideId) return;
+    if (!selectedIds.length || !selectedMockupGuideId) return;
     const current = documentRef.current;
     const guide = current.mockupGuides?.find((item) => item.id === selectedMockupGuideId);
     if (!guide) return;
-    const objects = current.objects.map((item) => item.id === selectedIds[0]
-      ? { ...item, mockupGuideId: guide.id }
-      : item);
-    const next = { ...current, objects, updatedAt: Date.now() };
-    documentRef.current = next;
-    syncedObjectsRef.current = next.objects;
-    onDocumentChangeRef.current(next);
-    setMessage(`Assigned selected artwork to ${guide.name} · unsaved`);
+    const selected = new Set(selectedIds);
+    const objects = current.objects.map((item) => selected.has(item.id) ? { ...item, mockupGuideId: guide.id } : item);
+    applyLayout(objects, `Assigned ${selectedIds.length} artwork item(s) to ${guide.name} · unsaved`);
   };
 
   const positionSelectionInMockupArea = (alignment: "center" | "top" | "bottom" | "left" | "right") => {
-    if (selectedIds.length !== 1 || !selectedMockupGuideId) return;
+    if (!selectedIds.length || !selectedMockupGuideId) return;
     const current = documentRef.current;
     const guide = current.mockupGuides?.find((item) => item.id === selectedMockupGuideId);
-    const selected = current.objects.find((item) => item.id === selectedIds[0]);
-    if (!guide || !selected) return;
-    const centeredX = guide.x + (guide.width - selected.width) / 2;
-    const centeredY = guide.y + (guide.height - selected.height) / 2;
-    const x = alignment === "left" ? guide.x : alignment === "right" ? guide.x + guide.width - selected.width : centeredX;
-    const y = alignment === "top" ? guide.y : alignment === "bottom" ? guide.y + guide.height - selected.height : centeredY;
-    const objects = current.objects.map((item) => item.id === selected.id
-      ? { ...item, x: Math.max(guide.x, Math.min(guide.x + guide.width - item.width, x)), y: Math.max(guide.y, Math.min(guide.y + guide.height - item.height, y)), mockupGuideId: guide.id }
+    const selected = current.objects.filter((item) => selectedIds.includes(item.id));
+    if (!guide || !selected.length) return;
+    const bounds = {
+      left: Math.min(...selected.map((item) => item.x)),
+      top: Math.min(...selected.map((item) => item.y)),
+      right: Math.max(...selected.map((item) => item.x + item.width)),
+      bottom: Math.max(...selected.map((item) => item.y + item.height)),
+    };
+    const groupWidth = bounds.right - bounds.left;
+    const groupHeight = bounds.bottom - bounds.top;
+    const targetLeft = alignment === "left" ? guide.x : alignment === "right" ? guide.x + guide.width - groupWidth : guide.x + (guide.width - groupWidth) / 2;
+    const targetTop = alignment === "top" ? guide.y : alignment === "bottom" ? guide.y + guide.height - groupHeight : guide.y + (guide.height - groupHeight) / 2;
+    const left = Math.max(guide.x, Math.min(guide.x + guide.width - groupWidth, targetLeft));
+    const top = Math.max(guide.y, Math.min(guide.y + guide.height - groupHeight, targetTop));
+    const selectedSet = new Set(selectedIds);
+    const objects = current.objects.map((item) => selectedSet.has(item.id)
+      ? { ...item, x: item.x + left - bounds.left, y: item.y + top - bounds.top, mockupGuideId: guide.id }
       : item);
-    applyLayout(objects, `Positioned artwork in ${guide.name} · unsaved`);
+    applyLayout(objects, `Positioned ${selected.length} artwork item(s) in ${guide.name} · unsaved`);
   };
 
   const fitSelectionToMockupArea = () => {
-    if (selectedIds.length !== 1 || !selectedMockupGuideId) return;
+    if (!selectedIds.length || !selectedMockupGuideId) return;
     const current = documentRef.current;
     const guide = current.mockupGuides?.find((item) => item.id === selectedMockupGuideId);
-    const selected = current.objects.find((item) => item.id === selectedIds[0]);
-    if (!guide || !selected) return;
-    const safeWidth = Math.max(1, selected.width);
-    const safeHeight = Math.max(1, selected.height);
-    const scale = Math.min((guide.width * 0.84) / safeWidth, (guide.height * 0.84) / safeHeight);
-    const width = Math.max(1, safeWidth * scale);
-    const height = Math.max(1, safeHeight * scale);
-    const objects = current.objects.map((item) => item.id === selected.id
+    const selected = current.objects.filter((item) => selectedIds.includes(item.id));
+    if (!guide || !selected.length) return;
+    const bounds = {
+      left: Math.min(...selected.map((item) => item.x)),
+      top: Math.min(...selected.map((item) => item.y)),
+      right: Math.max(...selected.map((item) => item.x + item.width)),
+      bottom: Math.max(...selected.map((item) => item.y + item.height)),
+    };
+    const groupWidth = Math.max(1, bounds.right - bounds.left);
+    const groupHeight = Math.max(1, bounds.bottom - bounds.top);
+    const scale = Math.min((guide.width * 0.84) / groupWidth, (guide.height * 0.84) / groupHeight);
+    const fittedWidth = groupWidth * scale;
+    const fittedHeight = groupHeight * scale;
+    const offsetX = guide.x + (guide.width - fittedWidth) / 2;
+    const offsetY = guide.y + (guide.height - fittedHeight) / 2;
+    const selectedSet = new Set(selectedIds);
+    const objects = current.objects.map((item) => selectedSet.has(item.id)
       ? {
           ...item,
-          x: guide.x + (guide.width - width) / 2,
-          y: guide.y + (guide.height - height) / 2,
-          width,
-          height,
+          x: offsetX + (item.x - bounds.left) * scale,
+          y: offsetY + (item.y - bounds.top) * scale,
+          width: item.width * scale,
+          height: item.height * scale,
           mockupGuideId: guide.id,
         }
       : item);
-    applyLayout(objects, `Placed artwork inside ${guide.name} · unsaved`);
+    applyLayout(objects, `Fitted ${selected.length} artwork item(s) inside ${guide.name} · unsaved`);
   };
 
   const unassignSelectionFromMockupArea = () => {
-    if (selectedIds.length !== 1) return;
+    if (!selectedIds.length) return;
     const current = documentRef.current;
+    const selected = new Set(selectedIds);
     const objects = current.objects.map((item) => {
-      if (item.id !== selectedIds[0]) return item;
+      if (!selected.has(item.id)) return item;
       const { mockupGuideId: _mockupGuideId, ...unassigned } = item;
       return unassigned;
     });
-    const next = { ...current, objects, updatedAt: Date.now() };
-    documentRef.current = next;
-    syncedObjectsRef.current = next.objects;
-    onDocumentChangeRef.current(next);
-    setMessage("Artwork removed from mockup area assignment · unsaved");
+    applyLayout(objects, `Removed ${selectedIds.length} artwork item(s) from mockup area assignment · unsaved`);
   };
 
   const duplicateSelection = () => {
@@ -646,14 +656,14 @@ export function EditorCanvas({
             <option value="">Choose area…</option>
             {document.mockupGuides.map((guide) => <option key={guide.id} value={guide.id}>{guide.name}</option>)}
           </select>
-          <button type="button" onClick={assignSelectionToMockupArea} disabled={selectedIds.length !== 1 || !selectedMockupGuideId} title="Associate the selected artwork with the chosen mockup area" className="rounded border border-line px-2 py-1 hover:bg-raised disabled:opacity-35">Assign area</button>
-          <button type="button" onClick={fitSelectionToMockupArea} disabled={selectedIds.length !== 1 || !selectedMockupGuideId} title="Center and scale selected artwork to fit inside the chosen garment area" className="rounded border border-accent px-2 py-1 text-accent hover:bg-raised disabled:opacity-35">Fit to area</button>
-          <button type="button" onClick={() => positionSelectionInMockupArea("center")} disabled={selectedIds.length !== 1 || !selectedMockupGuideId} title="Center selected artwork inside the chosen garment area without resizing" className="rounded border border-line px-2 py-1 hover:bg-raised disabled:opacity-35">Center in area</button>
-          <button type="button" onClick={() => positionSelectionInMockupArea("top")} disabled={selectedIds.length !== 1 || !selectedMockupGuideId} title="Align selected artwork to the top edge of the chosen garment area" className="rounded border border-line px-2 py-1 hover:bg-raised disabled:opacity-35">Top</button>
-          <button type="button" onClick={() => positionSelectionInMockupArea("bottom")} disabled={selectedIds.length !== 1 || !selectedMockupGuideId} title="Align selected artwork to the bottom edge of the chosen garment area" className="rounded border border-line px-2 py-1 hover:bg-raised disabled:opacity-35">Bottom</button>
-          <button type="button" onClick={() => positionSelectionInMockupArea("left")} disabled={selectedIds.length !== 1 || !selectedMockupGuideId} title="Align selected artwork to the left edge of the chosen garment area" className="rounded border border-line px-2 py-1 hover:bg-raised disabled:opacity-35">Left</button>
-          <button type="button" onClick={() => positionSelectionInMockupArea("right")} disabled={selectedIds.length !== 1 || !selectedMockupGuideId} title="Align selected artwork to the right edge of the chosen garment area" className="rounded border border-line px-2 py-1 hover:bg-raised disabled:opacity-35">Right</button>
-          <button type="button" onClick={unassignSelectionFromMockupArea} disabled={selectedIds.length !== 1 || !document.objects.find((item) => item.id === selectedIds[0])?.mockupGuideId} title="Remove the selected artwork's mockup area association" className="rounded border border-line px-2 py-1 hover:bg-raised disabled:opacity-35">Unassign</button>
+          <button type="button" onClick={assignSelectionToMockupArea} disabled={selectedIds.length < 1 || !selectedMockupGuideId} title="Associate the selected artwork with the chosen mockup area" className="rounded border border-line px-2 py-1 hover:bg-raised disabled:opacity-35">Assign area</button>
+          <button type="button" onClick={fitSelectionToMockupArea} disabled={selectedIds.length < 1 || !selectedMockupGuideId} title="Center and scale selected artwork to fit inside the chosen garment area" className="rounded border border-accent px-2 py-1 text-accent hover:bg-raised disabled:opacity-35">Fit to area</button>
+          <button type="button" onClick={() => positionSelectionInMockupArea("center")} disabled={selectedIds.length < 1 || !selectedMockupGuideId} title="Center selected artwork inside the chosen garment area without resizing" className="rounded border border-line px-2 py-1 hover:bg-raised disabled:opacity-35">Center in area</button>
+          <button type="button" onClick={() => positionSelectionInMockupArea("top")} disabled={selectedIds.length < 1 || !selectedMockupGuideId} title="Align selected artwork to the top edge of the chosen garment area" className="rounded border border-line px-2 py-1 hover:bg-raised disabled:opacity-35">Top</button>
+          <button type="button" onClick={() => positionSelectionInMockupArea("bottom")} disabled={selectedIds.length < 1 || !selectedMockupGuideId} title="Align selected artwork to the bottom edge of the chosen garment area" className="rounded border border-line px-2 py-1 hover:bg-raised disabled:opacity-35">Bottom</button>
+          <button type="button" onClick={() => positionSelectionInMockupArea("left")} disabled={selectedIds.length < 1 || !selectedMockupGuideId} title="Align selected artwork to the left edge of the chosen garment area" className="rounded border border-line px-2 py-1 hover:bg-raised disabled:opacity-35">Left</button>
+          <button type="button" onClick={() => positionSelectionInMockupArea("right")} disabled={selectedIds.length < 1 || !selectedMockupGuideId} title="Align selected artwork to the right edge of the chosen garment area" className="rounded border border-line px-2 py-1 hover:bg-raised disabled:opacity-35">Right</button>
+          <button type="button" onClick={unassignSelectionFromMockupArea} disabled={!selectedIds.some((id) => Boolean(document.objects.find((item) => item.id === id)?.mockupGuideId))} title="Remove the selected artwork's mockup area association" className="rounded border border-line px-2 py-1 hover:bg-raised disabled:opacity-35">Unassign</button>
         </> : null}
         <button type="button" onClick={duplicateSelection} disabled={selectedIds.length === 0} title="Duplicate selection (offset 24 px)" className="rounded border border-line px-2 py-1 hover:bg-raised disabled:opacity-35">Duplicate</button>
         <button type="button" onClick={() => alignSelection("left")} disabled={selectedIds.length < 2} title="Align left edges" className="rounded border border-line px-2 py-1 hover:bg-raised disabled:opacity-35">Align L</button>
