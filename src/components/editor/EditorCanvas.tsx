@@ -48,6 +48,7 @@ export function EditorCanvas({
   const [snapEnabled, setSnapEnabled] = useState(true);
   const [guidesEnabled, setGuidesEnabled] = useState(true);
   const [mockupGuidesVisible, setMockupGuidesVisible] = useState(true);
+  const [selectedMockupGuideId, setSelectedMockupGuideId] = useState("");
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [guides, setGuides] = useState<{ vertical: number | null; horizontal: number | null } | null>(null);
   const [viewportTransform, setViewportTransform] = useState<[number, number, number, number, number, number]>([1, 0, 0, 1, 0, 0]);
@@ -321,6 +322,36 @@ export function EditorCanvas({
     applyLayout(distributeObjects(documentRef.current.objects, selectedIds, axis), "Distributed selection — unsaved");
   };
 
+  const assignSelectionToMockupArea = () => {
+    if (selectedIds.length !== 1 || !selectedMockupGuideId) return;
+    const current = documentRef.current;
+    const guide = current.mockupGuides?.find((item) => item.id === selectedMockupGuideId);
+    if (!guide) return;
+    const objects = current.objects.map((item) => item.id === selectedIds[0]
+      ? { ...item, mockupGuideId: guide.id }
+      : item);
+    const next = { ...current, objects, updatedAt: Date.now() };
+    documentRef.current = next;
+    syncedObjectsRef.current = next.objects;
+    onDocumentChangeRef.current(next);
+    setMessage(`Assigned selected artwork to ${guide.name} · unsaved`);
+  };
+
+  const unassignSelectionFromMockupArea = () => {
+    if (selectedIds.length !== 1) return;
+    const current = documentRef.current;
+    const objects = current.objects.map((item) => {
+      if (item.id !== selectedIds[0]) return item;
+      const { mockupGuideId: _mockupGuideId, ...unassigned } = item;
+      return unassigned;
+    });
+    const next = { ...current, objects, updatedAt: Date.now() };
+    documentRef.current = next;
+    syncedObjectsRef.current = next.objects;
+    onDocumentChangeRef.current(next);
+    setMessage("Artwork removed from mockup area assignment · unsaved");
+  };
+
   const duplicateSelection = () => {
     if (!selectedIds.length) return;
     const selected = documentRef.current.objects.filter((item) => selectedIds.includes(item.id));
@@ -431,6 +462,14 @@ export function EditorCanvas({
         <button type="button" onClick={() => setSnapEnabled((value) => !value)} aria-pressed={snapEnabled} title="Snap objects to canvas and artwork" className={`rounded border px-2 py-1 ${snapEnabled ? "border-accent text-accent" : "border-line text-muted"}`}>Snap {snapEnabled ? "On" : "Off"}</button>
         <button type="button" onClick={() => setGuidesEnabled((value) => !value)} aria-pressed={guidesEnabled} title="Show or hide temporary alignment guides" className={`rounded border px-2 py-1 ${guidesEnabled ? "border-accent text-accent" : "border-line text-muted"}`}>Guides</button>
         {document.mockupGuides?.length ? <button type="button" onClick={() => setMockupGuidesVisible((value) => !value)} aria-pressed={mockupGuidesVisible} title="Show or hide the non-printing areas from your mockup" className={`rounded border px-2 py-1 ${mockupGuidesVisible ? "border-accent text-accent" : "border-line text-muted"}`}>Mockup areas</button> : null}
+        {document.mockupGuides?.length ? <>
+          <select aria-label="Mockup area assignment target" value={selectedMockupGuideId} onChange={(event) => setSelectedMockupGuideId(event.target.value)} className="max-w-36 rounded border border-line bg-canvas px-2 py-1 text-xs text-ink">
+            <option value="">Choose area…</option>
+            {document.mockupGuides.map((guide) => <option key={guide.id} value={guide.id}>{guide.name}</option>)}
+          </select>
+          <button type="button" onClick={assignSelectionToMockupArea} disabled={selectedIds.length !== 1 || !selectedMockupGuideId} title="Associate the selected artwork with the chosen mockup area" className="rounded border border-line px-2 py-1 hover:bg-raised disabled:opacity-35">Assign area</button>
+          <button type="button" onClick={unassignSelectionFromMockupArea} disabled={selectedIds.length !== 1 || !document.objects.find((item) => item.id === selectedIds[0])?.mockupGuideId} title="Remove the selected artwork's mockup area association" className="rounded border border-line px-2 py-1 hover:bg-raised disabled:opacity-35">Unassign</button>
+        </> : null}
         <button type="button" onClick={duplicateSelection} disabled={selectedIds.length === 0} title="Duplicate selection (offset 24 px)" className="rounded border border-line px-2 py-1 hover:bg-raised disabled:opacity-35">Duplicate</button>
         <button type="button" onClick={() => alignSelection("left")} disabled={selectedIds.length < 2} title="Align left edges" className="rounded border border-line px-2 py-1 hover:bg-raised disabled:opacity-35">Align L</button>
         <button type="button" onClick={() => alignSelection("center-x")} disabled={selectedIds.length < 2} title="Align horizontal centers" className="rounded border border-line px-2 py-1 hover:bg-raised disabled:opacity-35">Center X</button>
