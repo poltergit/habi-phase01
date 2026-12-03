@@ -175,6 +175,8 @@ export interface DocumentMockupReference {
   category: string;
   garmentColor?: string;
   views: string[];
+  /** Reusable blank garment image data URLs keyed by view. */
+  viewImages?: Record<string, string>;
 }
 
 export interface HabiDocument {
