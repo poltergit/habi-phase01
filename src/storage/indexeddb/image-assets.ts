@@ -2,31 +2,26 @@ import {
   createImageAssetId,
   getImageAssetDisplayName,
   IMAGE_THUMBNAIL_EDGE,
+  MAX_IMAGE_DIMENSION,
   type ImageAssetMetadata,
   type ImageAssetRecord,
   validateImageFile,
 } from "@/engine/assets/image-asset";
 import { IMAGE_ASSET_STORE, withStore } from "./database";
 
-function createThumbnail(source: Blob): Promise<Blob> {
-  return createImageBitmap(source).then((bitmap) => {
-    try {
-      const scale = Math.min(1, IMAGE_THUMBNAIL_EDGE / Math.max(bitmap.width, bitmap.height));
-      const canvas = document.createElement("canvas");
-      canvas.width = Math.max(1, Math.round(bitmap.width * scale));
-      canvas.height = Math.max(1, Math.round(bitmap.height * scale));
-      const context = canvas.getContext("2d");
-      if (!context) throw new Error("Could not prepare the image thumbnail.");
-      context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-      return new Promise<Blob>((resolve, reject) => {
-        canvas.toBlob((blob) => {
-          if (blob) resolve(blob);
-          else reject(new Error("Could not encode the image thumbnail."));
-        }, "image/png");
-      });
-    } finally {
-      bitmap.close();
-    }
+function createThumbnail(bitmap: ImageBitmap): Promise<Blob> {
+  const scale = Math.min(1, IMAGE_THUMBNAIL_EDGE / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+  canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+  const context = canvas.getContext("2d");
+  if (!context) return Promise.reject(new Error("Could not prepare the image thumbnail."));
+  context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  return new Promise<Blob>((resolve, reject) => {
+    canvas.toBlob((blob) => {
+      if (blob) resolve(blob);
+      else reject(new Error("Could not encode the image thumbnail."));
+    }, "image/png");
   });
 }
 
@@ -42,26 +37,29 @@ export async function addImageAsset(file: File): Promise<ImageAssetMetadata> {
     throw new Error("The selected file could not be decoded as an image.");
   }
 
-  const sourceWidth = bitmap.width;
-  const sourceHeight = bitmap.height;
-  bitmap.close();
-  if (sourceWidth < 1 || sourceHeight < 1 || sourceWidth > 12000 || sourceHeight > 12000) {
-    throw new Error("Image dimensions must be between 1 and 12,000 pixels on each side.");
-  }
+  try {
+    const sourceWidth = bitmap.width;
+    const sourceHeight = bitmap.height;
+    if (sourceWidth < 1 || sourceHeight < 1 || sourceWidth > MAX_IMAGE_DIMENSION || sourceHeight > MAX_IMAGE_DIMENSION) {
+      throw new Error(`Image dimensions must be between 1 and ${MAX_IMAGE_DIMENSION.toLocaleString()} pixels on each side.`);
+    }
 
-  const thumbnail = await createThumbnail(file);
-  const metadata: ImageAssetMetadata = {
-    id: createImageAssetId(),
-    name: getImageAssetDisplayName(file.name),
-    mimeType: file.type as ImageAssetMetadata["mimeType"],
-    sourceWidth,
-    sourceHeight,
-    fileSize: file.size,
-    createdAt: Date.now(),
-  };
-  const record: ImageAssetRecord = { ...metadata, source: file, thumbnail };
-  await withStore(IMAGE_ASSET_STORE, "readwrite", (store) => store.add(record));
-  return metadata;
+    const thumbnail = await createThumbnail(bitmap);
+    const metadata: ImageAssetMetadata = {
+      id: createImageAssetId(),
+      name: getImageAssetDisplayName(file.name),
+      mimeType: file.type as ImageAssetMetadata["mimeType"],
+      sourceWidth,
+      sourceHeight,
+      fileSize: file.size,
+      createdAt: Date.now(),
+    };
+    const record: ImageAssetRecord = { ...metadata, source: file, thumbnail };
+    await withStore(IMAGE_ASSET_STORE, "readwrite", (store) => store.add(record));
+    return metadata;
+  } finally {
+    bitmap.close();
+  }
 }
 
 export async function getImageAsset(id: string): Promise<ImageAssetRecord | null> {
