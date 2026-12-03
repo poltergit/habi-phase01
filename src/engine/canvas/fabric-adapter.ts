@@ -215,6 +215,15 @@ export function snapshotDocumentFromCanvas(canvas: Canvas, document: HabiDocumen
         stroke: typeof object.stroke === "string" ? object.stroke : null,
         strokeWidth: object.strokeWidth ?? 0,
       });
+    } else if (object instanceof FabricImage && original?.type === "image") {
+      snapshots.set(objectId, {
+        ...base,
+        type: "image",
+        assetId: original.assetId,
+        mimeType: original.mimeType,
+        sourceWidth: original.sourceWidth,
+        sourceHeight: original.sourceHeight,
+      });
     } else if (object instanceof IText) {
       const alignment = ["left", "center", "right"].includes(object.textAlign)
         ? object.textAlign as "left" | "center" | "right"
