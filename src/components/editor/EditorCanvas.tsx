@@ -396,6 +396,22 @@ export function EditorCanvas({
     setMessage(`Assigned selected artwork to ${guide.name} · unsaved`);
   };
 
+  const positionSelectionInMockupArea = (alignment: "center" | "top" | "bottom" | "left" | "right") => {
+    if (selectedIds.length !== 1 || !selectedMockupGuideId) return;
+    const current = documentRef.current;
+    const guide = current.mockupGuides?.find((item) => item.id === selectedMockupGuideId);
+    const selected = current.objects.find((item) => item.id === selectedIds[0]);
+    if (!guide || !selected) return;
+    const centeredX = guide.x + (guide.width - selected.width) / 2;
+    const centeredY = guide.y + (guide.height - selected.height) / 2;
+    const x = alignment === "left" ? guide.x : alignment === "right" ? guide.x + guide.width - selected.width : centeredX;
+    const y = alignment === "top" ? guide.y : alignment === "bottom" ? guide.y + guide.height - selected.height : centeredY;
+    const objects = current.objects.map((item) => item.id === selected.id
+      ? { ...item, x: Math.max(guide.x, Math.min(guide.x + guide.width - item.width, x)), y: Math.max(guide.y, Math.min(guide.y + guide.height - item.height, y)), mockupGuideId: guide.id }
+      : item);
+    applyLayout(objects, `Positioned artwork in ${guide.name} · unsaved`);
+  };
+
   const fitSelectionToMockupArea = () => {
     if (selectedIds.length !== 1 || !selectedMockupGuideId) return;
     const current = documentRef.current;
@@ -632,6 +648,11 @@ export function EditorCanvas({
           </select>
           <button type="button" onClick={assignSelectionToMockupArea} disabled={selectedIds.length !== 1 || !selectedMockupGuideId} title="Associate the selected artwork with the chosen mockup area" className="rounded border border-line px-2 py-1 hover:bg-raised disabled:opacity-35">Assign area</button>
           <button type="button" onClick={fitSelectionToMockupArea} disabled={selectedIds.length !== 1 || !selectedMockupGuideId} title="Center and scale selected artwork to fit inside the chosen garment area" className="rounded border border-accent px-2 py-1 text-accent hover:bg-raised disabled:opacity-35">Fit to area</button>
+          <button type="button" onClick={() => positionSelectionInMockupArea("center")} disabled={selectedIds.length !== 1 || !selectedMockupGuideId} title="Center selected artwork inside the chosen garment area without resizing" className="rounded border border-line px-2 py-1 hover:bg-raised disabled:opacity-35">Center in area</button>
+          <button type="button" onClick={() => positionSelectionInMockupArea("top")} disabled={selectedIds.length !== 1 || !selectedMockupGuideId} title="Align selected artwork to the top edge of the chosen garment area" className="rounded border border-line px-2 py-1 hover:bg-raised disabled:opacity-35">Top</button>
+          <button type="button" onClick={() => positionSelectionInMockupArea("bottom")} disabled={selectedIds.length !== 1 || !selectedMockupGuideId} title="Align selected artwork to the bottom edge of the chosen garment area" className="rounded border border-line px-2 py-1 hover:bg-raised disabled:opacity-35">Bottom</button>
+          <button type="button" onClick={() => positionSelectionInMockupArea("left")} disabled={selectedIds.length !== 1 || !selectedMockupGuideId} title="Align selected artwork to the left edge of the chosen garment area" className="rounded border border-line px-2 py-1 hover:bg-raised disabled:opacity-35">Left</button>
+          <button type="button" onClick={() => positionSelectionInMockupArea("right")} disabled={selectedIds.length !== 1 || !selectedMockupGuideId} title="Align selected artwork to the right edge of the chosen garment area" className="rounded border border-line px-2 py-1 hover:bg-raised disabled:opacity-35">Right</button>
           <button type="button" onClick={unassignSelectionFromMockupArea} disabled={selectedIds.length !== 1 || !document.objects.find((item) => item.id === selectedIds[0])?.mockupGuideId} title="Remove the selected artwork's mockup area association" className="rounded border border-line px-2 py-1 hover:bg-raised disabled:opacity-35">Unassign</button>
         </> : null}
         <button type="button" onClick={duplicateSelection} disabled={selectedIds.length === 0} title="Duplicate selection (offset 24 px)" className="rounded border border-line px-2 py-1 hover:bg-raised disabled:opacity-35">Duplicate</button>
