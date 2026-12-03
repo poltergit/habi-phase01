@@ -30,6 +30,7 @@ export function MenuBar() {
   return (
     <nav ref={root} aria-label="Application menu" className="flex h-[var(--hb-menubar-h)] items-center gap-1 border-b border-line bg-panel px-2">
       <Link href="/" className="mr-2 px-1 font-semibold tracking-tight">{PRODUCT_NAME}</Link>
+      <Link href="/image-lab" className="rounded px-2 py-1 text-muted hover:bg-raised hover:text-ink">Image Lab</Link>
       {MENUS.map((m) => (
         <div key={m.label} className="relative">
           <button
