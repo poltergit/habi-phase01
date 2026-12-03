@@ -17,6 +17,7 @@ import { createGarmentPanel, addStarterGarmentPanels, updateGarmentPanel, remove
 import { runPrintPreflight } from "@/engine/production/print-preflight";
 import { buildProductionWorkspaceSnapshot } from "@/engine/production/production-workspace";
 import { SeamAllowanceDiagram } from "@/components/panels/SeamAllowanceDiagram";
+import { ProductionSheetPreview } from "@/components/panels/ProductionSheetPreview";
 
 function createId() { return crypto.randomUUID(); }
 function currentTimestamp() { return Date.now(); }
@@ -64,6 +65,7 @@ export function SideDock({
   const [playerKitMessage, setPlayerKitMessage] = useState("");
   const [panelMessage, setPanelMessage] = useState("");
   const [preflightTargetDpi, setPreflightTargetDpi] = useState(300);
+  const [showProductionSheet, setShowProductionSheet] = useState(false);
   const preflightReport = document ? runPrintPreflight(document, { targetDpi: preflightTargetDpi }) : null;
   const productionSnapshot = document ? buildProductionWorkspaceSnapshot(document) : null;
   const activeColorway = document?.colorways.find((item) => item.id === document.activeColorwayId) ?? document?.colorways[0];
@@ -494,6 +496,10 @@ export function SideDock({
             if (!activePanel || activePanel.width === null || activePanel.height === null) return null;
             return <SeamAllowanceDiagram panel={activePanel} unit={document?.unit ?? "in"} />;
           })()}
+          <button type="button" onClick={() => setShowProductionSheet((current) => !current)} disabled={!document || !productionSnapshot?.panels.length} aria-expanded={showProductionSheet} className="w-full rounded border border-accent px-2 py-2 text-left text-[11px] text-accent disabled:opacity-40">
+            {showProductionSheet ? "Hide production sheet preview" : "Open multi-panel production sheet"}
+          </button>
+          {showProductionSheet && document && productionSnapshot && <ProductionSheetPreview document={document} snapshot={productionSnapshot} />}
           {productionSnapshot && <div className="grid grid-cols-2 gap-2">
             <div className="rounded border border-line bg-canvas/60 p-2"><strong className="block">{productionSnapshot.totalArtworkCount}</strong><span className="text-[10px] text-muted">Total artwork</span></div>
             <div className="rounded border border-line bg-canvas/60 p-2"><strong className="block">{productionSnapshot.unassignedArtworkCount}</strong><span className="text-[10px] text-muted">Unassigned artwork</span></div>
