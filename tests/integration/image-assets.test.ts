@@ -1,0 +1,60 @@
+import "fake-indexeddb/auto";
+import { describe, expect, it } from "vitest";
+import type { ImageAssetRecord } from "@/engine/assets/image-asset";
+import { deleteImageAsset, getImageAsset, listImageAssets } from "@/storage/indexeddb/image-assets";
+import { IMAGE_ASSET_STORE, withStore } from "@/storage/indexeddb/database";
+
+describe("image asset storage", () => {
+  it("persists source bytes and thumbnail separately from document metadata", async () => {
+    const source = new Blob(["original-image-bytes"], { type: "image/png" });
+    const thumbnail = new Blob(["thumbnail-bytes"], { type: "image/png" });
+    const record: ImageAssetRecord = {
+      id: "asset-persistence-test",
+      name: "front-art.png",
+      mimeType: "image/png",
+      sourceWidth: 1200,
+      sourceHeight: 800,
+      fileSize: source.size,
+      createdAt: 100,
+      source,
+      thumbnail,
+    };
+
+    await withStore(IMAGE_ASSET_STORE, "readwrite", (store) => store.put(record));
+    const restored = await getImageAsset(record.id);
+
+    expect(restored?.name).toBe("front-art.png");
+    expect(await restored?.source.text()).toBe("original-image-bytes");
+    expect(await restored?.thumbnail.text()).toBe("thumbnail-bytes");
+    expect(await listImageAssets()).toEqual([{
+      id: record.id,
+      name: record.name,
+      mimeType: record.mimeType,
+      sourceWidth: record.sourceWidth,
+      sourceHeight: record.sourceHeight,
+      fileSize: record.fileSize,
+      createdAt: record.createdAt,
+    }]);
+  });
+
+  it("deletes an asset without affecting other records", async () => {
+    const makeRecord = (id: string): ImageAssetRecord => ({
+      id,
+      name: `${id}.png`,
+      mimeType: "image/png",
+      sourceWidth: 10,
+      sourceHeight: 10,
+      fileSize: 1,
+      createdAt: 100,
+      source: new Blob(["x"], { type: "image/png" }),
+      thumbnail: new Blob(["x"], { type: "image/png" }),
+    });
+    await withStore(IMAGE_ASSET_STORE, "readwrite", (store) => store.put(makeRecord("asset-delete-a")));
+    await withStore(IMAGE_ASSET_STORE, "readwrite", (store) => store.put(makeRecord("asset-delete-b")));
+
+    await deleteImageAsset("asset-delete-a");
+
+    expect(await getImageAsset("asset-delete-a")).toBeNull();
+    expect((await getImageAsset("asset-delete-b"))?.name).toBe("asset-delete-b.png");
+  });
+});
