@@ -15,9 +15,9 @@ function createId(): string {
 }
 
 /** Adds the selected blank garment image as a locked, non-exporting editor reference. */
-async function addMockupBase(canvas: Canvas, document: HabiDocument, view: string, includeInExport = false): Promise<void> {
+async function addMockupBase(canvas: Canvas, document: HabiDocument, view: string, includeInExport = false, opacity = 1, visible = true): Promise<void> {
   const source = document.mockup?.viewImages?.[view];
-  if (!source) return;
+  if (!source || !visible) return;
 
   const element = new Image();
   element.decoding = "async";
@@ -36,6 +36,7 @@ async function addMockupBase(canvas: Canvas, document: HabiDocument, view: strin
     selectable: false,
     evented: false,
     excludeFromExport: !includeInExport,
+    opacity,
     objectCaching: false,
     hoverCursor: "default",
   });
@@ -80,6 +81,8 @@ export function EditorCanvas({
   const [snapEnabled, setSnapEnabled] = useState(true);
   const [guidesEnabled, setGuidesEnabled] = useState(true);
   const [mockupGuidesVisible, setMockupGuidesVisible] = useState(true);
+  const [mockupPreviewVisible, setMockupPreviewVisible] = useState(true);
+  const [mockupPreviewOpacity, setMockupPreviewOpacity] = useState(100);
   const [selectedMockupGuideId, setSelectedMockupGuideId] = useState("");
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [guides, setGuides] = useState<{ vertical: number | null; horizontal: number | null } | null>(null);
@@ -126,7 +129,7 @@ export function EditorCanvas({
     canvas.clear();
     canvas.backgroundColor = document.background.type === "solid" ? document.background.color : "transparent";
     const viewDocument = activeMockupView ? { ...document, objects: document.objects.filter((item) => !item.mockupView || item.mockupView === activeMockupView) } : document;
-    void addMockupBase(canvas, document, activeMockupView || document.mockup?.views[0] || "").then(() => renderDocumentObjects(canvas, viewDocument)).then(() => {
+    void addMockupBase(canvas, document, activeMockupView || document.mockup?.views[0] || "", false, mockupPreviewOpacity / 100, mockupPreviewVisible).then(() => renderDocumentObjects(canvas, viewDocument)).then(() => {
       if (cancelled) return;
       const restored = selectionToRestore
         .map((id) => canvas.getObjects().find((item) => (item as typeof item & { habiId?: string }).habiId === id))
@@ -141,7 +144,7 @@ export function EditorCanvas({
       if (!cancelled) isSyncingRef.current = false;
     });
     return () => { cancelled = true; };
-  }, [document.layers, document.objects, document.background, document, selectedIds, activeMockupView]);
+  }, [document.layers, document.objects, document.background, document, selectedIds, activeMockupView, mockupPreviewVisible, mockupPreviewOpacity]);
 
   useEffect(() => {
     const element = elementRef.current;
@@ -603,6 +606,13 @@ export function EditorCanvas({
         <button type="button" onClick={() => setSnapEnabled((value) => !value)} aria-pressed={snapEnabled} title="Snap objects to canvas and artwork" className={`rounded border px-2 py-1 ${snapEnabled ? "border-accent text-accent" : "border-line text-muted"}`}>Snap {snapEnabled ? "On" : "Off"}</button>
         <button type="button" onClick={() => setGuidesEnabled((value) => !value)} aria-pressed={guidesEnabled} title="Show or hide temporary alignment guides" className={`rounded border px-2 py-1 ${guidesEnabled ? "border-accent text-accent" : "border-line text-muted"}`}>Guides</button>
         {document.mockupGuides?.length ? <button type="button" onClick={() => setMockupGuidesVisible((value) => !value)} aria-pressed={mockupGuidesVisible} title="Show or hide the non-printing areas from your mockup" className={`rounded border px-2 py-1 ${mockupGuidesVisible ? "border-accent text-accent" : "border-line text-muted"}`}>Mockup areas</button> : null}
+        {document.mockup?.viewImages?.[activeMockupView || document.mockup.views[0] || ""] ? <>
+          <button type="button" onClick={() => setMockupPreviewVisible((value) => !value)} aria-pressed={mockupPreviewVisible} title="Show or hide the blank garment reference without affecting exports" className={`rounded border px-2 py-1 ${mockupPreviewVisible ? "border-accent text-accent" : "border-line text-muted"}`}>Garment {mockupPreviewVisible ? "On" : "Off"}</button>
+          <label className="flex items-center gap-1 text-xs text-muted" title="Adjust garment reference visibility while editing">Opacity
+            <input aria-label="Garment mockup opacity" type="range" min="10" max="100" step="5" value={mockupPreviewOpacity} disabled={!mockupPreviewVisible} onChange={(event) => setMockupPreviewOpacity(Number(event.target.value))} className="w-20 accent-[var(--hb-accent)] disabled:opacity-40" />
+            <span className="w-8 tabular-nums">{mockupPreviewOpacity}%</span>
+          </label>
+        </> : null}
         {selectedMockupGuide ? <>
           <span className="mx-1 h-5 border-l border-line" />
           <label className="flex items-center gap-1 text-[10px] text-muted">Name<input aria-label="Mockup area name" maxLength={60} value={selectedMockupGuide.name} onChange={(event) => updateMockupGuide(selectedMockupGuide.id, { name: event.target.value })} className="w-28 rounded border border-line bg-canvas px-1 py-1 text-xs text-ink" /></label>
