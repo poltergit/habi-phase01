@@ -37,6 +37,8 @@ export interface MockupTemplate {
   dpi: number;
   views: string[];
   panels: MockupPanelDefinition[];
+  /** Independent design-area layouts keyed by the view name. Missing entries use the legacy panels layout. */
+  viewLayouts?: Record<string, MockupPanelDefinition[]>;
   createdAt: number;
   updatedAt: number;
 }
@@ -52,6 +54,7 @@ export interface CreateMockupInput {
   views: string[];
   panelNames: string[];
   panelLayouts?: MockupPanelLayout[];
+  viewLayouts?: Record<string, { panelNames: string[]; panelLayouts: MockupPanelLayout[] }>;
 }
 
 const DEFAULT_PANEL_COLORS = ["#91a9ff", "#80cdb9", "#e5b66d", "#d99ac8", "#8db9df", "#c4b2f0"];
@@ -72,6 +75,21 @@ export function validateMockupInput(input: CreateMockupInput): string[] {
     || layout.x + layout.width > 100 || layout.y + layout.height > 100
     || !SHAPES.includes(layout.shape) || !/^#[0-9a-f]{6}$/i.test(layout.color)))) {
     errors.push("One or more visual panel layouts are outside the mockup canvas or invalid.");
+  }
+  if (input.viewLayouts) {
+    for (const [view, layout] of Object.entries(input.viewLayouts)) {
+      if (!input.views.includes(view)) errors.push(`Layout provided for unknown view "${view}".`);
+      if (!layout.panelNames.length || layout.panelNames.length > 40 || layout.panelNames.some((name) => !name.trim() || name.length > 60)) {
+        errors.push(`Add 1–40 valid design areas for the ${view} view.`);
+      }
+      if (layout.panelLayouts.length !== layout.panelNames.length || layout.panelLayouts.some((item) =>
+        ![item.x, item.y, item.width, item.height].every(Number.isFinite)
+        || item.x < 0 || item.y < 0 || item.width < 5 || item.height < 5
+        || item.x + item.width > 100 || item.y + item.height > 100
+        || !SHAPES.includes(item.shape) || !/^#[0-9a-f]{6}$/i.test(item.color))) {
+        errors.push(`One or more design areas in the ${view} view are invalid.`);
+      }
+    }
   }
   return errors;
 }
@@ -94,19 +112,27 @@ export function createMockupTemplate(input: CreateMockupInput, now = Date.now(),
   if (errors.length) throw new Error(errors.join(" "));
   if (!Number.isFinite(now) || !id.trim()) throw new Error("Mockup identity and timestamp must be valid.");
   const unique = (values: string[]) => [...new Set(values.map((value) => value.trim()).filter(Boolean))];
+  const views = unique(input.views);
   const names = unique(input.panelNames);
+  const buildPanels = (panelNames: string[], layouts: MockupPanelLayout[], viewIndex: number) =>
+    unique(panelNames).map((name, index) => {
+      const layout = layouts[index] ?? defaultLayout(index);
+      return {
+        id: `${id}-view-${viewIndex + 1}-panel-${index + 1}`, name, role: "custom", width: null, height: null,
+        x: layout.x, y: layout.y, layoutWidth: layout.width, layoutHeight: layout.height, shape: layout.shape, color: layout.color,
+      };
+    });
+  const viewLayouts = Object.fromEntries(views.map((view, viewIndex) => {
+    const layout = input.viewLayouts?.[view];
+    return [view, buildPanels(layout?.panelNames ?? names, layout?.panelLayouts ?? input.panelLayouts ?? [], viewIndex)];
+  }));
   return {
     id, name: input.name.trim(), category: input.category.trim(),
     description: (input.description ?? "").trim().slice(0, 500),
     width: input.width, height: input.height, unit: input.unit, dpi: input.dpi,
-    views: unique(input.views),
-    panels: names.map((name, index) => {
-      const layout = input.panelLayouts?.[index] ?? defaultLayout(index);
-      return {
-        id: `${id}-panel-${index + 1}`, name, role: "custom", width: null, height: null,
-        x: layout.x, y: layout.y, layoutWidth: layout.width, layoutHeight: layout.height, shape: layout.shape, color: layout.color,
-      };
-    }),
+    views,
+    panels: viewLayouts[views[0]!] ?? buildPanels(names, input.panelLayouts ?? [], 0),
+    viewLayouts,
     createdAt: now, updatedAt: now,
   };
 }
