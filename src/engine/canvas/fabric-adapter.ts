@@ -1,5 +1,6 @@
-import { Canvas, Ellipse, IText, Rect, type FabricObject } from "fabric";
-import type { DocumentObject, HabiDocument, TextObject } from "@/engine/document/model";
+import { Canvas, Ellipse, FabricImage, IText, Rect, type FabricObject } from "fabric";
+import type { DocumentObject, HabiDocument, ImageObject, TextObject } from "@/engine/document/model";
+import { getImageAsset } from "@/storage/indexeddb/image-assets";
 
 type HabiFabricObject = FabricObject & {
   habiId?: string;
@@ -83,7 +84,65 @@ export function createFabricObject(object: DocumentObject, layerOpacity = 1, lay
   return rendered;
 }
 
-export function renderDocumentObjects(canvas: Canvas, document: HabiDocument): void {
+/**
+ * Loads an image asset from local IndexedDB and creates a native Fabric image.
+ * The original Blob remains untouched; only a temporary object URL is used for decoding.
+ */
+export async function createFabricImageObject(
+  object: ImageObject,
+  layerOpacity = 1,
+  layerLocked = false,
+): Promise<FabricImage> {
+  const asset = await getImageAsset(object.assetId);
+  if (!asset) {
+    throw new Error(`Image asset "${object.name}" is missing from this device. Re-import the source image to restore it.`);
+  }
+
+  const sourceUrl = URL.createObjectURL(asset.source);
+  try {
+    const element = new Image();
+    element.decoding = "async";
+    await new Promise<void>((resolve, reject) => {
+      element.onload = () => resolve();
+      element.onerror = () => reject(new Error(`Could not decode image asset "${object.name}".`));
+      element.src = sourceUrl;
+    });
+
+    const rendered = new FabricImage(element, {
+      left: object.x,
+      top: object.y,
+      width: object.width,
+      height: object.height,
+      angle: object.rotation,
+      opacity: object.opacity * layerOpacity,
+      visible: object.visible,
+      selectable: !object.locked && !layerLocked,
+      evented: !object.locked && !layerLocked && object.visible,
+      objectCaching: false,
+    });
+    const tagged = rendered as FabricImage & HabiFabricObject;
+    tagged.habiId = object.id;
+    tagged.habiType = object.type;
+    tagged.habiColorRole = object.colorRole;
+    tagged.habiPanelId = object.panelId;
+    return rendered;
+  } finally {
+    URL.revokeObjectURL(sourceUrl);
+  }
+}
+
+export async function createFabricObjectAsync(
+  object: DocumentObject,
+  layerOpacity = 1,
+  layerLocked = false,
+): Promise<FabricObject | null> {
+  if (object.type === "image") {
+    return createFabricImageObject(object, layerOpacity, layerLocked);
+  }
+  return createFabricObject(object, layerOpacity, layerLocked);
+}
+
+export async function renderDocumentObjects(canvas: Canvas, document: HabiDocument): Promise<void> {
   // Layer zero is the topmost layer in the panel. Fabric adds later objects above
   // earlier ones, so render layers in reverse order while preserving object order
   // within each layer.
@@ -91,7 +150,7 @@ export function renderDocumentObjects(canvas: Canvas, document: HabiDocument): v
     if (!layer.visible) continue;
     for (const object of document.objects) {
       if (object.layerId !== layer.id) continue;
-      const rendered = createFabricObject(object, layer.opacity, layer.locked);
+      const rendered = await createFabricObjectAsync(object, layer.opacity, layer.locked);
       if (rendered) canvas.add(rendered);
     }
   }
