@@ -13,7 +13,10 @@ export function GuideAssistant({ editor }: { editor: boolean }) {
   useEffect(() => {
     try {
       const saved = window.localStorage.getItem(STORAGE_KEY);
-      if (saved === "beginner" || saved === "advanced") setMode(saved);
+      if (saved === "beginner" || saved === "advanced") {
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        setMode(saved);
+      }
     } catch {
       // Guidance remains usable when browser storage is unavailable.
     }
