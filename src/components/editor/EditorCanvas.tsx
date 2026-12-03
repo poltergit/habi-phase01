@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type ChangeEvent } from "react";
-import { ActiveSelection, Canvas, StaticCanvas, type FabricObject } from "fabric";
+import { ActiveSelection, Canvas, FabricImage, StaticCanvas, type FabricObject } from "fabric";
 import type { DocumentMockupGuide, DocumentObject, HabiDocument } from "@/engine/document/model";
 import { alignObjects, distributeObjects, snapPosition } from "@/engine/layout/smart-layout";
 import { createFabricImageObject, createFabricObject, renderDocumentObjects, snapshotDocumentFromCanvas } from "@/engine/canvas/fabric-adapter";
@@ -12,6 +12,35 @@ import { updateMockupGuideGeometry } from "@/engine/mockup/mockup-guides";
 
 function createId(): string {
   return crypto.randomUUID();
+}
+
+/** Adds the selected blank garment image as a locked, non-exporting editor reference. */
+async function addMockupBase(canvas: Canvas, document: HabiDocument, view: string): Promise<void> {
+  const source = document.mockup?.viewImages?.[view];
+  if (!source) return;
+
+  const element = new Image();
+  element.decoding = "async";
+  await new Promise<void>((resolve, reject) => {
+    element.onload = () => resolve();
+    element.onerror = () => reject(new Error(`Could not load the ${view.toLowerCase()} garment mockup image.`));
+    element.src = source;
+  });
+
+  const scale = Math.min(document.pixelWidth / element.naturalWidth, document.pixelHeight / element.naturalHeight);
+  const image = new FabricImage(element, {
+    left: (document.pixelWidth - element.naturalWidth * scale) / 2,
+    top: (document.pixelHeight - element.naturalHeight * scale) / 2,
+    scaleX: scale,
+    scaleY: scale,
+    selectable: false,
+    evented: false,
+    excludeFromExport: true,
+    objectCaching: false,
+    hoverCursor: "default",
+  });
+  canvas.add(image);
+  canvas.sendObjectToBack(image);
 }
 
 export function EditorCanvas({
@@ -97,7 +126,7 @@ export function EditorCanvas({
     canvas.clear();
     canvas.backgroundColor = document.background.type === "solid" ? document.background.color : "transparent";
     const viewDocument = activeMockupView ? { ...document, objects: document.objects.filter((item) => !item.mockupView || item.mockupView === activeMockupView) } : document;
-    void renderDocumentObjects(canvas, viewDocument).then(() => {
+    void addMockupBase(canvas, document, activeMockupView || document.mockup?.views[0] || "").then(() => renderDocumentObjects(canvas, viewDocument)).then(() => {
       if (cancelled) return;
       const restored = selectionToRestore
         .map((id) => canvas.getObjects().find((item) => (item as typeof item & { habiId?: string }).habiId === id))
@@ -127,7 +156,7 @@ export function EditorCanvas({
     });
     fabricRef.current = canvas;
     const initialViewDocument = activeMockupView ? { ...document, objects: document.objects.filter((item) => !item.mockupView || item.mockupView === activeMockupView) } : document;
-    void renderDocumentObjects(canvas, initialViewDocument).then(() => {
+    void addMockupBase(canvas, document, activeMockupView || document.mockup?.views[0] || "").then(() => renderDocumentObjects(canvas, initialViewDocument)).then(() => {
       if (fabricRef.current === canvas) canvas.requestRenderAll();
     }).catch((error: unknown) => {
       setMessage(error instanceof Error ? error.message : "Could not render an image asset.");
