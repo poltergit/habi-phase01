@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type ChangeEvent } from "react";
 import { ActiveSelection, Canvas, StaticCanvas, type FabricObject } from "fabric";
-import type { DocumentObject, HabiDocument } from "@/engine/document/model";
+import type { DocumentMockupGuide, DocumentObject, HabiDocument } from "@/engine/document/model";
 import { alignObjects, distributeObjects, snapPosition } from "@/engine/layout/smart-layout";
 import { createFabricImageObject, createFabricObject, renderDocumentObjects, snapshotDocumentFromCanvas } from "@/engine/canvas/fabric-adapter";
 import { saveProjectDocument } from "@/storage/indexeddb/projects";
@@ -322,6 +322,28 @@ export function EditorCanvas({
     applyLayout(distributeObjects(documentRef.current.objects, selectedIds, axis), "Distributed selection — unsaved");
   };
 
+  const updateMockupGuide = (guideId: string, patch: Partial<Omit<DocumentMockupGuide, "id">>) => {
+    const current = documentRef.current;
+    const guides = current.mockupGuides ?? [];
+    const target = guides.find((guide) => guide.id === guideId);
+    if (!target) return;
+    const nextGuide = { ...target, ...patch };
+    if (![nextGuide.x, nextGuide.y, nextGuide.width, nextGuide.height].every(Number.isFinite)) return;
+    nextGuide.x = Math.max(0, Math.min(current.pixelWidth - 1, nextGuide.x));
+    nextGuide.y = Math.max(0, Math.min(current.pixelHeight - 1, nextGuide.y));
+    nextGuide.width = Math.max(1, Math.min(current.pixelWidth - nextGuide.x, nextGuide.width));
+    nextGuide.height = Math.max(1, Math.min(current.pixelHeight - nextGuide.y, nextGuide.height));
+    const next = { ...current, mockupGuides: guides.map((guide) => guide.id === guideId ? nextGuide : guide), updatedAt: Date.now() };
+    documentRef.current = next;
+    onDocumentChangeRef.current(next);
+    setMessage(`Updated mockup area: ${nextGuide.name} · unsaved`);
+  };
+
+  const selectedMockupGuide = document.mockupGuides?.find((guide) => guide.id === selectedMockupGuideId) ?? null;
+  const selectedGuideArtworkCount = selectedMockupGuide
+    ? document.objects.filter((item) => item.mockupGuideId === selectedMockupGuide.id).length
+    : 0;
+
   const assignSelectionToMockupArea = () => {
     if (selectedIds.length !== 1 || !selectedMockupGuideId) return;
     const current = documentRef.current;
@@ -462,6 +484,18 @@ export function EditorCanvas({
         <button type="button" onClick={() => setSnapEnabled((value) => !value)} aria-pressed={snapEnabled} title="Snap objects to canvas and artwork" className={`rounded border px-2 py-1 ${snapEnabled ? "border-accent text-accent" : "border-line text-muted"}`}>Snap {snapEnabled ? "On" : "Off"}</button>
         <button type="button" onClick={() => setGuidesEnabled((value) => !value)} aria-pressed={guidesEnabled} title="Show or hide temporary alignment guides" className={`rounded border px-2 py-1 ${guidesEnabled ? "border-accent text-accent" : "border-line text-muted"}`}>Guides</button>
         {document.mockupGuides?.length ? <button type="button" onClick={() => setMockupGuidesVisible((value) => !value)} aria-pressed={mockupGuidesVisible} title="Show or hide the non-printing areas from your mockup" className={`rounded border px-2 py-1 ${mockupGuidesVisible ? "border-accent text-accent" : "border-line text-muted"}`}>Mockup areas</button> : null}
+        {selectedMockupGuide ? <>
+          <span className="mx-1 h-5 border-l border-line" />
+          <span className="text-xs font-semibold text-accent">Area: {selectedMockupGuide.name}</span>
+          <label className="flex items-center gap-1 text-[10px] text-muted">X<input aria-label="Mockup area X" type="number" min="0" max={document.pixelWidth - 1} value={Math.round(selectedMockupGuide.x)} onChange={(event) => updateMockupGuide(selectedMockupGuide.id, { x: Number(event.target.value) })} className="w-16 rounded border border-line bg-canvas px-1 py-1 text-xs text-ink" /></label>
+          <label className="flex items-center gap-1 text-[10px] text-muted">Y<input aria-label="Mockup area Y" type="number" min="0" max={document.pixelHeight - 1} value={Math.round(selectedMockupGuide.y)} onChange={(event) => updateMockupGuide(selectedMockupGuide.id, { y: Number(event.target.value) })} className="w-16 rounded border border-line bg-canvas px-1 py-1 text-xs text-ink" /></label>
+          <label className="flex items-center gap-1 text-[10px] text-muted">W<input aria-label="Mockup area width" type="number" min="1" max={document.pixelWidth} value={Math.round(selectedMockupGuide.width)} onChange={(event) => updateMockupGuide(selectedMockupGuide.id, { width: Number(event.target.value) })} className="w-16 rounded border border-line bg-canvas px-1 py-1 text-xs text-ink" /></label>
+          <label className="flex items-center gap-1 text-[10px] text-muted">H<input aria-label="Mockup area height" type="number" min="1" max={document.pixelHeight} value={Math.round(selectedMockupGuide.height)} onChange={(event) => updateMockupGuide(selectedMockupGuide.id, { height: Number(event.target.value) })} className="w-16 rounded border border-line bg-canvas px-1 py-1 text-xs text-ink" /></label>
+          <select aria-label="Mockup area shape" value={selectedMockupGuide.shape} onChange={(event) => updateMockupGuide(selectedMockupGuide.id, { shape: event.target.value as DocumentMockupGuide["shape"] })} className="rounded border border-line bg-canvas px-1 py-1 text-xs text-ink"><option value="rectangle">Rect</option><option value="rounded">Rounded</option><option value="ellipse">Ellipse</option><option value="diamond">Diamond</option></select>
+          <input aria-label="Mockup area color" type="color" value={selectedMockupGuide.color} onChange={(event) => updateMockupGuide(selectedMockupGuide.id, { color: event.target.value })} className="h-7 w-8 cursor-pointer rounded border border-line bg-canvas p-0.5" />
+          <span className="text-[10px] text-muted">{selectedGuideArtworkCount} assigned</span>
+          <button type="button" onClick={() => setSelectedMockupGuideId("")} className="rounded border border-line px-2 py-1 text-xs hover:bg-raised">Done</button>
+        </> : null}
         {document.mockupGuides?.length ? <>
           <select aria-label="Mockup area assignment target" value={selectedMockupGuideId} onChange={(event) => setSelectedMockupGuideId(event.target.value)} className="max-w-36 rounded border border-line bg-canvas px-2 py-1 text-xs text-ink">
             <option value="">Choose area…</option>
@@ -494,10 +528,11 @@ export function EditorCanvas({
               const top = viewportTransform[5] + guide.y * viewportTransform[3];
               const width = guide.width * viewportTransform[0];
               const height = guide.height * viewportTransform[3];
-              const common = { fill: guide.color, fillOpacity: 0.07, stroke: guide.color, strokeOpacity: 0.9, strokeWidth: 1.25, strokeDasharray: "6 4" };
-              return <g key={guide.id}>
+              const common = { fill: guide.color, fillOpacity: isSelected ? 0.16 : 0.07, stroke: isSelected ? "#ffffff" : guide.color, strokeOpacity: 0.95, strokeWidth: isSelected ? 2.5 : 1.25, strokeDasharray: "6 4" };
+              const isSelected = selectedMockupGuideId === guide.id;
+              return <g key={guide.id} onClick={(event) => { event.stopPropagation(); setSelectedMockupGuideId(guide.id); }} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); setSelectedMockupGuideId(guide.id); } }} role="button" tabIndex={0} aria-label={`Select mockup area ${guide.name}`} aria-pressed={isSelected} className="cursor-pointer" style={{ pointerEvents: "visiblePainted" }}>
                 {guide.shape === "ellipse" ? <ellipse cx={left + width / 2} cy={top + height / 2} rx={width / 2} ry={height / 2} {...common} /> : guide.shape === "diamond" ? <polygon points={`${left + width / 2},${top} ${left + width},${top + height / 2} ${left + width / 2},${top + height} ${left},${top + height / 2}`} {...common} /> : <rect x={left} y={top} width={width} height={height} rx={guide.shape === "rounded" ? 8 : 0} {...common} />}
-                <text x={left + 6} y={top + 16} fill={guide.color} fontSize="12" fontWeight="600">{guide.name}</text>
+                <text x={left + 6} y={top + 16} fill={guide.color} fontSize="12" fontWeight="600" pointerEvents="none">{guide.name}</text>
               </g>;
             })}
           </svg>
