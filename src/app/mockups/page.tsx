@@ -30,6 +30,7 @@ export default function MockupsPage() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [expanded, setExpanded] = useState(true);
+  const [gesture, setGesture] = useState<{ index: number; mode: "move" | "resize"; startX: number; startY: number; x: number; y: number; width: number; height: number } | null>(null);
 
   const refresh = useCallback(() => {
     listMockups().then(setItems).catch((reason: unknown) => setError(reason instanceof Error ? reason.message : "Could not load your mockups."));
@@ -148,15 +149,33 @@ export default function MockupsPage() {
             </div>
 
             <div className="rounded-xl border border-line bg-app p-3 sm:p-4">
-              <div className="flex flex-wrap items-center justify-between gap-2"><div><h2 className="font-semibold">Design area canvas</h2><p className="text-xs text-muted">Select a panel to edit its position, size, and shape.</p></div><span className="rounded-full bg-raised px-2 py-1 text-xs text-muted">{panels.length} areas</span></div>
-              <svg viewBox="0 0 100 100" role="group" aria-label="Visual mockup canvas with selectable design areas" className="mt-3 max-h-[420px] w-full rounded-lg border border-line bg-[#15171b]">
+              <div className="flex flex-wrap items-center justify-between gap-2"><div><h2 className="font-semibold">Design area canvas</h2><p className="text-xs text-muted">Drag an area to move it. Drag its white corner handle to resize.</p></div><span className="rounded-full bg-raised px-2 py-1 text-xs text-muted">{panels.length} areas</span></div>
+              <svg viewBox="0 0 100 100" role="group" aria-label="Visual mockup canvas with draggable and resizable design areas" onPointerMove={(event) => {
+                if (!gesture) return;
+                const bounds = event.currentTarget.getBoundingClientRect();
+                const dx = ((event.clientX - gesture.startX) / bounds.width) * 100;
+                const dy = ((event.clientY - gesture.startY) / bounds.height) * 100;
+                if (gesture.mode === "move") updatePanel(gesture.index, { x: gesture.x + dx, y: gesture.y + dy });
+                else updatePanel(gesture.index, { width: gesture.width + dx, height: gesture.height + dy });
+              }} onPointerUp={() => setGesture(null)} onPointerCancel={() => setGesture(null)} className="mt-3 max-h-[420px] w-full touch-none rounded-lg border border-line bg-[#15171b]">
                 <defs><pattern id="mockup-grid" width="5" height="5" patternUnits="userSpaceOnUse"><path d="M 5 0 L 0 0 0 5" fill="none" stroke="#ffffff" strokeOpacity=".07" strokeWidth=".15" /></pattern></defs>
                 <rect width="100" height="100" fill="url(#mockup-grid)" />
                 {panels.map((panel, index) => {
                   const common = { fill: panel.color, fillOpacity: selectedPanel === index ? 0.8 : 0.42, stroke: selectedPanel === index ? "#ffffff" : panel.color, strokeWidth: selectedPanel === index ? 0.9 : 0.35 };
-                  return <g key={panel.id ?? index} role="button" tabIndex={0} aria-label={"Select " + (panel.name ?? "design area")} aria-pressed={selectedPanel === index} onClick={() => setSelectedPanel(index)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); setSelectedPanel(index); } }} className="cursor-pointer">
+                  return <g key={panel.id ?? index} role="button" tabIndex={0} aria-label={"Select and drag " + (panel.name ?? "design area")} aria-pressed={selectedPanel === index} onClick={() => setSelectedPanel(index)} onPointerDown={(event) => {
+                    if ((event.target as SVGElement).dataset.resizeHandle) return;
+                    event.preventDefault(); setSelectedPanel(index);
+                    event.currentTarget.setPointerCapture(event.pointerId);
+                    const bounds = event.currentTarget.ownerSVGElement!.getBoundingClientRect();
+                    setGesture({ index, mode: "move", startX: event.clientX, startY: event.clientY, x: panel.x, y: panel.y, width: panel.width, height: panel.height });
+                  }} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); setSelectedPanel(index); } }} className="cursor-move">
                     {panel.shape === "ellipse" ? <ellipse cx={panel.x + panel.width / 2} cy={panel.y + panel.height / 2} rx={panel.width / 2} ry={panel.height / 2} {...common} /> : panel.shape === "diamond" ? <polygon points={`${panel.x + panel.width / 2},${panel.y} ${panel.x + panel.width},${panel.y + panel.height / 2} ${panel.x + panel.width / 2},${panel.y + panel.height} ${panel.x},${panel.y + panel.height / 2}`} {...common} /> : <rect x={panel.x} y={panel.y} width={panel.width} height={panel.height} rx={panel.shape === "rounded" ? 2 : 0} {...common} />}
                     <text x={panel.x + panel.width / 2} y={panel.y + panel.height / 2} fill="#111827" fontSize="3.1" textAnchor="middle" dominantBaseline="middle" pointerEvents="none">{(panel.name ?? "Area").slice(0, 15)}</text>
+                    {selectedPanel === index ? <circle data-resize-handle="true" cx={panel.x + panel.width} cy={panel.y + panel.height} r="2.2" fill="#ffffff" stroke="#111827" strokeWidth=".7" className="cursor-nwse-resize" onPointerDown={(event) => {
+                      event.preventDefault(); event.stopPropagation();
+                      event.currentTarget.ownerSVGElement!.setPointerCapture(event.pointerId);
+                      setGesture({ index, mode: "resize", startX: event.clientX, startY: event.clientY, x: panel.x, y: panel.y, width: panel.width, height: panel.height });
+                    }} />}
                   </g>;
                 })}
               </svg>
