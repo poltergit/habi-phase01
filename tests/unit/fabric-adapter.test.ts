@@ -102,6 +102,7 @@ describe("Fabric canvas adapter", () => {
     );
     const image: DocumentObject = {
       ...base,
+      layerId: document.layers[0]!.id,
       id: "missing-image",
       type: "image",
       assetId: "asset-that-does-not-exist",
@@ -111,6 +112,7 @@ describe("Fabric canvas adapter", () => {
     };
     const shape: DocumentObject = {
       ...base,
+      layerId: document.layers[0]!.id,
       id: "still-visible",
       type: "rectangle",
       fill: "#ffffff",
