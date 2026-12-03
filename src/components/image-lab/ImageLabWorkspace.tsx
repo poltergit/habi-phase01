@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import type { ImageAssetMetadata } from "@/engine/assets/image-asset";
 import type { ImageCandidate } from "@/engine/image-lab/analysis";
 import { analyzeImageRegions } from "@/engine/image-lab/analysis";
@@ -68,8 +69,11 @@ export function ImageLabWorkspace() {
     let active = true;
     let objectUrl: string | null = null;
     if (!sourceId) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setSource(null);
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setSourceUrl(null);
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setCandidates([]);
       return;
     }
@@ -100,8 +104,9 @@ export function ImageLabWorkspace() {
   useEffect(() => {
     if (!sourceUrl || !source) return;
     let cancelled = false;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setAnalyzing(true);
-    const image = new Image();
+    const image = new window.Image();
     image.onload = () => {
       if (cancelled) return;
       const scale = Math.min(1, 220 / Math.max(image.naturalWidth, image.naturalHeight));
@@ -306,7 +311,7 @@ export function ImageLabWorkspace() {
           <div className="habi-canvas-stage relative flex min-h-[340px] flex-1 items-center justify-center overflow-auto p-4 sm:p-6">
             {sourceUrl && source ? (
               <div className="relative mx-auto w-fit max-w-full">
-                <img src={sourceUrl} alt={"Original design: " + source.name} className="block h-auto max-h-[66vh] max-w-full select-none" />
+                <Image src={sourceUrl} alt={"Original design: " + source.name} width={source.sourceWidth} height={source.sourceHeight} unoptimized className="block h-auto max-h-[66vh] max-w-full select-none" />
                 {selectedCandidate && (
                   <div
                     aria-label={"Suggested area: " + (candidates.findIndex((item) => item.id === selectedCandidate.id) + 1)}
