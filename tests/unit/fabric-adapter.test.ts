@@ -46,14 +46,16 @@ describe("Fabric canvas adapter", () => {
   it("preserves garment panel assignments through Fabric snapshots", () => {
     const document = createDocument({ name: "Panel Adapter", width: 12, height: 16, unit: "in", dpi: 300 }, { id: "panel-doc", layerId: "panel-layer", now: 1 });
     const panel = { id: "front-panel", name: "Front Body", type: "front-body" as const, width: 12, height: 16, seamAllowance: 0.5, notes: "", createdAt: 1, updatedAt: 1 };
-    const assigned = { ...document, panels: [panel], activePanelId: panel.id, objects: [{
-      ...base, id: "panel-art", panelId: panel.id, name: "Front Art", type: "rectangle" as const,
+    const guide = { id: "front-print", name: "Front print", x: 0, y: 0, width: 800, height: 900, shape: "rectangle" as const, color: "#7f9cf5" };
+    const assigned = { ...document, panels: [panel], activePanelId: panel.id, mockupGuides: [guide], objects: [{
+      ...base, id: "panel-art", panelId: panel.id, mockupGuideId: guide.id, name: "Front Art", type: "rectangle" as const,
       fill: "#ffffff", stroke: null, strokeWidth: 0, cornerRadius: 0,
     }] };
     const rendered = createFabricObject(assigned.objects[0]!);
     const mockCanvas = { getObjects: () => rendered ? [rendered] : [] } as unknown as Canvas;
     const snapshot = snapshotDocumentFromCanvas(mockCanvas, assigned);
     expect(snapshot.objects[0]?.panelId).toBe(panel.id);
+    expect(snapshot.objects[0]?.mockupGuideId).toBe(guide.id);
   });
 
   it("creates ellipse objects", () => {
