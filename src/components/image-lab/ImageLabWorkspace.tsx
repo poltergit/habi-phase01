@@ -5,6 +5,7 @@ import Link from "next/link";
 import type { ImageAssetMetadata } from "@/engine/assets/image-asset";
 import type { ImageCandidate } from "@/engine/image-lab/analysis";
 import { analyzeImageRegions } from "@/engine/image-lab/analysis";
+import { extractBorderConnectedBackground, getCandidateBounds, MAX_EXTRACTION_PIXELS } from "@/engine/image-lab/extraction";
 import { addImageAsset, getImageAsset, listImageAssets } from "@/storage/indexeddb/image-assets";
 
 function formatBytes(bytes: number): string {
@@ -22,6 +23,7 @@ export function ImageLabWorkspace() {
   const [selectedCandidateId, setSelectedCandidateId] = useState<string | null>(null);
   const [analyzing, setAnalyzing] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [savingTransparent, setSavingTransparent] = useState(false);
   const [message, setMessage] = useState("Import a flattened design to begin.");
   const [error, setError] = useState<string | null>(null);
 
@@ -83,7 +85,7 @@ export function ImageLabWorkspace() {
   useEffect(() => {
     if (!sourceUrl || !source) return;
     let cancelled = false;
-    setAnalyzing(true);
+    // eslint-disable-next-line react-hooks/set-state-in-effect\n    setAnalyzing(true);
     const image = new Image();
     image.onload = () => {
       if (cancelled) return;
@@ -182,13 +184,64 @@ export function ImageLabWorkspace() {
     }
   };
 
+  const saveTransparentCutout = async () => {
+    if (!sourceUrl || !source || !selectedCandidate) return;
+    if (source.sourceWidth * source.sourceHeight > MAX_EXTRACTION_PIXELS) {
+      setError(`This source is ${(source.sourceWidth * source.sourceHeight).toLocaleString()} pixels. Transparent extraction is currently limited to ${MAX_EXTRACTION_PIXELS.toLocaleString()} pixels to protect browser memory. You can still save a regular crop.`);
+      return;
+    }
+    setSavingTransparent(true);
+    setError(null);
+    try {
+      const image = new Image();
+      await new Promise<void>((resolve, reject) => {
+        image.onload = () => resolve();
+        image.onerror = () => reject(new Error("Could not decode the selected source image."));
+        image.src = sourceUrl;
+      });
+      const sourceCanvas = document.createElement("canvas");
+      sourceCanvas.width = source.sourceWidth;
+      sourceCanvas.height = source.sourceHeight;
+      const sourceContext = sourceCanvas.getContext("2d", { willReadFrequently: true });
+      if (!sourceContext) throw new Error("Could not prepare the source image for transparent extraction.");
+      sourceContext.drawImage(image, 0, 0);
+      const sourcePixels = sourceContext.getImageData(0, 0, source.sourceWidth, source.sourceHeight);
+      const extraction = extractBorderConnectedBackground(sourcePixels, getCandidateBounds(selectedCandidate));
+      if (!extraction.removedPixels) {
+        throw new Error("No border-connected background pixels were identified. The source may have a complex or edge-to-edge background; use a crop or wait for the guided mask refinement tools.");
+      }
+      const outputCanvas = document.createElement("canvas");
+      outputCanvas.width = extraction.width;
+      outputCanvas.height = extraction.height;
+      const outputContext = outputCanvas.getContext("2d");
+      if (!outputContext) throw new Error("Could not create the transparent output canvas.");
+      outputContext.putImageData(new ImageData(extraction.data, extraction.width, extraction.height), 0, 0);
+      const blob = await new Promise<Blob>((resolve, reject) => {
+        outputCanvas.toBlob((result) => result ? resolve(result) : reject(new Error("Could not encode the transparent PNG.")), "image/png");
+      });
+      const safeBase = source.name.replace(/\\.[^.]+$/, "").slice(0, 72) || "image";
+      const file = new File([blob], `${safeBase}-cutout.png`, { type: "image/png" });
+      const metadata = await addImageAsset(file, {
+        sourceAssetId: source.id,
+        extractionMethod: "border-connected-background-removal",
+        fidelity: "segmented-source-pixels",
+      });
+      await refreshAssets();
+      setMessage(`Saved “${metadata.name}” with transparent background. ${extraction.removedPixels.toLocaleString()} background pixels cleared; retained RGB pixels come from the source.`);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Could not create the transparent extraction.");
+    } finally {
+      setSavingTransparent(false);
+    }
+  };
+
   return (
     <div className="mx-auto flex h-full min-h-0 max-w-[1600px] flex-col gap-4 p-4 lg:p-6">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <div className="mb-1 text-[10px] font-semibold uppercase tracking-[0.24em] text-accent">HABI / WORKSPACE 02</div>
           <h1 className="text-2xl font-semibold tracking-tight">Image Lab</h1>
-          <p className="mt-1 max-w-2xl text-sm text-muted">Turn a flattened reference into reusable source-pixel crops. Automatic proposals are a starting point, not a promise of perfect layer recovery.</p>
+          <p className="mt-1 max-w-2xl text-sm text-muted">Turn a flattened reference into reusable crops and experimental transparent cutouts. Automatic proposals are a starting point, not a promise of perfect layer recovery.</p>
         </div>
         <div className="flex items-center gap-2">
           <input ref={inputRef} type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={handleImport} />
@@ -282,8 +335,11 @@ export function ImageLabWorkspace() {
                   <div className="font-medium text-ink">Source pixels · rectangular crop</div>
                   <div className="mt-1 text-muted">No background removal or reconstruction is applied. Pixels inside the selected rectangle are copied unchanged.</div>
                 </div>
-                <button type="button" disabled={!source || saving || analyzing} onClick={() => void saveSelectedCrop()} className="mt-3 w-full rounded bg-accent px-3 py-2 font-medium text-[var(--hb-accent-ink)] disabled:cursor-not-allowed disabled:opacity-40">
-                  {saving ? "Saving crop…" : "Save crop to asset library"}
+                <button type="button" disabled={!source || saving || savingTransparent || analyzing} onClick={() => void saveTransparentCutout()} className="mt-3 w-full rounded bg-accent px-3 py-2 font-medium text-[var(--hb-accent-ink)] disabled:cursor-not-allowed disabled:opacity-40">
+                  {savingTransparent ? "Creating transparent PNG…" : "Extract with transparent background"}
+                </button>
+                <button type="button" disabled={!source || saving || savingTransparent || analyzing} onClick={() => void saveSelectedCrop()} className="mt-2 w-full rounded border border-line px-3 py-2 text-sm hover:bg-raised disabled:cursor-not-allowed disabled:opacity-40">
+                  {saving ? "Saving crop…" : "Save original-pixel crop instead"}
                 </button>
               </>
             ) : <p className="mt-2 text-sm text-muted">Select a candidate to inspect its crop bounds and save a source-pixel derivative.</p>}
