@@ -7,8 +7,8 @@ export const IMAGE_THUMBNAIL_EDGE = 384;
 
 export interface ImageAssetProvenance {
   sourceAssetId: string;
-  extractionMethod: "rectangular-crop";
-  fidelity: "source-pixels";
+  extractionMethod: "rectangular-crop" | "border-connected-background-removal";
+  fidelity: "source-pixels" | "segmented-source-pixels";
 }
 
 export interface ImageAssetMetadata {
