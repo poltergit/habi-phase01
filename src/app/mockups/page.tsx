@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { createMockupTemplate, MOCKUP_CATEGORY_SUGGESTIONS, validateMockupInput, type MockupTemplate } from "@/engine/mockups/model";
+import { MOCKUP_CATEGORY_SUGGESTIONS, validateMockupInput, type MockupTemplate } from "@/engine/mockups/model";
 import { createMockup, deleteMockup, listMockups } from "@/storage/indexeddb/mockups";
 import { createProject, getProjectDocument, saveProjectDocument } from "@/storage/indexeddb/projects";
 import { getProjectDocument, saveProjectDocument } from "@/storage/indexeddb/projects";
