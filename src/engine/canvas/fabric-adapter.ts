@@ -145,15 +145,22 @@ export async function createFabricObjectAsync(
 export async function renderDocumentObjects(canvas: Canvas, document: HabiDocument): Promise<void> {
   // Layer zero is the topmost layer in the panel. Fabric adds later objects above
   // earlier ones, so render layers in reverse order while preserving object order
-  // within each layer.
+  // within each layer. A missing image must not prevent the rest of the artwork
+  // from rendering; report all missing/corrupt assets after the pass completes.
+  const failures: string[] = [];
   for (const layer of [...document.layers].reverse()) {
     if (!layer.visible) continue;
     for (const object of document.objects) {
       if (object.layerId !== layer.id) continue;
-      const rendered = await createFabricObjectAsync(object, layer.opacity, layer.locked);
-      if (rendered) canvas.add(rendered);
+      try {
+        const rendered = await createFabricObjectAsync(object, layer.opacity, layer.locked);
+        if (rendered) canvas.add(rendered);
+      } catch (error) {
+        failures.push(error instanceof Error ? error.message : `Could not render "${object.name}".`);
+      }
     }
   }
+  if (failures.length) throw new Error(failures.join(" "));
 }
 
 export function snapshotDocumentFromCanvas(canvas: Canvas, document: HabiDocument): HabiDocument {
