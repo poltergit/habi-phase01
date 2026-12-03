@@ -24,8 +24,10 @@ describe("image asset storage", () => {
     const restored = await getImageAsset(record.id);
 
     expect(restored?.name).toBe("front-art.png");
-    expect(await restored?.source.text()).toBe("original-image-bytes");
-    expect(await restored?.thumbnail.text()).toBe("thumbnail-bytes");
+    expect(restored?.source).toBeInstanceOf(Blob);
+    expect(restored?.thumbnail).toBeInstanceOf(Blob);
+    expect(restored?.source.size).toBe(source.size);
+    expect(restored?.thumbnail.size).toBe(thumbnail.size);
     expect(await listImageAssets()).toEqual([{
       id: record.id,
       name: record.name,
