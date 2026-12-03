@@ -16,6 +16,7 @@ describe("image asset storage", () => {
       sourceHeight: 800,
       fileSize: source.size,
       createdAt: 100,
+      provenance: { sourceAssetId: "original-reference", extractionMethod: "rectangular-crop", fidelity: "source-pixels" },
       source,
       thumbnail,
     };
@@ -36,6 +37,7 @@ describe("image asset storage", () => {
       sourceHeight: record.sourceHeight,
       fileSize: record.fileSize,
       createdAt: record.createdAt,
+      provenance: record.provenance,
     }]);
   });
 
