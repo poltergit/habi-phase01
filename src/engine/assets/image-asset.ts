@@ -5,6 +5,12 @@ export const MAX_IMAGE_FILE_BYTES = 40 * 1024 * 1024;
 export const MAX_IMAGE_DIMENSION = 12000;
 export const IMAGE_THUMBNAIL_EDGE = 384;
 
+export interface ImageAssetProvenance {
+  sourceAssetId: string;
+  extractionMethod: "rectangular-crop";
+  fidelity: "source-pixels";
+}
+
 export interface ImageAssetMetadata {
   id: string;
   name: string;
@@ -13,6 +19,7 @@ export interface ImageAssetMetadata {
   sourceHeight: number;
   fileSize: number;
   createdAt: number;
+  provenance?: ImageAssetProvenance;
 }
 
 export interface ImageAssetRecord extends ImageAssetMetadata {
