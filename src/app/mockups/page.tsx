@@ -166,7 +166,6 @@ export default function MockupsPage() {
                     if ((event.target as SVGElement).dataset.resizeHandle) return;
                     event.preventDefault(); setSelectedPanel(index);
                     event.currentTarget.setPointerCapture(event.pointerId);
-                    const bounds = event.currentTarget.ownerSVGElement!.getBoundingClientRect();
                     setGesture({ index, mode: "move", startX: event.clientX, startY: event.clientY, x: panel.x, y: panel.y, width: panel.width, height: panel.height });
                   }} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); setSelectedPanel(index); } }} className="cursor-move">
                     {panel.shape === "ellipse" ? <ellipse cx={panel.x + panel.width / 2} cy={panel.y + panel.height / 2} rx={panel.width / 2} ry={panel.height / 2} {...common} /> : panel.shape === "diamond" ? <polygon points={`${panel.x + panel.width / 2},${panel.y} ${panel.x + panel.width},${panel.y + panel.height / 2} ${panel.x + panel.width / 2},${panel.y + panel.height} ${panel.x},${panel.y + panel.height / 2}`} {...common} /> : <rect x={panel.x} y={panel.y} width={panel.width} height={panel.height} rx={panel.shape === "rounded" ? 2 : 0} {...common} />}
