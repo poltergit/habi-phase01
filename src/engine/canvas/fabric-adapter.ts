@@ -83,6 +83,7 @@ export function createFabricObject(object: DocumentObject, layerOpacity = 1, lay
   tagged.habiColorRole = object.colorRole;
   tagged.habiPanelId = object.panelId;
   tagged.habiMockupGuideId = object.mockupGuideId;
+  tagged.habiMockupView = object.mockupView;
   return rendered;
 }
 
@@ -128,6 +129,7 @@ export async function createFabricImageObject(
     tagged.habiColorRole = object.colorRole;
     tagged.habiPanelId = object.panelId;
     tagged.habiMockupGuideId = object.mockupGuideId;
+    tagged.habiMockupView = object.mockupView;
     return rendered;
   } finally {
     URL.revokeObjectURL(sourceUrl);
@@ -166,7 +168,7 @@ export async function renderDocumentObjects(canvas: Canvas, document: HabiDocume
   if (failures.length) throw new Error(failures.join(" "));
 }
 
-export function snapshotDocumentFromCanvas(canvas: Canvas, document: HabiDocument): HabiDocument {
+export function snapshotDocumentFromCanvas(canvas: Canvas, document: HabiDocument, activeMockupView?: string): HabiDocument {
   const defaultLayer = document.layers[0];
   if (!defaultLayer) return document;
 
@@ -175,7 +177,7 @@ export function snapshotDocumentFromCanvas(canvas: Canvas, document: HabiDocumen
   const snapshots = new Map<string, DocumentObject>();
   for (const item of document.objects) {
     const layer = document.layers.find((candidate) => candidate.id === item.layerId);
-    if (item.type === "image" || !layer?.visible) snapshots.set(item.id, item);
+    if (item.type === "image" || !layer?.visible || (activeMockupView && item.mockupView && item.mockupView !== activeMockupView)) snapshots.set(item.id, item);
   }
 
   for (const raw of canvas.getObjects()) {
@@ -200,6 +202,7 @@ export function snapshotDocumentFromCanvas(canvas: Canvas, document: HabiDocumen
       colorRole: object.habiColorRole ?? original?.colorRole,
       panelId: object.habiPanelId ?? original?.panelId,
       mockupGuideId: object.habiMockupGuideId ?? original?.mockupGuideId,
+      mockupView: object.habiMockupView ?? original?.mockupView,
     };
 
     if (object instanceof Rect) {
