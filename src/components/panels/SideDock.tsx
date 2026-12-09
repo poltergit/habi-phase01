@@ -482,7 +482,7 @@ export function SideDock({
                 <span className="shrink-0 text-[10px] text-muted">{panel.panelType.replaceAll("-", " ")}</span>
               </span>
               <span className="mt-1 flex flex-wrap items-center justify-between gap-1 text-[10px] text-muted">
-                <span>{panel.measured ? `Blank: ${panel.width} × ${panel.height} ${document?.unit}` : "Measurements not entered"}</span>
+                <span>{panel.measured ? `Blank: ${panel.width} × ${panel.height} ${document?.unit}` : "Measurements not entered"}</span><span>Grainline {panel.grainAngle}°</span>
                 <span>{panel.assignedArtworkCount} artwork · {panel.visibleArtworkCount} visible</span>
               </span>
               <span className="mt-1 block text-[10px] text-muted">
