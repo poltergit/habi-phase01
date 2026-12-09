@@ -3,7 +3,7 @@ import type { ProductionWorkspaceSnapshot } from "@/engine/production/production
 
 function downloadProductionSheet(document: HabiDocument, snapshot: ProductionWorkspaceSnapshot) {
   const visibleLayerIds = new Set(document.layers.filter((layer) => layer.visible).map((layer) => layer.id));
-  const columns = ["Panel", "Panel type", "Panel width", "Panel height", "Unit", "Seam allowance per edge", "Estimated cut width", "Estimated cut height", "Artwork name", "Artwork type", "Artwork visibility", "Panel notes"];
+  const columns = ["Panel", "Panel type", "Panel width", "Panel height", "Unit", "Seam allowance per edge", "Grainline angle", "Alignment notches", "Estimated cut width", "Estimated cut height", "Artwork name", "Artwork type", "Artwork visibility", "Panel notes"];
   const rows: string[][] = [columns];
   for (const panel of snapshot.panels) {
     const sourcePanel = document.panels.find((item) => item.id === panel.panelId);
@@ -17,6 +17,8 @@ function downloadProductionSheet(document: HabiDocument, snapshot: ProductionWor
         panel.height === null ? "" : String(panel.height),
         document.unit,
         String(panel.seamAllowance),
+        String(panel.grainAngle),
+        (sourcePanel?.notches ?? []).map((notch) => `${notch.kind} ${notch.edge} @ ${notch.position}%`).join("; "),
         panel.cutWidth === null ? "" : String(panel.cutWidth),
         panel.cutHeight === null ? "" : String(panel.cutHeight),
         item?.name ?? "",
@@ -71,6 +73,8 @@ export function ProductionSheetPreview({
             <div className="mt-1 grid grid-cols-2 gap-x-3 gap-y-1 text-[10px]">
               <span className="text-muted">Panel size</span><span className="text-right">{panel.measured ? `${panel.width} × ${panel.height} ${document.unit}` : "Not measured"}</span>
               <span className="text-muted">Seam allowance / edge</span><span className="text-right">{panel.seamAllowance} {document.unit}</span>
+              <span className="text-muted">Grainline</span><span className="text-right">{panel.grainAngle}°</span>
+              <span className="text-muted">Alignment notches</span><span className="text-right">{panel.notches.length} · {panel.notches.map((notch) => `${notch.kind} ${notch.edge} ${notch.position}%`).join(", ") || "None"}</span>
               <span className="text-muted">Cut estimate</span><span className="text-right">{panel.measured ? `${panel.cutWidth} × ${panel.cutHeight} ${document.unit}` : "Unavailable"}</span>
               <span className="text-muted">Artwork</span><span className="text-right">{panel.assignedArtworkCount} assigned · {visibleArtwork.length} visible</span>
             </div>
