@@ -18,6 +18,10 @@ describe("garment panel schema", () => {
     expect(() => updateGarmentPanel(measured, "front", { seamAllowance: -0.1 })).toThrow("Seam allowance cannot be negative.");
     expect(updateGarmentPanel(measured, "front", { grainAngle: 45 }, 103)[0]?.grainAngle).toBe(45);
     expect(() => updateGarmentPanel(measured, "front", { grainAngle: 181 })).toThrow("Grainline angle must be between -180 and 180 degrees.");
+    const withNotch = updateGarmentPanel(measured, "front", { notches: [{ id: "n1", edge: "left", position: 35, kind: "double" }] }, 104);
+    expect(withNotch[0]?.notches).toEqual([{ id: "n1", edge: "left", position: 35, kind: "double" }]);
+    expect(() => updateGarmentPanel(measured, "front", { notches: [{ id: "n1", edge: "top", position: 101, kind: "single" }] })).toThrow("Notches must have unique IDs, valid edges, and positions from 0 to 100.");
+    expect(() => updateGarmentPanel(measured, "front", { notches: [{ id: "n1", edge: "top", position: 50, kind: "single" }, { id: "n1", edge: "bottom", position: 50, kind: "double" }] })).toThrow("Notches must have unique IDs, valid edges, and positions from 0 to 100.");
   });
   it("unassigns but preserves artwork when a panel is removed", () => {
     const panel = createGarmentPanel("Back Body", "back-body", 100, "back");
