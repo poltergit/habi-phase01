@@ -40,4 +40,21 @@ describe("mockup guide geometry", () => {
     const document = { layers: [layer], objects: [artwork()] } as never;
     expect(findMockupAreaOverflow(document, guide)).toEqual([]);
   });
+  it("detects corners outside an elliptical print area even when they remain inside its rectangle", () => {
+    const ellipse = { ...guide, shape: "ellipse" as const, x: 0, y: 0, width: 200, height: 200 };
+    const document = { layers: [layer], objects: [artwork({ x: 5, y: 5, width: 40, height: 40 })] } as never;
+    expect(findMockupAreaOverflow(document, ellipse)).toHaveLength(1);
+  });
+  it("detects artwork crossing a diamond corner but accepts artwork near its center", () => {
+    const diamond = { ...guide, shape: "diamond" as const, x: 0, y: 0, width: 200, height: 200 };
+    const outside = { layers: [layer], objects: [artwork({ x: 5, y: 5, width: 30, height: 30 })] } as never;
+    const inside = { layers: [layer], objects: [artwork({ x: 70, y: 70, width: 30, height: 30 })] } as never;
+    expect(findMockupAreaOverflow(outside, diamond)).toHaveLength(1);
+    expect(findMockupAreaOverflow(inside, diamond)).toEqual([]);
+  });
+  it("uses rounded corners rather than the rectangular outer bounds", () => {
+    const rounded = { ...guide, x: 0, y: 0, width: 200, height: 200 };
+    const document = { layers: [layer], objects: [artwork({ x: 1, y: 1, width: 10, height: 10 })] } as never;
+    expect(findMockupAreaOverflow(document, rounded)).toHaveLength(1);
+  });
 });
