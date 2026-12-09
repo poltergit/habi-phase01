@@ -17,7 +17,7 @@ export function addStarterGarmentPanels(document: HabiDocument, now = Date.now()
 }
 export function updateGarmentPanel(
   panels: GarmentPanel[], panelId: string,
-  patch: Partial<Pick<GarmentPanel, "name" | "type" | "width" | "height" | "seamAllowance" | "grainAngle" | "notes">>,
+  patch: Partial<Pick<GarmentPanel, "name" | "type" | "width" | "height" | "seamAllowance" | "grainAngle" | "notches" | "notes">>,
   now = Date.now(),
 ): GarmentPanel[] {
   const current = panels.find((panel) => panel.id === panelId);
@@ -28,6 +28,7 @@ export function updateGarmentPanel(
   if (next.height !== null && (!Number.isFinite(next.height) || next.height <= 0)) throw new Error("Panel height must be greater than zero.");
   if (!Number.isFinite(next.seamAllowance) || next.seamAllowance < 0) throw new Error("Seam allowance cannot be negative.");
   if (next.grainAngle !== undefined && (!Number.isFinite(next.grainAngle) || next.grainAngle < -180 || next.grainAngle > 180)) throw new Error("Grainline angle must be between -180 and 180 degrees.");
+  if (next.notches !== undefined && (next.notches.length > 40 || next.notches.some((notch) => !notch.id.trim() || !["top", "right", "bottom", "left"].includes(notch.edge) || !Number.isFinite(notch.position) || notch.position < 0 || notch.position > 100 || !["single", "double"].includes(notch.kind)) || new Set(next.notches.map((notch) => notch.id)).size !== next.notches.length)) throw new Error("Notches must have unique IDs, valid edges, and positions from 0 to 100.");
   if (next.notes.length > 1000) throw new Error("Panel notes must be 1000 characters or fewer.");
   return panels.map((panel) => panel.id === panelId ? next : panel);
 }
