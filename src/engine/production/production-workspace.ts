@@ -1,4 +1,4 @@
-import type { GarmentPanel, HabiDocument } from "@/engine/document/model";
+import type { GarmentPanel, GarmentPanelNotch, HabiDocument } from "@/engine/document/model";
 
 export interface PanelProductionSnapshot {
   panelId: string;
@@ -9,6 +9,7 @@ export interface PanelProductionSnapshot {
   height: number | null;
   seamAllowance: number;
   grainAngle: number;
+  notches: GarmentPanelNotch[];
   cutWidth: number | null;
   cutHeight: number | null;
   assignedArtworkCount: number;
@@ -40,6 +41,7 @@ export function buildProductionWorkspaceSnapshot(document: HabiDocument): Produc
       height: panel.height,
       seamAllowance: panel.seamAllowance,
       grainAngle: panel.grainAngle ?? 0,
+      notches: (panel.notches ?? []).map((notch) => ({ ...notch })),
       cutWidth: measured ? panel.width! + panel.seamAllowance * 2 : null,
       cutHeight: measured ? panel.height! + panel.seamAllowance * 2 : null,
       assignedArtworkCount: assigned.length,
