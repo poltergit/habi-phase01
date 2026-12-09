@@ -8,6 +8,7 @@ export interface PanelProductionSnapshot {
   width: number | null;
   height: number | null;
   seamAllowance: number;
+  grainAngle: number;
   cutWidth: number | null;
   cutHeight: number | null;
   assignedArtworkCount: number;
@@ -38,6 +39,7 @@ export function buildProductionWorkspaceSnapshot(document: HabiDocument): Produc
       width: panel.width,
       height: panel.height,
       seamAllowance: panel.seamAllowance,
+      grainAngle: panel.grainAngle ?? 0,
       cutWidth: measured ? panel.width! + panel.seamAllowance * 2 : null,
       cutHeight: measured ? panel.height! + panel.seamAllowance * 2 : null,
       assignedArtworkCount: assigned.length,
