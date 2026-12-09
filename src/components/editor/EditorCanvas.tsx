@@ -442,15 +442,37 @@ export function EditorCanvas({
     const guide = current.mockupGuides?.find((item) => item.id === selectedMockupGuideId);
     const selected = current.objects.filter((item) => selectedIds.includes(item.id));
     if (!guide || !selected.length) return;
+    const rotatedBounds = selected.map((item) => {
+      const radians = (item.rotation * Math.PI) / 180;
+      const halfWidth = item.width / 2;
+      const halfHeight = item.height / 2;
+      const cosine = Math.abs(Math.cos(radians));
+      const sine = Math.abs(Math.sin(radians));
+      const width = cosine * item.width + sine * item.height;
+      const height = sine * item.width + cosine * item.height;
+      const centerX = item.x + halfWidth;
+      const centerY = item.y + halfHeight;
+      return { left: centerX - width / 2, top: centerY - height / 2, right: centerX + width / 2, bottom: centerY + height / 2 };
+    });
     const bounds = {
-      left: Math.min(...selected.map((item) => item.x)),
-      top: Math.min(...selected.map((item) => item.y)),
-      right: Math.max(...selected.map((item) => item.x + item.width)),
-      bottom: Math.max(...selected.map((item) => item.y + item.height)),
+      left: Math.min(...rotatedBounds.map((item) => item.left)),
+      top: Math.min(...rotatedBounds.map((item) => item.top)),
+      right: Math.max(...rotatedBounds.map((item) => item.right)),
+      bottom: Math.max(...rotatedBounds.map((item) => item.bottom)),
     };
     const groupWidth = Math.max(1, bounds.right - bounds.left);
     const groupHeight = Math.max(1, bounds.bottom - bounds.top);
-    const scale = Math.min((guide.width * 0.84) / groupWidth, (guide.height * 0.84) / groupHeight);
+    // Fit into a conservative inscribed rectangle so every corner remains inside curved or angled zones.
+    const inset = guide.shape === "ellipse"
+      ? { width: guide.width / Math.SQRT2, height: guide.height / Math.SQRT2 }
+      : guide.shape === "diamond"
+        ? { width: guide.width * 0.5, height: guide.height * 0.5 }
+        : guide.shape === "rounded"
+          ? (() => { const radius = Math.min(guide.width, guide.height) * 0.08; return { width: guide.width - radius * 2, height: guide.height - radius * 2 }; })()
+          : { width: guide.width, height: guide.height };
+    const safeWidth = Math.max(1, inset.width * 0.92);
+    const safeHeight = Math.max(1, inset.height * 0.92);
+    const scale = Math.min(safeWidth / groupWidth, safeHeight / groupHeight);
     const fittedWidth = groupWidth * scale;
     const fittedHeight = groupHeight * scale;
     const offsetX = guide.x + (guide.width - fittedWidth) / 2;
