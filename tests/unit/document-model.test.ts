@@ -95,6 +95,9 @@ describe("document model", () => {
       fill: "#ffffff", stroke: null, strokeWidth: 0, cornerRadius: 0,
     }] };
     expect(deserializeDocument(serializeDocument(assigned))).toEqual(assigned);
+    const grainlined = { ...assigned, panels: [{ ...panel, grainAngle: -45 }] };
+    expect(deserializeDocument(serializeDocument(grainlined)).panels[0]?.grainAngle).toBe(-45);
+    expect(() => serializeDocument({ ...grainlined, panels: [{ ...panel, grainAngle: 181 }] })).toThrow(DocumentFormatError);
     expect(() => serializeDocument({ ...assigned, objects: assigned.objects.map((object) => ({ ...object, panelId: "missing" })) })).toThrow(DocumentFormatError);
   });
 
