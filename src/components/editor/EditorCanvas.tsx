@@ -8,7 +8,7 @@ import { createFabricImageObject, createFabricObject, renderDocumentObjects, sna
 import { saveProjectDocument } from "@/storage/indexeddb/projects";
 import { addImageAsset } from "@/storage/indexeddb/image-assets";
 import { buildPngExportPlan } from "@/engine/production/png-export";
-import { updateMockupGuideGeometry } from "@/engine/mockup/mockup-guides";
+import { findMockupAreaOverflow, updateMockupGuideGeometry } from "@/engine/mockup/mockup-guides";
 
 function createId(): string {
   return crypto.randomUUID();
@@ -380,6 +380,9 @@ export function EditorCanvas({
   const selectedGuideArtworkCount = selectedMockupGuide
     ? document.objects.filter((item) => item.mockupGuideId === selectedMockupGuide.id).length
     : 0;
+  const selectedGuideOverflow = selectedMockupGuide
+    ? findMockupAreaOverflow(document, selectedMockupGuide)
+    : [];
 
   const assignSelectionToMockupArea = () => {
     if (!selectedIds.length || !selectedMockupGuideId) return;
@@ -659,6 +662,7 @@ export function EditorCanvas({
           <select aria-label="Mockup area shape" value={selectedMockupGuide.shape} onChange={(event) => updateMockupGuide(selectedMockupGuide.id, { shape: event.target.value as DocumentMockupGuide["shape"] })} className="rounded border border-line bg-canvas px-1 py-1 text-xs text-ink"><option value="rectangle">Rect</option><option value="rounded">Rounded</option><option value="ellipse">Ellipse</option><option value="diamond">Diamond</option></select>
           <input aria-label="Mockup area color" type="color" value={selectedMockupGuide.color} onChange={(event) => updateMockupGuide(selectedMockupGuide.id, { color: event.target.value })} className="h-7 w-8 cursor-pointer rounded border border-line bg-canvas p-0.5" />
           <span className="text-[10px] text-muted">{selectedGuideArtworkCount} assigned</span>
+          {selectedGuideOverflow.length ? <span role="status" aria-live="polite" className="rounded bg-amber-500/10 px-2 py-1 text-[10px] font-medium text-amber-700 dark:text-amber-300" title={selectedGuideOverflow.map((item) => `${item.name}: ${item.edges.join(", ")}`).join("; ")}>{selectedGuideOverflow.length} outside print area</span> : selectedGuideArtworkCount ? <span className="rounded bg-emerald-500/10 px-2 py-1 text-[10px] text-emerald-700 dark:text-emerald-300">Within bounds</span> : null}
           <button type="button" onClick={() => setSelectedMockupGuideId("")} className="rounded border border-line px-2 py-1 text-xs hover:bg-raised">Done</button>
         </> : null}
         {document.mockupGuides?.length ? <>
