@@ -6,7 +6,7 @@ describe("garment panel schema", () => {
   it("creates blank starter panel records without assumed measurements", () => {
     const result = addStarterGarmentPanels(document, 100, () => "panel-id");
     expect(result.panels).toHaveLength(6);
-    expect(result.panels[0]).toMatchObject({ name: "Front Body", type: "front-body", width: null, height: null, seamAllowance: 0 });
+    expect(result.panels[0]).toMatchObject({ name: "Front Body", type: "front-body", width: null, height: null, seamAllowance: 0, grainAngle: 0 });
     expect(result.activePanelId).toBe("panel-id");
   });
   it("validates independently entered dimensions and seam allowance", () => {
@@ -16,6 +16,8 @@ describe("garment panel schema", () => {
     expect(measured[0]).toMatchObject({ width: 24, height: 28, seamAllowance: 0.5, notes: "Measured flat" });
     expect(() => updateGarmentPanel(measured, "front", { width: -1 })).toThrow("Panel width must be greater than zero.");
     expect(() => updateGarmentPanel(measured, "front", { seamAllowance: -0.1 })).toThrow("Seam allowance cannot be negative.");
+    expect(updateGarmentPanel(measured, "front", { grainAngle: 45 }, 103)[0]?.grainAngle).toBe(45);
+    expect(() => updateGarmentPanel(measured, "front", { grainAngle: 181 })).toThrow("Grainline angle must be between -180 and 180 degrees.");
   });
   it("unassigns but preserves artwork when a panel is removed", () => {
     const panel = createGarmentPanel("Back Body", "back-body", 100, "back");
