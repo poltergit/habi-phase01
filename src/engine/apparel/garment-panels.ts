@@ -8,7 +8,7 @@ export function createGarmentPanel(name: string, type: GarmentPanelType, now = D
   const cleanName = name.trim();
   if (!cleanName || cleanName.length > 60) throw new Error("Panel name must be 1 to 60 characters.");
   if (!Number.isFinite(now) || !id.trim()) throw new Error("Panel identity and timestamp must be valid.");
-  return { id, name: cleanName, type, width: null, height: null, seamAllowance: 0, notes: "", createdAt: now, updatedAt: now };
+  return { id, name: cleanName, type, width: null, height: null, seamAllowance: 0, grainAngle: 0, notes: "", createdAt: now, updatedAt: now };
 }
 export function addStarterGarmentPanels(document: HabiDocument, now = Date.now(), createId = () => crypto.randomUUID()) {
   if (document.panels.length > 0) throw new Error("Starter panels can only be added to an empty panel collection.");
@@ -17,7 +17,7 @@ export function addStarterGarmentPanels(document: HabiDocument, now = Date.now()
 }
 export function updateGarmentPanel(
   panels: GarmentPanel[], panelId: string,
-  patch: Partial<Pick<GarmentPanel, "name" | "type" | "width" | "height" | "seamAllowance" | "notes">>,
+  patch: Partial<Pick<GarmentPanel, "name" | "type" | "width" | "height" | "seamAllowance" | "grainAngle" | "notes">>,
   now = Date.now(),
 ): GarmentPanel[] {
   const current = panels.find((panel) => panel.id === panelId);
@@ -27,6 +27,7 @@ export function updateGarmentPanel(
   if (next.width !== null && (!Number.isFinite(next.width) || next.width <= 0)) throw new Error("Panel width must be greater than zero.");
   if (next.height !== null && (!Number.isFinite(next.height) || next.height <= 0)) throw new Error("Panel height must be greater than zero.");
   if (!Number.isFinite(next.seamAllowance) || next.seamAllowance < 0) throw new Error("Seam allowance cannot be negative.");
+  if (next.grainAngle !== undefined && (!Number.isFinite(next.grainAngle) || next.grainAngle < -180 || next.grainAngle > 180)) throw new Error("Grainline angle must be between -180 and 180 degrees.");
   if (next.notes.length > 1000) throw new Error("Panel notes must be 1000 characters or fewer.");
   return panels.map((panel) => panel.id === panelId ? next : panel);
 }
