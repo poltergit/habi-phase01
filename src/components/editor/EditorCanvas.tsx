@@ -378,12 +378,16 @@ export function EditorCanvas({
     applyLayout(documentRef.current.objects, `Updated mockup area: ${nextGuide.name} · unsaved`);
   };
 
-  const selectedMockupGuide = document.mockupGuides?.find((guide) => guide.id === selectedMockupGuideId) ?? null;
+  const activeMockupGuides = (document.mockupGuides ?? []).filter((guide) => !guide.mockupView || guide.mockupView === activeMockupView);
+  const activeViewDocument = activeMockupView
+    ? { ...document, objects: document.objects.filter((item) => !item.mockupView || item.mockupView === activeMockupView) }
+    : document;
+  const selectedMockupGuide = activeMockupGuides.find((guide) => guide.id === selectedMockupGuideId) ?? null;
   const selectedGuideArtworkCount = selectedMockupGuide
-    ? document.objects.filter((item) => item.mockupGuideId === selectedMockupGuide.id).length
+    ? activeViewDocument.objects.filter((item) => item.mockupGuideId === selectedMockupGuide.id).length
     : 0;
   const selectedGuideOverflow = selectedMockupGuide
-    ? findMockupAreaOverflow(document, selectedMockupGuide)
+    ? findMockupAreaOverflow(activeViewDocument, selectedMockupGuide)
     : [];
 
   const selectOverflowArtwork = (objectId: string) => {
@@ -708,7 +712,7 @@ export function EditorCanvas({
         {document.mockupGuides?.length ? <>
           <select aria-label="Mockup area assignment target" value={selectedMockupGuideId} onChange={(event) => setSelectedMockupGuideId(event.target.value)} className="max-w-36 rounded border border-line bg-canvas px-2 py-1 text-xs text-ink">
             <option value="">Choose area…</option>
-            {document.mockupGuides.map((guide) => <option key={guide.id} value={guide.id}>{guide.name}</option>)}
+            {activeMockupGuides.map((guide) => <option key={guide.id} value={guide.id}>{guide.name}</option>)}
           </select>
           <button type="button" onClick={assignSelectionToMockupArea} disabled={selectedIds.length < 1 || !selectedMockupGuideId} title="Associate the selected artwork with the chosen mockup area" className="rounded border border-line px-2 py-1 hover:bg-raised disabled:opacity-35">Assign area</button>
           <button type="button" onClick={fitSelectionToMockupArea} disabled={selectedIds.length < 1 || !selectedMockupGuideId} title="Center and scale selected artwork to fit inside the chosen garment area" className="rounded border border-accent px-2 py-1 text-accent hover:bg-raised disabled:opacity-35">Fit to area</button>
@@ -739,13 +743,13 @@ export function EditorCanvas({
         <canvas ref={elementRef} aria-label="Design canvas" />
         {mockupGuidesVisible && document.mockupGuides?.length ? (
           <svg aria-label="Selectable non-printing mockup layout guides" className="pointer-events-none absolute inset-0 z-[9] h-full w-full" role="group">
-            {document.mockupGuides.filter((guide) => !guide.mockupView || guide.mockupView === activeMockupView).map((guide) => {
+            {activeMockupGuides.map((guide) => {
               const left = viewportTransform[4] + guide.x * viewportTransform[0];
               const top = viewportTransform[5] + guide.y * viewportTransform[3];
               const width = guide.width * viewportTransform[0];
               const height = guide.height * viewportTransform[3];
               const isSelected = selectedMockupGuideId === guide.id;
-              const artworkCount = document.objects.filter((item) => item.mockupGuideId === guide.id).length;
+              const artworkCount = activeViewDocument.objects.filter((item) => item.mockupGuideId === guide.id).length;
               const common = { fill: guide.color, fillOpacity: isSelected ? 0.16 : 0.07, stroke: isSelected ? "#ffffff" : guide.color, strokeOpacity: 0.95, strokeWidth: isSelected ? 2.5 : 1.25, strokeDasharray: "6 4" };
               return <g key={guide.id} onClick={(event) => { event.stopPropagation(); setSelectedMockupGuideId(guide.id); }} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); setSelectedMockupGuideId(guide.id); } }} role="button" tabIndex={0} aria-label={`Select mockup area ${guide.name}`} aria-pressed={isSelected} className="cursor-pointer" style={{ pointerEvents: "visiblePainted" }}>
                 {guide.shape === "ellipse" ? <ellipse cx={left + width / 2} cy={top + height / 2} rx={width / 2} ry={height / 2} {...common} /> : guide.shape === "diamond" ? <polygon points={`${left + width / 2},${top} ${left + width},${top + height / 2} ${left + width / 2},${top + height} ${left},${top + height / 2}`} {...common} /> : <rect x={left} y={top} width={width} height={height} rx={guide.shape === "rounded" ? 8 : 0} {...common} />}
