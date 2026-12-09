@@ -14,6 +14,10 @@ function createId(): string {
   return crypto.randomUUID();
 }
 
+function getCurrentTimestamp(): number {
+  return Date.now();
+}
+
 /** Adds the selected blank garment image as a locked, non-exporting editor reference. */
 async function addMockupBase(canvas: Canvas, document: HabiDocument, view: string, includeInExport = false, opacity = 1, visible = true): Promise<void> {
   const source = document.mockup?.viewImages?.[view];
@@ -281,7 +285,7 @@ export function EditorCanvas({
     const next = {
       ...documentRef.current,
       objects: [...documentRef.current.objects, scopedObject],
-      updatedAt: Date.now(),
+      updatedAt: getCurrentTimestamp(),
     };
     documentRef.current = next;
     syncedObjectsRef.current = next.objects;
@@ -335,7 +339,7 @@ export function EditorCanvas({
       canvas.add(rendered);
       canvas.setActiveObject(rendered);
       canvas.requestRenderAll();
-      const next = { ...documentRef.current, objects: [...documentRef.current.objects, object], updatedAt: Date.now() };
+      const next = { ...documentRef.current, objects: [...documentRef.current.objects, object], updatedAt: getCurrentTimestamp() };
       documentRef.current = next;
       syncedObjectsRef.current = next.objects;
       onDocumentChangeRef.current(next);
@@ -347,7 +351,7 @@ export function EditorCanvas({
   };
 
   const applyLayout = (objects: DocumentObject[], label: string) => {
-    const next = { ...documentRef.current, objects, updatedAt: Date.now() };
+    const next = { ...documentRef.current, objects, updatedAt: getCurrentTimestamp() };
     documentRef.current = next;
     syncedObjectsRef.current = next.objects;
     onDocumentChangeRef.current(next);
