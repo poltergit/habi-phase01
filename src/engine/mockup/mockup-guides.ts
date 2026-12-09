@@ -29,7 +29,37 @@ export interface MockupAreaOverflow {
   edges: Array<"top" | "right" | "bottom" | "left">;
 }
 
-/** Finds assigned, visible artwork whose rotated bounds extend beyond a print area. */
+type Edge = MockupAreaOverflow["edges"][number];
+
+function pointFitsGuide(x: number, y: number, guide: DocumentMockupGuide): boolean {
+  const halfWidth = guide.width / 2;
+  const halfHeight = guide.height / 2;
+  const dx = Math.abs(x - (guide.x + halfWidth));
+  const dy = Math.abs(y - (guide.y + halfHeight));
+  if (guide.shape === "ellipse") {
+    return (dx / halfWidth) ** 2 + (dy / halfHeight) ** 2 <= 1.000001;
+  }
+  if (guide.shape === "diamond") {
+    return dx / halfWidth + dy / halfHeight <= 1.000001;
+  }
+  if (guide.shape === "rounded") {
+    const radius = Math.min(halfWidth, halfHeight) * 0.08;
+    const nearestX = Math.max(guide.x + radius, Math.min(x, guide.x + guide.width - radius));
+    const nearestY = Math.max(guide.y + radius, Math.min(y, guide.y + guide.height - radius));
+    return (x - nearestX) ** 2 + (y - nearestY) ** 2 <= radius ** 2 + 0.001;
+  }
+  return x >= guide.x - 0.001 && x <= guide.x + guide.width + 0.001
+    && y >= guide.y - 0.001 && y <= guide.y + guide.height + 0.001;
+}
+
+function edgeForPoint(x: number, y: number, guide: DocumentMockupGuide): Edge {
+  const dx = (x - (guide.x + guide.width / 2)) / Math.max(guide.width, 1);
+  const dy = (y - (guide.y + guide.height / 2)) / Math.max(guide.height, 1);
+  if (Math.abs(dx) > Math.abs(dy)) return dx < 0 ? "left" : "right";
+  return dy < 0 ? "top" : "bottom";
+}
+
+/** Finds assigned, visible artwork whose rotated corners extend beyond its actual print-area shape. */
 export function findMockupAreaOverflow(
   document: Pick<HabiDocument, "objects" | "layers">,
   guide: DocumentMockupGuide,
@@ -38,21 +68,22 @@ export function findMockupAreaOverflow(
   return document.objects.flatMap((object) => {
     if (object.mockupGuideId !== guide.id || !object.visible || !visibleLayerIds.has(object.layerId)) return [];
     const radians = (object.rotation * Math.PI) / 180;
-    const cosine = Math.abs(Math.cos(radians));
-    const sine = Math.abs(Math.sin(radians));
-    const width = cosine * object.width + sine * object.height;
-    const height = sine * object.width + cosine * object.height;
+    const cosine = Math.cos(radians);
+    const sine = Math.sin(radians);
     const centerX = object.x + object.width / 2;
     const centerY = object.y + object.height / 2;
-    const left = centerX - width / 2;
-    const right = centerX + width / 2;
-    const top = centerY - height / 2;
-    const bottom = centerY + height / 2;
-    const edges: MockupAreaOverflow["edges"] = [];
-    if (top < guide.y - 0.5) edges.push("top");
-    if (right > guide.x + guide.width + 0.5) edges.push("right");
-    if (bottom > guide.y + guide.height + 0.5) edges.push("bottom");
-    if (left < guide.x - 0.5) edges.push("left");
+    const corners = [
+      [-object.width / 2, -object.height / 2],
+      [object.width / 2, -object.height / 2],
+      [object.width / 2, object.height / 2],
+      [-object.width / 2, object.height / 2],
+    ].map(([localX, localY]) => ({
+      x: centerX + localX! * cosine - localY! * sine,
+      y: centerY + localX! * sine + localY! * cosine,
+    }));
+    const edges = [...new Set(corners
+      .filter((point) => !pointFitsGuide(point.x, point.y, guide))
+      .map((point) => edgeForPoint(point.x, point.y, guide)))];
     return edges.length ? [{ id: object.id, name: object.name, edges }] : [];
   });
 }
