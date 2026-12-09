@@ -142,6 +142,7 @@ function validateGarmentPanel(value: unknown): value is GarmentPanel {
     && (value.height === null || (isFiniteNumber(value.height) && value.height > 0))
     && isFiniteNumber(value.seamAllowance) && value.seamAllowance >= 0
     && (value.grainAngle === undefined || (isFiniteNumber(value.grainAngle) && value.grainAngle >= -180 && value.grainAngle <= 180))
+    && (value.notches === undefined || (Array.isArray(value.notches) && value.notches.length <= 40 && value.notches.every((notch) => isRecord(notch) && typeof notch.id === "string" && notch.id.trim().length > 0 && ["top", "right", "bottom", "left"].includes(String(notch.edge)) && isFiniteNumber(notch.position) && notch.position >= 0 && notch.position <= 100 && ["single", "double"].includes(String(notch.kind))) && new Set(value.notches.map((notch) => (notch as Record<string, unknown>).id)).size === value.notches.length))
     && typeof value.notes === "string" && value.notes.length <= 1000
     && isFiniteNumber(value.createdAt) && isFiniteNumber(value.updatedAt);
 }
