@@ -10,10 +10,10 @@ describe("production workspace snapshot", () => {
   );
 
   it("calculates cut dimensions from measured dimensions and per-edge allowance", () => {
-    const panel = { ...createGarmentPanel("Front Body", "front-body", 20, "front"), width: 24, height: 30, seamAllowance: 0.5 };
+    const panel = { ...createGarmentPanel("Front Body", "front-body", 20, "front"), width: 24, height: 30, seamAllowance: 0.5, grainAngle: 90 };
     const snapshot = buildProductionWorkspaceSnapshot({ ...base, panels: [panel] });
     expect(snapshot.panels[0]).toMatchObject({
-      measured: true, width: 24, height: 30, seamAllowance: 0.5,
+      measured: true, width: 24, height: 30, seamAllowance: 0.5, grainAngle: 90,
       cutWidth: 25, cutHeight: 31, assignedArtworkCount: 0, visibleArtworkCount: 0,
     });
   });
