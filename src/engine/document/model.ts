@@ -148,11 +148,21 @@ export interface DocumentPlayerKit {
 }
 export const GARMENT_PANEL_TYPES = ["front-body", "back-body", "left-sleeve", "right-sleeve", "collar", "cuff", "pocket", "custom"] as const;
 export type GarmentPanelType = (typeof GARMENT_PANEL_TYPES)[number];
+export type GarmentPanelEdge = "top" | "right" | "bottom" | "left";
+export interface GarmentPanelNotch {
+  id: string;
+  edge: GarmentPanelEdge;
+  /** Position along the selected edge, expressed as a percentage from 0 to 100. */
+  position: number;
+  kind: "single" | "double";
+}
 export interface GarmentPanel {
   id: string; name: string; type: GarmentPanelType; width: number | null; height: number | null;
   seamAllowance: number;
   /** User-entered grainline angle in degrees; 0° follows panel height, 90° follows panel width. */
   grainAngle?: number;
+  /** User-defined alignment notches along panel edges. */
+  notches?: GarmentPanelNotch[];
   notes: string; createdAt: number; updatedAt: number;
 }
 
