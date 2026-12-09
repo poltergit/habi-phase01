@@ -98,6 +98,9 @@ describe("document model", () => {
     const grainlined = { ...assigned, panels: [{ ...panel, grainAngle: -45 }] };
     expect(deserializeDocument(serializeDocument(grainlined)).panels[0]?.grainAngle).toBe(-45);
     expect(() => serializeDocument({ ...grainlined, panels: [{ ...panel, grainAngle: 181 }] })).toThrow(DocumentFormatError);
+    const notched = { ...assigned, panels: [{ ...panel, notches: [{ id: "notch-1", edge: "left", position: 40, kind: "double" }] }] };
+    expect(deserializeDocument(serializeDocument(notched)).panels[0]?.notches).toEqual([{ id: "notch-1", edge: "left", position: 40, kind: "double" }]);
+    expect(() => serializeDocument({ ...notched, panels: [{ ...panel, notches: [{ id: "notch-1", edge: "left", position: 140, kind: "double" }] }] })).toThrow(DocumentFormatError);
     expect(() => serializeDocument({ ...assigned, objects: assigned.objects.map((object) => ({ ...object, panelId: "missing" })) })).toThrow(DocumentFormatError);
   });
 
