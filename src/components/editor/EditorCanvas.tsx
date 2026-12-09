@@ -370,10 +370,8 @@ export function EditorCanvas({
     const target = guides.find((guide) => guide.id === guideId);
     if (!target || (patch.name !== undefined && !patch.name.trim())) return;
     const nextGuide = updateMockupGuideGeometry(target, patch, current.pixelWidth, current.pixelHeight);
-    const next = { ...current, mockupGuides: guides.map((guide) => guide.id === guideId ? nextGuide : guide), updatedAt: Date.now() };
-    documentRef.current = next;
-    onDocumentChangeRef.current(next);
-    setMessage(`Updated mockup area: ${nextGuide.name} · unsaved`);
+    documentRef.current = { ...current, mockupGuides: guides.map((guide) => guide.id === guideId ? nextGuide : guide) };
+    applyLayout(documentRef.current.objects, `Updated mockup area: ${nextGuide.name} · unsaved`);
   };
 
   const selectedMockupGuide = document.mockupGuides?.find((guide) => guide.id === selectedMockupGuideId) ?? null;
