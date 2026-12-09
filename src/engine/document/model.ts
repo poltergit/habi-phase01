@@ -150,7 +150,10 @@ export const GARMENT_PANEL_TYPES = ["front-body", "back-body", "left-sleeve", "r
 export type GarmentPanelType = (typeof GARMENT_PANEL_TYPES)[number];
 export interface GarmentPanel {
   id: string; name: string; type: GarmentPanelType; width: number | null; height: number | null;
-  seamAllowance: number; notes: string; createdAt: number; updatedAt: number;
+  seamAllowance: number;
+  /** User-entered grainline angle in degrees; 0° follows panel height, 90° follows panel width. */
+  grainAngle?: number;
+  notes: string; createdAt: number; updatedAt: number;
 }
 
 export type DocumentBackground =
