@@ -11,7 +11,7 @@ import { GARMENT_COLOR_ROLES } from "@/engine/document/model";
 import { applyColorwayToObjects, cloneColorway } from "@/engine/colorways/colorway-engine";
 import { generateRepeatPattern, REPEAT_PATTERN_PALETTES, type RepeatPatternPalette } from "@/engine/patterns/repeat-pattern";
 import { createPlayerKitArtwork } from "@/engine/apparel/player-kit";
-import type { PlayerKitPlacement, PlayerKitPresetId, DocumentPlayerKit, GarmentPanelType } from "@/engine/document/model";
+import type { PlayerKitPlacement, PlayerKitPresetId, DocumentPlayerKit, GarmentPanelType, GarmentPanelEdge } from "@/engine/document/model";
 import { GARMENT_PANEL_TYPES } from "@/engine/document/model";
 import { createGarmentPanel, addStarterGarmentPanels, updateGarmentPanel, removeGarmentPanel } from "@/engine/apparel/garment-panels";
 import { runPrintPreflight } from "@/engine/production/print-preflight";
@@ -461,6 +461,24 @@ export function SideDock({
               </div>
               <label className="block space-y-1"><span className="text-muted">Seam allowance · {document?.unit}</span><input aria-label="Seam allowance" type="number" min="0" step="0.1" value={panel.seamAllowance} onChange={(event) => editActivePanel({ seamAllowance: Number(event.target.value) })} className="w-full rounded border border-line bg-canvas px-2 py-1.5 text-ink" /></label>
               <label className="block space-y-1"><span className="flex items-center justify-between text-muted"><span>Grainline angle</span><span>{panel.grainAngle ?? 0}°</span></span><input aria-label="Grainline angle" type="range" min="-180" max="180" step="1" value={panel.grainAngle ?? 0} onChange={(event) => editActivePanel({ grainAngle: Number(event.target.value) })} className="w-full accent-[var(--hb-accent)]" /><span className="flex justify-between text-[9px] text-muted"><span>−180°</span><span>0° · lengthwise</span><span>180°</span></span></label>
+              <div className="space-y-2 border-t border-line pt-2">
+                <div className="flex items-center justify-between"><span className="font-medium">Alignment notches</span><span className="text-[10px] text-muted">{panel.notches?.length ?? 0}/40</span></div>
+                <p className="text-[10px] text-muted">Add matching marks along panel edges to help align pieces during assembly.</p>
+                {(panel.notches ?? []).map((notch, index) => (
+                  <div key={notch.id} className="grid grid-cols-[1fr_1fr_1fr_auto] items-center gap-1">
+                    <select aria-label={`Notch ${index + 1} edge`} value={notch.edge} onChange={(event) => editActivePanel({ notches: (panel.notches ?? []).map((item) => item.id === notch.id ? { ...item, edge: event.target.value as GarmentPanelEdge } : item) })} className="min-w-0 rounded border border-line bg-canvas px-1 py-1.5 text-ink">
+                      <option value="top">Top</option><option value="right">Right</option><option value="bottom">Bottom</option><option value="left">Left</option>
+                    </select>
+                    <label className="sr-only" htmlFor={`notch-position-${notch.id}`}>Notch position percentage</label>
+                    <input id={`notch-position-${notch.id}`} aria-label={`Notch ${index + 1} position percent`} type="number" min="0" max="100" step="1" value={notch.position} onChange={(event) => editActivePanel({ notches: (panel.notches ?? []).map((item) => item.id === notch.id ? { ...item, position: Number(event.target.value) } : item) })} className="min-w-0 rounded border border-line bg-canvas px-1 py-1.5 text-ink" />
+                    <select aria-label={`Notch ${index + 1} style`} value={notch.kind} onChange={(event) => editActivePanel({ notches: (panel.notches ?? []).map((item) => item.id === notch.id ? { ...item, kind: event.target.value as "single" | "double" } : item) })} className="min-w-0 rounded border border-line bg-canvas px-1 py-1.5 text-ink">
+                      <option value="single">Single</option><option value="double">Double</option>
+                    </select>
+                    <button type="button" aria-label={`Remove notch ${index + 1}`} onClick={() => editActivePanel({ notches: (panel.notches ?? []).filter((item) => item.id !== notch.id) })} className="px-1 text-[var(--hb-danger)]">×</button>
+                  </div>
+                ))}
+                <button type="button" disabled={(panel.notches?.length ?? 0) >= 40} onClick={() => editActivePanel({ notches: [...(panel.notches ?? []), { id: createId(), edge: "top", position: 50, kind: "single" }] })} className="w-full rounded border border-line px-2 py-1.5 text-left text-[10px] hover:bg-raised disabled:opacity-40">+ Add alignment notch</button>
+              </div>
               <label className="block space-y-1"><span className="text-muted">Construction / measurement notes</span><textarea aria-label="Panel notes" rows={2} value={panel.notes} onChange={(event) => editActivePanel({ notes: event.target.value })} maxLength={1000} className="w-full resize-y rounded border border-line bg-canvas px-2 py-1.5 text-ink" /></label>
               <p role="status" className="text-[10px] text-muted">{panel.width !== null && panel.height !== null ? "User-entered dimensions · not independently verified" : panel.width !== null || panel.height !== null ? "Partial measurement · complete the remaining dimension" : "Unmeasured · enter dimensions when known"}</p>
               {panelMessage && <p className="text-[10px] text-muted">{panelMessage}</p>}
