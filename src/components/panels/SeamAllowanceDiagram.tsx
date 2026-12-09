@@ -15,7 +15,7 @@ export function SeamAllowanceDiagram({ panel, unit }: { panel: GarmentPanel; uni
         <rect x="18" y="12" width="264" height="140" rx="3" fill="none" stroke="#e5a84b" strokeWidth="1.5" strokeDasharray="5 4" />
         <rect x={18 + inset} y={12 + inset} width={264 - inset * 2} height={140 - inset * 2} rx="2" fill="#7f9cf5" fillOpacity=".10" stroke="#7f9cf5" strokeWidth="1.5" />
         {(panel.notches ?? []).map((notch) => {
-          const x = 18 + inset + (264 - inset * 2) * (notch.edge === "bottom" ? 1 - notch.position / 100 : notch.position / 100);
+          const x = 18 + inset + (264 - inset * 2) * (notch.position / 100);
           const y = 12 + inset + (140 - inset * 2) * (notch.edge === "left" ? notch.position / 100 : notch.position / 100);
           const point = notch.edge === "top" || notch.edge === "bottom"
             ? { x, y: notch.edge === "top" ? 12 + inset : 152 - inset }
