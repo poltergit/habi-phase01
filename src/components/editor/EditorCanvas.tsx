@@ -386,6 +386,21 @@ export function EditorCanvas({
     ? findMockupAreaOverflow(document, selectedMockupGuide)
     : [];
 
+  const selectOverflowArtwork = (objectId: string) => {
+    const canvas = fabricRef.current;
+    const target = canvas?.getObjects().find((item) => (item as typeof item & { habiId?: string }).habiId === objectId);
+    if (!canvas || !target) {
+      setMessage("This artwork is not on the active garment view.");
+      return;
+    }
+    canvas.setActiveObject(target);
+    canvas.requestRenderAll();
+    setSelectedIds([objectId]);
+    const selected = documentRef.current.objects.find((item) => item.id === objectId) ?? null;
+    onSelectionChangeRef.current?.(selected);
+    setMessage("Selected artwork outside the print area.");
+  };
+
   const assignSelectionToMockupArea = () => {
     if (!selectedIds.length || !selectedMockupGuideId) return;
     const current = documentRef.current;
@@ -664,7 +679,8 @@ export function EditorCanvas({
           <select aria-label="Mockup area shape" value={selectedMockupGuide.shape} onChange={(event) => updateMockupGuide(selectedMockupGuide.id, { shape: event.target.value as DocumentMockupGuide["shape"] })} className="rounded border border-line bg-canvas px-1 py-1 text-xs text-ink"><option value="rectangle">Rect</option><option value="rounded">Rounded</option><option value="ellipse">Ellipse</option><option value="diamond">Diamond</option></select>
           <input aria-label="Mockup area color" type="color" value={selectedMockupGuide.color} onChange={(event) => updateMockupGuide(selectedMockupGuide.id, { color: event.target.value })} className="h-7 w-8 cursor-pointer rounded border border-line bg-canvas p-0.5" />
           <span className="text-[10px] text-muted">{selectedGuideArtworkCount} assigned</span>
-          {selectedGuideOverflow.length ? <span role="status" aria-live="polite" className="rounded bg-amber-500/10 px-2 py-1 text-[10px] font-medium text-amber-700 dark:text-amber-300" title={selectedGuideOverflow.map((item) => `${item.name}: ${item.edges.join(", ")}`).join("; ")}>{selectedGuideOverflow.length} outside print area</span> : selectedGuideArtworkCount ? <span className="rounded bg-emerald-500/10 px-2 py-1 text-[10px] text-emerald-700 dark:text-emerald-300">Within bounds</span> : null}
+          {selectedGuideOverflow.length ? <span role="status" aria-live="polite" className="rounded bg-amber-500/10 px-2 py-1 text-[10px] font-medium text-amber-700 dark:text-amber-300">{selectedGuideOverflow.length} outside print area</span> : selectedGuideArtworkCount ? <span className="rounded bg-emerald-500/10 px-2 py-1 text-[10px] text-emerald-700 dark:text-emerald-300">Within bounds</span> : null}
+          {selectedGuideOverflow.length ? <div className="flex max-w-full flex-wrap items-center gap-1" aria-label="Artwork outside print area">{selectedGuideOverflow.map((item) => <button key={item.id} type="button" onClick={() => selectOverflowArtwork(item.id)} className="rounded border border-amber-500/40 bg-amber-500/5 px-2 py-1 text-[10px] text-amber-800 hover:bg-amber-500/15 dark:text-amber-200" title={`Select ${item.name}; crosses ${item.edges.join(", ")} edges`}>{item.name} · {item.edges.join("/")}</button>)}</div> : null}
           <button type="button" onClick={() => setSelectedMockupGuideId("")} className="rounded border border-line px-2 py-1 text-xs hover:bg-raised">Done</button>
         </> : null}
         {document.mockupGuides?.length ? <>
