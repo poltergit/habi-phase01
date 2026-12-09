@@ -141,6 +141,7 @@ function validateGarmentPanel(value: unknown): value is GarmentPanel {
     && (value.width === null || (isFiniteNumber(value.width) && value.width > 0))
     && (value.height === null || (isFiniteNumber(value.height) && value.height > 0))
     && isFiniteNumber(value.seamAllowance) && value.seamAllowance >= 0
+    && (value.grainAngle === undefined || (isFiniteNumber(value.grainAngle) && value.grainAngle >= -180 && value.grainAngle <= 180))
     && typeof value.notes === "string" && value.notes.length <= 1000
     && isFiniteNumber(value.createdAt) && isFiniteNumber(value.updatedAt);
 }
