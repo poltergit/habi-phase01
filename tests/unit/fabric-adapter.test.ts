@@ -69,6 +69,12 @@ describe("Fabric canvas adapter", () => {
     expect(ellipse).toBeInstanceOf(Ellipse);
   });
 
+  it("applies Photoshop-style blend modes to rendered layer objects", () => {
+    const object: DocumentObject = { ...base, type: "rectangle", fill: "#7f9cf5", stroke: null, strokeWidth: 0, cornerRadius: 0 };
+    const rendered = createFabricObject(object, 0.8, false, "multiply");
+    expect((rendered as (typeof rendered & { globalCompositeOperation: string })).globalCompositeOperation).toBe("multiply");
+  });
+
   it("respects layer locks and opacity", () => {
     const object: DocumentObject = {
       ...base,
