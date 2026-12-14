@@ -95,6 +95,10 @@ describe("document model", () => {
       fill: "#ffffff", stroke: null, strokeWidth: 0, cornerRadius: 0,
     }] };
     expect(deserializeDocument(serializeDocument(assigned))).toEqual(assigned);
+    const outlined = { ...assigned, panels: [{ ...panel, outline: "tapered" }] };
+    expect(deserializeDocument(serializeDocument(outlined)).panels[0]?.outline).toBe("tapered");
+    expect(deserializeDocument(JSON.stringify(assigned)).panels[0]?.outline).toBeUndefined();
+    expect(() => serializeDocument({ ...outlined, panels: [{ ...panel, outline: "circle" as never }] })).toThrow(DocumentFormatError);
     const grainlined = { ...assigned, panels: [{ ...panel, grainAngle: -45 }] };
     expect(deserializeDocument(serializeDocument(grainlined)).panels[0]?.grainAngle).toBe(-45);
     expect(() => serializeDocument({ ...grainlined, panels: [{ ...panel, grainAngle: 181 }] })).toThrow(DocumentFormatError);
