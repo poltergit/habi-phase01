@@ -1,5 +1,5 @@
-import { Canvas, Ellipse, FabricImage, IText, Rect, type FabricObject } from "fabric";
-import type { BlendMode, DocumentObject, HabiDocument, ImageObject, TextObject } from "@/engine/document/model";
+import { Canvas, Ellipse, FabricImage, IText, Polygon, Rect, type FabricObject } from "fabric";
+import type { BlendMode, DocumentMockupGuide, DocumentObject, HabiDocument, ImageObject, TextObject } from "@/engine/document/model";
 import { getImageAsset } from "@/storage/indexeddb/image-assets";
 
 type HabiFabricObject = FabricObject & {
@@ -152,6 +152,35 @@ export async function createFabricObjectAsync(
   return createFabricObject(object, layerOpacity, layerLocked, layerBlendMode);
 }
 
+/** Builds a non-interactive, canvas-space clip path for a garment print boundary. */
+export function createMockupGuideClipPath(guide: DocumentMockupGuide): FabricObject {
+  const common = {
+    fill: "#000000",
+    selectable: false,
+    evented: false,
+    absolutePositioned: true,
+    objectCaching: false,
+  };
+  switch (guide.shape) {
+    case "ellipse":
+      return new Ellipse({ ...common, left: guide.x, top: guide.y, rx: guide.width / 2, ry: guide.height / 2 });
+    case "rounded": {
+      const radius = Math.min(guide.width, guide.height) * 0.08;
+      return new Rect({ ...common, left: guide.x, top: guide.y, width: guide.width, height: guide.height, rx: radius, ry: radius });
+    }
+    case "diamond":
+      return new Polygon([
+        { x: guide.width / 2, y: 0 },
+        { x: guide.width, y: guide.height / 2 },
+        { x: guide.width / 2, y: guide.height },
+        { x: 0, y: guide.height / 2 },
+      ], { ...common, left: guide.x, top: guide.y });
+    case "rectangle":
+    default:
+      return new Rect({ ...common, left: guide.x, top: guide.y, width: guide.width, height: guide.height });
+  }
+}
+
 export async function renderDocumentObjects(canvas: Canvas, document: HabiDocument): Promise<void> {
   // Layer zero is the topmost layer in the panel. Fabric adds later objects above
   // earlier ones, so render layers in reverse order while preserving object order
@@ -164,7 +193,15 @@ export async function renderDocumentObjects(canvas: Canvas, document: HabiDocume
       if (object.layerId !== layer.id) continue;
       try {
         const rendered = await createFabricObjectAsync(object, layer.opacity, layer.locked, layer.blendMode);
-        if (rendered) canvas.add(rendered);
+        if (rendered) {
+          const guide = object.mockupGuideId
+            ? document.mockupGuides?.find((candidate) => candidate.id === object.mockupGuideId)
+            : undefined;
+          if (guide) {
+            (rendered as FabricObject & { clipPath?: FabricObject }).clipPath = createMockupGuideClipPath(guide);
+          }
+          canvas.add(rendered);
+        }
       } catch (error) {
         failures.push(error instanceof Error ? error.message : `Could not render "${object.name}".`);
       }
