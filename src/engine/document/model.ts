@@ -5,7 +5,7 @@ import type { Unit } from "@/types/project";
 export const DOCUMENT_FORMAT = "apparel-design-document" as const;
 export const DOCUMENT_SCHEMA_VERSION = PROJECT_FORMAT_VERSION;
 
-export type BlendMode = "normal" | "multiply" | "screen" | "overlay";
+export type BlendMode = "normal" | "multiply" | "screen" | "overlay" | "darken" | "lighten" | "color-dodge" | "color-burn" | "hard-light" | "soft-light" | "difference" | "exclusion";
 export const GARMENT_COLOR_ROLES = ["body", "sleeve", "trim", "accent", "number", "lettering", "detail"] as const;
 export type GarmentColorRole = (typeof GARMENT_COLOR_ROLES)[number];
 export interface ColorwayPalette { body: string; sleeve: string; trim: string; accent: string; number: string; lettering: string; detail: string; }
