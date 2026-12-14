@@ -108,6 +108,14 @@ describe("document model", () => {
     expect(() => serializeDocument({ ...assigned, objects: assigned.objects.map((object) => ({ ...object, panelId: "missing" })) })).toThrow(DocumentFormatError);
   });
 
+  it("round-trips flipped artwork and rejects invalid flip values", () => {
+    const document = createDocument(input, { id: "flip-doc", layerId: "flip-layer", now: 123 });
+    const object = { id: "flip-art", layerId: "flip-layer", name: "Mirrored logo", type: "rectangle" as const, x: 10, y: 20, width: 100, height: 80, rotation: 0, flipX: true, flipY: false, opacity: 1, visible: true, locked: false, fill: "#ffffff", stroke: null, strokeWidth: 0, cornerRadius: 0 };
+    const flipped = { ...document, objects: [object] };
+    expect(deserializeDocument(serializeDocument(flipped))).toEqual(flipped);
+    expect(() => serializeDocument({ ...flipped, objects: [{ ...object, flipX: "yes" as never }] })).toThrow(DocumentFormatError);
+  });
+
   it("round-trips mockup area artwork assignments and rejects missing areas", () => {
     const document = createDocument(input, { id: "mockup-doc", layerId: "mockup-layer", now: 123 });
     const guide = { id: "front-print", name: "Front print", x: 100, y: 120, width: 800, height: 900, shape: "rounded" as const, color: "#7f9cf5" };

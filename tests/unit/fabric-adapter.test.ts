@@ -78,6 +78,17 @@ describe("Fabric canvas adapter", () => {
     expect(added[0]?.clipPath?.absolutePositioned).toBe(true);
   });
 
+  it("preserves horizontal and vertical flips on canvas objects and snapshots", () => {
+    const object: DocumentObject = { ...base, type: "rectangle", flipX: true, flipY: true, fill: "#ffffff", stroke: null, strokeWidth: 0, cornerRadius: 0 };
+    const rendered = createFabricObject(object);
+    expect(rendered?.flipX).toBe(true);
+    expect(rendered?.flipY).toBe(true);
+    const document = createDocument({ name: "Flip test", width: 12, height: 16, unit: "in", dpi: 300 }, { id: "flip-snapshot", layerId: "layer-1", now: 1 });
+    const canvas = { getObjects: () => rendered ? [rendered] : [] } as unknown as Canvas;
+    const snapshot = snapshotDocumentFromCanvas(canvas, { ...document, objects: [object] });
+    expect(snapshot.objects[0]).toMatchObject({ flipX: true, flipY: true });
+  });
+
   it("creates ellipse objects", () => {
     const ellipse = createFabricObject({
       ...base,

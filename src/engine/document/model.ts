@@ -33,6 +33,9 @@ export interface ObjectTransform {
   width: number;
   height: number;
   rotation: number;
+  /** Horizontal and vertical reflection, like a graphics editor Flip control. */
+  flipX?: boolean;
+  flipY?: boolean;
   opacity: number;
   visible: boolean;
   locked: boolean;
@@ -41,7 +44,7 @@ export interface ObjectTransform {
 interface BaseDocumentObject extends ObjectTransform {
   id: string;
   panelId?: string;
-  /** Reusable visual mockup area assignment; does not clip or alter artwork. */
+  /** Reusable garment print-area assignment; assigned artwork is clipped to this boundary. */
   mockupGuideId?: string;
   /** View-specific artwork; omitted means shared across every mockup view. */
   mockupView?: string;

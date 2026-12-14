@@ -59,6 +59,8 @@ function validateObject(value: unknown): value is DocumentObject {
     && isFiniteNumber(value.width) && value.width > 0
     && isFiniteNumber(value.height) && value.height > 0
     && isFiniteNumber(value.rotation)
+    && (value.flipX === undefined || typeof value.flipX === "boolean")
+    && (value.flipY === undefined || typeof value.flipY === "boolean")
     && isFiniteNumber(value.opacity) && value.opacity >= 0 && value.opacity <= 1
     && typeof value.visible === "boolean"
     && typeof value.locked === "boolean"
