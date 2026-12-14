@@ -277,7 +277,7 @@ export function EditorCanvas({
     if (!canvas || !layer) return;
     const currentMockupView = activeMockupViewRef.current;
     const scopedObject = currentMockupView && documentRef.current.mockup?.views.length ? { ...object, mockupView: object.mockupView ?? currentMockupView } as DocumentObject : object;
-    const rendered = createFabricObject(scopedObject, layer.opacity, layer.locked);
+    const rendered = createFabricObject(scopedObject, layer.opacity, layer.locked, layer.blendMode);
     if (!rendered) return;
     canvas.add(rendered);
     canvas.setActiveObject(rendered);
@@ -334,7 +334,7 @@ export function EditorCanvas({
         sourceWidth: metadata.sourceWidth,
         sourceHeight: metadata.sourceHeight,
       };
-      const rendered = await createFabricImageObject(object, layer.opacity, layer.locked);
+      const rendered = await createFabricImageObject(object, layer.opacity, layer.locked, layer.blendMode);
       if (documentRef.current.id !== startingDocumentId) return;
       canvas.add(rendered);
       canvas.setActiveObject(rendered);
