@@ -17,7 +17,7 @@ import {
   type DocumentMockupGuide,
 } from "./model";
 
-const BLEND_MODES: BlendMode[] = ["normal", "multiply", "screen", "overlay"];
+const BLEND_MODES: BlendMode[] = ["normal", "multiply", "screen", "overlay", "darken", "lighten", "color-dodge", "color-burn", "hard-light", "soft-light", "difference", "exclusion"];
 const UNITS = ["px", "mm", "cm", "in"] as const;
 
 export class DocumentFormatError extends Error {
