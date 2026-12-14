@@ -130,7 +130,7 @@ export async function createFabricImageObject(
       evented: !object.locked && !layerLocked && object.visible,
       objectCaching: false,
     });
-    (rendered as FabricImage & { globalCompositeOperation: GlobalCompositeOperation }).globalCompositeOperation = layerBlendMode;
+    (rendered as FabricImage & { globalCompositeOperation: GlobalCompositeOperation }).globalCompositeOperation = toCanvasBlendMode(layerBlendMode);
     const tagged = rendered as FabricImage & HabiFabricObject;
     tagged.habiId = object.id;
     tagged.habiType = object.type;
