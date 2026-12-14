@@ -10,6 +10,7 @@ export interface PanelProductionSnapshot {
   seamAllowance: number;
   grainAngle: number;
   notches: GarmentPanelNotch[];
+  outline: NonNullable<GarmentPanel["outline"]>;
   cutWidth: number | null;
   cutHeight: number | null;
   assignedArtworkCount: number;
@@ -42,6 +43,7 @@ export function buildProductionWorkspaceSnapshot(document: HabiDocument): Produc
       seamAllowance: panel.seamAllowance,
       grainAngle: panel.grainAngle ?? 0,
       notches: (panel.notches ?? []).map((notch) => ({ ...notch })),
+      outline: panel.outline ?? "rectangle",
       cutWidth: measured ? panel.width! + panel.seamAllowance * 2 : null,
       cutHeight: measured ? panel.height! + panel.seamAllowance * 2 : null,
       assignedArtworkCount: assigned.length,
