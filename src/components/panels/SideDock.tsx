@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { DOCK_MAX, DOCK_MIN, useWorkspace } from "@/state/workspace-store";
-import type { DocumentObject, DocumentObjectPatch, HabiDocument, DocumentLayer } from "@/engine/document/model";
+import type { BlendMode, DocumentObject, DocumentObjectPatch, HabiDocument, DocumentLayer } from "@/engine/document/model";
 import { createDesignRecipeFromObject, createRecipePatch, type DesignRecipe } from "@/engine/styles/design-recipes";
 import { deleteDesignRecipe, listDesignRecipes, saveDesignRecipe } from "@/storage/indexeddb/recipes";
 import { createTypographyPresetPatch, TYPOGRAPHY_PRESETS } from "@/engine/text/typography";
@@ -715,6 +715,10 @@ export function SideDock({
                       <button type="button" aria-label={`Delete ${layer.name}`} disabled={document.layers.length <= 1} onClick={() => removeLayer(layer.id)} className="text-[var(--hb-danger)] disabled:opacity-30">×</button>
                     </div>
                   </div>
+                  {active && <div className="mt-2 grid grid-cols-[1fr_auto] items-center gap-2 border-t border-line/70 pt-2">
+                    <label className="min-w-0 space-y-1"><span className="flex justify-between text-[10px] text-muted"><span>Layer opacity</span><span>{Math.round(layer.opacity * 100)}%</span></span><input aria-label="Layer opacity" type="range" min="0" max="1" step="0.01" value={layer.opacity} onChange={(event) => update(document.layers.map((item) => item.id === layer.id ? { ...item, opacity: Number(event.target.value) } : item), document.objects, currentTimestamp())} className="w-full accent-[var(--hb-accent)]" /></label>
+                    <label className="space-y-1"><span className="block text-[10px] text-muted">Blend</span><select aria-label="Layer blend mode" value={layer.blendMode} onChange={(event) => update(document.layers.map((item) => item.id === layer.id ? { ...item, blendMode: event.target.value as BlendMode } : item), document.objects, currentTimestamp())} className="max-w-28 rounded border border-line bg-canvas px-1.5 py-1 text-[10px] text-ink"><option value="normal">Normal</option><option value="multiply">Multiply</option><option value="screen">Screen</option><option value="overlay">Overlay</option><option value="darken">Darken</option><option value="lighten">Lighten</option><option value="color-dodge">Color Dodge</option><option value="color-burn">Color Burn</option><option value="hard-light">Hard Light</option><option value="soft-light">Soft Light</option><option value="difference">Difference</option><option value="exclusion">Exclusion</option></select></label>
+                  </div>}
                 </div>
               );
             })}
