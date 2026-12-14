@@ -1,7 +1,7 @@
 import "fake-indexeddb/auto";
-import { Ellipse, Rect, type Canvas, type FabricObject } from "fabric";
+import { Ellipse, Polygon, Rect, type Canvas, type FabricObject } from "fabric";
 import { describe, expect, it } from "vitest";
-import { createFabricObject, getFabricTextOptions, renderDocumentObjects, snapshotDocumentFromCanvas } from "@/engine/canvas/fabric-adapter";
+import { createFabricObject, createMockupGuideClipPath, getFabricTextOptions, renderDocumentObjects, snapshotDocumentFromCanvas } from "@/engine/canvas/fabric-adapter";
 import { createDocument } from "@/engine/document/model";
 import type { DocumentObject } from "@/engine/document/model";
 
@@ -56,6 +56,26 @@ describe("Fabric canvas adapter", () => {
     const snapshot = snapshotDocumentFromCanvas(mockCanvas, assigned);
     expect(snapshot.objects[0]?.panelId).toBe(panel.id);
     expect(snapshot.objects[0]?.mockupGuideId).toBe(guide.id);
+  });
+
+  it("creates print-boundary clip paths for all supported garment guide shapes", () => {
+    const baseGuide = { id: "print", name: "Front print", x: 20, y: 30, width: 240, height: 320, color: "#7f9cf5" };
+    expect(createMockupGuideClipPath({ ...baseGuide, shape: "rectangle" })).toBeInstanceOf(Rect);
+    expect(createMockupGuideClipPath({ ...baseGuide, shape: "rounded" })).toBeInstanceOf(Rect);
+    expect(createMockupGuideClipPath({ ...baseGuide, shape: "ellipse" })).toBeInstanceOf(Ellipse);
+    expect(createMockupGuideClipPath({ ...baseGuide, shape: "diamond" })).toBeInstanceOf(Polygon);
+  });
+
+  it("clips assigned artwork to its print boundary during canvas rendering", async () => {
+    const document = createDocument({ name: "Clipped artwork", width: 12, height: 16, unit: "in", dpi: 300 }, { id: "clip-doc", layerId: "clip-layer", now: 1 });
+    const guide = { id: "clip-zone", name: "Chest print", x: 40, y: 50, width: 300, height: 360, shape: "ellipse" as const, color: "#7f9cf5" };
+    const object: DocumentObject = { ...base, id: "clipped-shape", layerId: document.layers[0]!.id, mockupGuideId: guide.id, type: "rectangle", fill: "#ffffff", stroke: null, strokeWidth: 0, cornerRadius: 0 };
+    const added: FabricObject[] = [];
+    const canvas = { add: (item: FabricObject) => added.push(item) } as unknown as Canvas;
+    await renderDocumentObjects(canvas, { ...document, mockupGuides: [guide], objects: [object] });
+    expect(added).toHaveLength(1);
+    expect(added[0]?.clipPath).toBeInstanceOf(Ellipse);
+    expect(added[0]?.clipPath?.absolutePositioned).toBe(true);
   });
 
   it("creates ellipse objects", () => {
