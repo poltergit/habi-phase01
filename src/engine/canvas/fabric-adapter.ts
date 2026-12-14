@@ -2,6 +2,10 @@ import { Canvas, Ellipse, FabricImage, IText, Polygon, Rect, type FabricObject }
 import type { BlendMode, DocumentMockupGuide, DocumentObject, HabiDocument, ImageObject, TextObject } from "@/engine/document/model";
 import { getImageAsset } from "@/storage/indexeddb/image-assets";
 
+function toCanvasBlendMode(mode: BlendMode): GlobalCompositeOperation {
+  return mode === "normal" ? "source-over" : mode;
+}
+
 type HabiFabricObject = FabricObject & {
   habiId?: string;
   habiType?: DocumentObject["type"];
@@ -78,7 +82,7 @@ export function createFabricObject(object: DocumentObject, layerOpacity = 1, lay
       return null;
   }
 
-  (rendered as FabricObject & { globalCompositeOperation: GlobalCompositeOperation }).globalCompositeOperation = layerBlendMode;
+  (rendered as FabricObject & { globalCompositeOperation: GlobalCompositeOperation }).globalCompositeOperation = toCanvasBlendMode(layerBlendMode);
   const tagged = rendered as HabiFabricObject;
   tagged.habiId = object.id;
   tagged.habiType = object.type;
