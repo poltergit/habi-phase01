@@ -156,8 +156,11 @@ export interface GarmentPanelNotch {
   position: number;
   kind: "single" | "double";
 }
+export type GarmentPanelOutline = "rectangle" | "trapezoid" | "tapered" | "angled";
 export interface GarmentPanel {
   id: string; name: string; type: GarmentPanelType; width: number | null; height: number | null;
+  /** Four-sided schematic outline preset; omitted in older files means rectangle. */
+  outline?: GarmentPanelOutline;
   seamAllowance: number;
   /** User-entered grainline angle in degrees; 0° follows panel height, 90° follows panel width. */
   grainAngle?: number;
