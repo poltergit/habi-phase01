@@ -1,5 +1,5 @@
 import { Canvas, Ellipse, FabricImage, IText, Rect, type FabricObject } from "fabric";
-import type { DocumentObject, HabiDocument, ImageObject, TextObject } from "@/engine/document/model";
+import type { BlendMode, DocumentObject, HabiDocument, ImageObject, TextObject } from "@/engine/document/model";
 import { getImageAsset } from "@/storage/indexeddb/image-assets";
 
 type HabiFabricObject = FabricObject & {
@@ -29,7 +29,7 @@ export function getFabricTextOptions(object: TextObject) {
   };
 }
 
-export function createFabricObject(object: DocumentObject, layerOpacity = 1, layerLocked = false): FabricObject | null {
+export function createFabricObject(object: DocumentObject, layerOpacity = 1, layerLocked = false, layerBlendMode: BlendMode = "normal"): FabricObject | null {
   const common = {
     left: object.x,
     top: object.y,
@@ -78,6 +78,7 @@ export function createFabricObject(object: DocumentObject, layerOpacity = 1, lay
       return null;
   }
 
+  (rendered as FabricObject & { globalCompositeOperation: GlobalCompositeOperation }).globalCompositeOperation = layerBlendMode;
   const tagged = rendered as HabiFabricObject;
   tagged.habiId = object.id;
   tagged.habiType = object.type;
@@ -96,6 +97,7 @@ export async function createFabricImageObject(
   object: ImageObject,
   layerOpacity = 1,
   layerLocked = false,
+  layerBlendMode: BlendMode = "normal",
 ): Promise<FabricImage> {
   const asset = await getImageAsset(object.assetId);
   if (!asset) {
@@ -124,6 +126,7 @@ export async function createFabricImageObject(
       evented: !object.locked && !layerLocked && object.visible,
       objectCaching: false,
     });
+    (rendered as FabricImage & { globalCompositeOperation: GlobalCompositeOperation }).globalCompositeOperation = layerBlendMode;
     const tagged = rendered as FabricImage & HabiFabricObject;
     tagged.habiId = object.id;
     tagged.habiType = object.type;
@@ -141,11 +144,12 @@ export async function createFabricObjectAsync(
   object: DocumentObject,
   layerOpacity = 1,
   layerLocked = false,
+  layerBlendMode: BlendMode = "normal",
 ): Promise<FabricObject | null> {
   if (object.type === "image") {
-    return createFabricImageObject(object, layerOpacity, layerLocked);
+    return createFabricImageObject(object, layerOpacity, layerLocked, layerBlendMode);
   }
-  return createFabricObject(object, layerOpacity, layerLocked);
+  return createFabricObject(object, layerOpacity, layerLocked, layerBlendMode);
 }
 
 export async function renderDocumentObjects(canvas: Canvas, document: HabiDocument): Promise<void> {
@@ -159,7 +163,7 @@ export async function renderDocumentObjects(canvas: Canvas, document: HabiDocume
     for (const object of document.objects) {
       if (object.layerId !== layer.id) continue;
       try {
-        const rendered = await createFabricObjectAsync(object, layer.opacity, layer.locked);
+        const rendered = await createFabricObjectAsync(object, layer.opacity, layer.locked, layer.blendMode);
         if (rendered) canvas.add(rendered);
       } catch (error) {
         failures.push(error instanceof Error ? error.message : `Could not render "${object.name}".`);
