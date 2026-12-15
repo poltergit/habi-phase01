@@ -300,6 +300,13 @@ export function snapshotDocumentFromCanvas(canvas: Canvas, document: HabiDocumen
         mimeType: original.mimeType,
         sourceWidth: original.sourceWidth,
         sourceHeight: original.sourceHeight,
+        cropLeft: original.cropLeft,
+        cropTop: original.cropTop,
+        cropWidth: original.cropWidth,
+        cropHeight: original.cropHeight,
+        brightness: original.brightness,
+        contrast: original.contrast,
+        saturation: original.saturation,
       });
     } else if (object instanceof IText) {
       const alignment = ["left", "center", "right"].includes(object.textAlign)
