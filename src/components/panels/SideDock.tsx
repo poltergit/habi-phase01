@@ -407,6 +407,7 @@ export function SideDock({
               )}
             </div>
             {selectedObject.type === "image" && (
+              <>
               <div className="border-t border-line pt-2">
                 <div className="mb-2 flex items-center justify-between"><span className="font-medium">Image crop</span><button type="button" onClick={() => onObjectUpdate(selectedObject.id, { cropLeft: 0, cropTop: 0, cropWidth: 1, cropHeight: 1 })} className="rounded border border-line px-2 py-1 hover:bg-raised">Reset</button></div>
                 <p className="mb-2 text-[10px] leading-relaxed text-muted">Crop is non-destructive. The original image stays intact; adjust the visible source area.</p>
@@ -442,6 +443,7 @@ export function SideDock({
                   <label key={key} className="mb-2 block space-y-1"><span className="flex justify-between text-muted"><span>{label}</span><span>{Math.round(value * 100)}</span></span><input aria-label={label} type="range" min="-100" max="100" step="1" value={Math.round(value * 100)} onChange={(event) => onObjectUpdate(selectedObject.id, { [key]: Number(event.target.value) / 100 })} className="w-full accent-[var(--hb-accent)]" /></label>
                 ))}
               </div>
+              </>
             )}
             {selectedObject.type === "text" && (
  <div className="border-t border-line pt-2">
