@@ -120,11 +120,21 @@ export async function createFabricImageObject(
       element.src = sourceUrl;
     });
 
+    const cropLeft = object.cropLeft ?? 0;
+    const cropTop = object.cropTop ?? 0;
+    const cropWidth = object.cropWidth ?? 1;
+    const cropHeight = object.cropHeight ?? 1;
+    const cropPixelWidth = Math.max(1, object.sourceWidth * cropWidth);
+    const cropPixelHeight = Math.max(1, object.sourceHeight * cropHeight);
     const rendered = new FabricImage(element, {
       left: object.x,
       top: object.y,
-      width: object.width,
-      height: object.height,
+      cropX: object.sourceWidth * cropLeft,
+      cropY: object.sourceHeight * cropTop,
+      width: cropPixelWidth,
+      height: cropPixelHeight,
+      scaleX: object.width / cropPixelWidth,
+      scaleY: object.height / cropPixelHeight,
       angle: object.rotation,
       flipX: object.flipX ?? false,
       flipY: object.flipY ?? false,
