@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState, type ChangeEvent } from "reac
 import { ActiveSelection, Canvas, FabricImage, StaticCanvas, type FabricObject } from "fabric";
 import type { DocumentMockupGuide, DocumentObject, HabiDocument } from "@/engine/document/model";
 import { alignObjects, distributeObjects, snapPosition } from "@/engine/layout/smart-layout";
-import { createFabricImageObject, createFabricObject, renderDocumentObjects, snapshotDocumentFromCanvas } from "@/engine/canvas/fabric-adapter";
+import { createFabricImageObject, createFabricObject, createFabricObjectAsync, renderDocumentObjects, snapshotDocumentFromCanvas } from "@/engine/canvas/fabric-adapter";
 import { saveProjectDocument } from "@/storage/indexeddb/projects";
 import { addImageAsset } from "@/storage/indexeddb/image-assets";
 import { buildPngExportPlan } from "@/engine/production/png-export";
@@ -252,18 +252,81 @@ export function EditorCanvas({
     const handleKeyDown = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
       if (target?.matches("input, textarea, select, [contenteditable='true']")) return;
-      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "z") {
+      const command = event.ctrlKey || event.metaKey;
+      const key = event.key.toLowerCase();
+      if (command && key === "z") {
         event.preventDefault();
         if (event.shiftKey) onRedoRef.current?.();
         else onUndoRef.current?.();
         return;
       }
-      if (event.key !== "Delete" && event.key !== "Backspace") return;
       const canvas = fabricRef.current;
-      const active = canvas?.getActiveObject();
-      if (!canvas || !active || (active as typeof active & { isEditing?: boolean }).isEditing) return;
+      if (!canvas) return;
+      const active = canvas.getActiveObject();
+      if ((active as (typeof active & { isEditing?: boolean }) | null)?.isEditing) return;
+
+      if (command && key === "a") {
+        event.preventDefault();
+        const current = documentRef.current;
+        const visibleIds = new Set(current.objects.filter((item) => {
+          const layer = current.layers.find((candidate) => candidate.id === item.layerId);
+          return item.visible && !item.locked && layer?.visible && !layer.locked
+            && (!item.mockupView || item.mockupView === activeMockupViewRef.current);
+        }).map((item) => item.id));
+        const selectable = canvas.getObjects().filter((item) => visibleIds.has((item as FabricObject & { habiId?: string }).habiId ?? ""));
+        if (selectable.length) canvas.setActiveObject(new ActiveSelection(selectable, { canvas }));
+        else canvas.discardActiveObject();
+        canvas.requestRenderAll();
+        return;
+      }
+      if (command && key === "j") {
+        event.preventDefault();
+        const selected = canvas.getActiveObjects() as Array<FabricObject & { habiId?: string }>;
+        const ids = new Set(selected.map((item) => item.habiId).filter((id): id is string => Boolean(id)));
+        const current = documentRef.current;
+        const originals = current.objects.filter((item) => ids.has(item.id));
+        if (!originals.length) return;
+        void (async () => {
+          try {
+            const copies: DocumentObject[] = [];
+            const rendered: FabricObject[] = [];
+            for (const original of originals) {
+              const copy = { ...original, id: createId(), name: `${original.name} copy`, x: original.x + 20, y: original.y + 20 } as DocumentObject;
+              const layer = current.layers.find((item) => item.id === copy.layerId);
+              if (!layer) continue;
+              const fabricObject = await createFabricObjectAsync(copy, layer.opacity, layer.locked, layer.blendMode);
+              if (fabricObject) { copies.push(copy); rendered.push(fabricObject); }
+            }
+            if (!copies.length || documentRef.current.id !== current.id) return;
+            canvas.add(...rendered);
+            canvas.discardActiveObject();
+            if (rendered.length === 1) canvas.setActiveObject(rendered[0]!);
+            else canvas.setActiveObject(new ActiveSelection(rendered, { canvas }));
+            canvas.requestRenderAll();
+            const next = { ...documentRef.current, objects: [...documentRef.current.objects, ...copies], updatedAt: getCurrentTimestamp() };
+            documentRef.current = next;
+            syncedObjectsRef.current = next.objects;
+            onDocumentChangeRef.current(next);
+            setMessage(`Duplicated ${copies.length} object${copies.length === 1 ? "" : "s"} · unsaved`);
+          } catch (error) {
+            setMessage(error instanceof Error ? error.message : "Could not duplicate the selection.");
+          }
+        })();
+        return;
+      }
+      if (event.key === "Escape") {
+        if (canvas.getActiveObject()) {
+          event.preventDefault();
+          canvas.discardActiveObject();
+          canvas.requestRenderAll();
+        }
+        return;
+      }
+      if (event.key !== "Delete" && event.key !== "Backspace") return;
+      const selected = canvas.getActiveObjects() as FabricObject[];
+      if (!selected.length) return;
       event.preventDefault();
-      canvas.remove(active);
+      canvas.remove(...selected);
       canvas.discardActiveObject();
       canvas.requestRenderAll();
     };
