@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type ChangeEvent } from "react";
-import { ActiveSelection, Canvas, FabricImage, StaticCanvas, type FabricObject } from "fabric";
+import { ActiveSelection, Canvas, FabricImage, Point, StaticCanvas, type FabricObject } from "fabric";
 import type { DocumentMockupGuide, DocumentObject, HabiDocument } from "@/engine/document/model";
 import { alignObjects, distributeObjects, snapPosition } from "@/engine/layout/smart-layout";
 import { createFabricImageObject, createFabricObject, createFabricObjectAsync, renderDocumentObjects, snapshotDocumentFromCanvas } from "@/engine/canvas/fabric-adapter";
@@ -353,6 +353,41 @@ export function EditorCanvas({
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [document.id]);
+
+  const zoomBy = (factor: number) => {
+    const canvas = fabricRef.current;
+    if (!canvas) return;
+    const nextZoom = Math.min(4, Math.max(0.1, canvas.getZoom() * factor));
+    canvas.zoomToPoint(new Point(canvas.getWidth() / 2, canvas.getHeight() / 2), nextZoom);
+    canvas.requestRenderAll();
+    setViewportTransform([...canvas.viewportTransform] as [number, number, number, number, number, number]);
+  };
+
+  const setCanvasZoom = (zoom: number) => {
+    const canvas = fabricRef.current;
+    if (!canvas) return;
+    const nextZoom = Math.min(4, Math.max(0.1, zoom));
+    canvas.zoomToPoint(new Point(canvas.getWidth() / 2, canvas.getHeight() / 2), nextZoom);
+    canvas.requestRenderAll();
+    setViewportTransform([...canvas.viewportTransform] as [number, number, number, number, number, number]);
+  };
+
+  const fitCanvasToStage = () => {
+    const canvas = fabricRef.current;
+    const stage = stageRef.current;
+    if (!canvas || !stage) return;
+    const width = Math.max(1, stage.clientWidth);
+    const height = Math.max(1, stage.clientHeight);
+    const scale = Math.max(0.02, Math.min((width - 96) / documentRef.current.pixelWidth, (height - 96) / documentRef.current.pixelHeight, 1));
+    const transform: [number, number, number, number, number, number] = [
+      scale, 0, 0, scale,
+      (width - documentRef.current.pixelWidth * scale) / 2,
+      (height - documentRef.current.pixelHeight * scale) / 2,
+    ];
+    canvas.setViewportTransform(transform);
+    canvas.requestRenderAll();
+    setViewportTransform(transform);
+  };
 
   const addObject = useCallback((object: DocumentObject) => {
     const canvas = fabricRef.current;
@@ -738,6 +773,11 @@ export function EditorCanvas({
       <div className="flex h-10 shrink-0 items-center gap-2 overflow-x-auto whitespace-nowrap border-b border-line bg-panel px-3">
         <button type="button" onClick={onUndo} disabled={!canUndo} title="Undo (Ctrl/Cmd + Z)" aria-label="Undo" className="rounded border border-line px-2 py-1 hover:bg-raised disabled:cursor-not-allowed disabled:opacity-35">↶</button>
         <button type="button" onClick={onRedo} disabled={!canRedo} title="Redo (Ctrl/Cmd + Shift + Z)" aria-label="Redo" className="rounded border border-line px-2 py-1 hover:bg-raised disabled:cursor-not-allowed disabled:opacity-35">↷</button>
+        <span className="mx-1 h-5 border-l border-line" />
+        <button type="button" onClick={() => zoomBy(0.8)} title="Zoom out" aria-label="Zoom out" className="rounded border border-line px-2 py-1 hover:bg-raised">−</button>
+        <button type="button" onClick={() => setCanvasZoom(1)} title="Actual size (100%)" className="min-w-14 rounded border border-line px-2 py-1 text-xs tabular-nums hover:bg-raised">{Math.round((viewportTransform[0] || 1) * 100)}%</button>
+        <button type="button" onClick={() => zoomBy(1.25)} title="Zoom in" aria-label="Zoom in" className="rounded border border-line px-2 py-1 hover:bg-raised">+</button>
+        <button type="button" onClick={fitCanvasToStage} title="Fit the full artboard in the workspace" className="rounded border border-line px-2 py-1 hover:bg-raised">Fit</button>
         {document.mockup?.views.length ? <>
           <span className="mx-1 h-5 border-l border-line" />
           <label className="flex items-center gap-1 text-xs text-muted">View
