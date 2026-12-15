@@ -89,6 +89,20 @@ describe("Fabric canvas adapter", () => {
     expect(snapshot.objects[0]).toMatchObject({ flipX: true, flipY: true });
   });
 
+  it("applies non-destructive brightness, contrast, and saturation image filters", async () => {
+    const { addImageAsset } = await import("@/storage/indexeddb/image-assets");
+    const { createFabricImageObject } = await import("@/engine/canvas/fabric-adapter");
+    const blob = new Blob([new Uint8Array([1, 2, 3])], { type: "image/png" });
+    await addImageAsset({ id: "adjust-asset", name: "adjust.png", mimeType: "image/png", size: blob.size, source: blob, createdAt: 1 });
+    const originalImage = globalThis.Image;
+    class FakeImage { decoding = ""; naturalWidth = 100; naturalHeight = 100; onload: (() => void) | null = null; onerror: (() => void) | null = null; set src(_value: string) { queueMicrotask(() => this.onload?.()); } }
+    globalThis.Image = FakeImage as unknown as typeof Image;
+    try {
+      const rendered = await createFabricImageObject({ ...base, type: "image", assetId: "adjust-asset", mimeType: "image/png", sourceWidth: 100, sourceHeight: 100, brightness: 0.2, contrast: -0.3, saturation: 0.5 });
+      expect(rendered.filters).toHaveLength(3);
+    } finally { globalThis.Image = originalImage; }
+  });
+
   it("creates ellipse objects", () => {
     const ellipse = createFabricObject({
       ...base,

@@ -117,6 +117,14 @@ describe("document model", () => {
     expect(() => serializeDocument({ ...cropped, objects: [{ ...image, cropHeight: 0 }] })).toThrow(DocumentFormatError);
   });
 
+  it("round-trips image adjustments and rejects values outside the supported range", () => {
+    const document = createDocument(input, { id: "adjust-doc", layerId: "adjust-layer", now: 123 });
+    const image = { id: "adjust-image", layerId: "adjust-layer", name: "Artwork", type: "image" as const, x: 0, y: 0, width: 200, height: 100, rotation: 0, opacity: 1, visible: true, locked: false, assetId: "asset-1", mimeType: "image/png", sourceWidth: 800, sourceHeight: 400, brightness: 0.25, contrast: -0.1, saturation: 0.4 };
+    const adjusted = { ...document, objects: [image] };
+    expect(deserializeDocument(serializeDocument(adjusted))).toEqual(adjusted);
+    expect(() => serializeDocument({ ...adjusted, objects: [{ ...image, brightness: 1.1 }] })).toThrow(DocumentFormatError);
+  });
+
   it("round-trips flipped artwork and rejects invalid flip values", () => {
     const document = createDocument(input, { id: "flip-doc", layerId: "flip-layer", now: 123 });
     const object = { id: "flip-art", layerId: "flip-layer", name: "Mirrored logo", type: "rectangle" as const, x: 10, y: 20, width: 100, height: 80, rotation: 0, flipX: true, flipY: false, opacity: 1, visible: true, locked: false, fill: "#ffffff", stroke: null, strokeWidth: 0, cornerRadius: 0 };

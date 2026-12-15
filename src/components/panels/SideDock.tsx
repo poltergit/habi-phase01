@@ -431,6 +431,17 @@ export function SideDock({
                   ))}
                 </div>
               </div>
+              <div className="border-t border-line pt-2">
+                <div className="mb-2 flex items-center justify-between"><span className="font-medium">Image adjustments</span><button type="button" onClick={() => onObjectUpdate(selectedObject.id, { brightness: 0, contrast: 0, saturation: 0 })} className="rounded border border-line px-2 py-1 hover:bg-raised">Reset</button></div>
+                <p className="mb-2 text-[10px] text-muted">Non-destructive tonal and color adjustments.</p>
+                {([
+                  ["Brightness", "brightness", selectedObject.brightness ?? 0],
+                  ["Contrast", "contrast", selectedObject.contrast ?? 0],
+                  ["Saturation", "saturation", selectedObject.saturation ?? 0],
+                ] as const).map(([label, key, value]) => (
+                  <label key={key} className="mb-2 block space-y-1"><span className="flex justify-between text-muted"><span>{label}</span><span>{Math.round(value * 100)}</span></span><input aria-label={label} type="range" min="-100" max="100" step="1" value={Math.round(value * 100)} onChange={(event) => onObjectUpdate(selectedObject.id, { [key]: Number(event.target.value) / 100 })} className="w-full accent-[var(--hb-accent)]" /></label>
+                ))}
+              </div>
             )}
             {selectedObject.type === "text" && (
  <div className="border-t border-line pt-2">

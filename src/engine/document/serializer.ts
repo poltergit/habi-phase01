@@ -103,7 +103,10 @@ function validateObject(value: unknown): value is DocumentObject {
         && (value.cropWidth === undefined || (isFiniteNumber(value.cropWidth) && value.cropWidth > 0 && value.cropWidth <= 1))
         && (value.cropHeight === undefined || (isFiniteNumber(value.cropHeight) && value.cropHeight > 0 && value.cropHeight <= 1))
         && (Number(value.cropLeft ?? 0) + Number(value.cropWidth ?? 1) <= 1.000001)
-        && (Number(value.cropTop ?? 0) + Number(value.cropHeight ?? 1) <= 1.000001);
+        && (Number(value.cropTop ?? 0) + Number(value.cropHeight ?? 1) <= 1.000001)
+        && (value.brightness === undefined || (isFiniteNumber(value.brightness) && value.brightness >= -1 && value.brightness <= 1))
+        && (value.contrast === undefined || (isFiniteNumber(value.contrast) && value.contrast >= -1 && value.contrast <= 1))
+        && (value.saturation === undefined || (isFiniteNumber(value.saturation) && value.saturation >= -1 && value.saturation <= 1));
     default:
       return false;
   }

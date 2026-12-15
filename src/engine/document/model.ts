@@ -95,6 +95,9 @@ export interface ImageObject extends BaseDocumentObject {
   cropTop?: number;
   cropWidth?: number;
   cropHeight?: number;
+  brightness?: number;
+  contrast?: number;
+  saturation?: number;
 }
 
 export type DocumentObject = RectangleObject | EllipseObject | TextObject | ImageObject;
@@ -122,6 +125,9 @@ export type DocumentObjectPatch = Partial<ObjectTransform> & {
   cropTop?: number;
   cropWidth?: number;
   cropHeight?: number;
+  brightness?: number;
+  contrast?: number;
+  saturation?: number;
 };
 
 export type RepeatPatternKind = "dots" | "stripes" | "checker" | "grid" | "confetti";

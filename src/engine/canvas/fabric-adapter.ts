@@ -1,4 +1,4 @@
-import { Canvas, Ellipse, FabricImage, IText, Polygon, Rect, type FabricObject } from "fabric";
+import { Canvas, Ellipse, FabricImage, IText, Polygon, Rect, filters, type FabricObject } from "fabric";
 import type { BlendMode, DocumentMockupGuide, DocumentObject, HabiDocument, ImageObject, TextObject } from "@/engine/document/model";
 import { getImageAsset } from "@/storage/indexeddb/image-assets";
 
@@ -144,6 +144,14 @@ export async function createFabricImageObject(
       evented: !object.locked && !layerLocked && object.visible,
       objectCaching: false,
     });
+    const imageFilters = [];
+    if (object.brightness) imageFilters.push(new filters.Brightness({ brightness: object.brightness }));
+    if (object.contrast) imageFilters.push(new filters.Contrast({ contrast: object.contrast }));
+    if (object.saturation) imageFilters.push(new filters.Saturation({ saturation: object.saturation }));
+    if (imageFilters.length) {
+      rendered.filters = imageFilters;
+      rendered.applyFilters();
+    }
     (rendered as FabricImage & { globalCompositeOperation: GlobalCompositeOperation }).globalCompositeOperation = toCanvasBlendMode(layerBlendMode);
     const tagged = rendered as FabricImage & HabiFabricObject;
     tagged.habiId = object.id;
