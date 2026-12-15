@@ -97,7 +97,13 @@ function validateObject(value: unknown): value is DocumentObject {
       return isNonEmptyString(value.assetId)
         && isNonEmptyString(value.mimeType)
         && isFiniteNumber(value.sourceWidth) && value.sourceWidth > 0
-        && isFiniteNumber(value.sourceHeight) && value.sourceHeight > 0;
+        && isFiniteNumber(value.sourceHeight) && value.sourceHeight > 0
+        && (value.cropLeft === undefined || (isFiniteNumber(value.cropLeft) && value.cropLeft >= 0 && value.cropLeft < 1))
+        && (value.cropTop === undefined || (isFiniteNumber(value.cropTop) && value.cropTop >= 0 && value.cropTop < 1))
+        && (value.cropWidth === undefined || (isFiniteNumber(value.cropWidth) && value.cropWidth > 0 && value.cropWidth <= 1))
+        && (value.cropHeight === undefined || (isFiniteNumber(value.cropHeight) && value.cropHeight > 0 && value.cropHeight <= 1))
+        && (Number(value.cropLeft ?? 0) + Number(value.cropWidth ?? 1) <= 1.000001)
+        && (Number(value.cropTop ?? 0) + Number(value.cropHeight ?? 1) <= 1.000001);
     default:
       return false;
   }
