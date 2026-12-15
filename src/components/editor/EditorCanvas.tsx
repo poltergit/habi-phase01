@@ -195,6 +195,69 @@ export function EditorCanvas({
     };
     canvas.upperCanvasEl.addEventListener("wheel", handleWheelZoom, { passive: false });
 
+    // Hold Space and drag to pan around the artboard without moving selected artwork.
+    let spaceHeld = false;
+    let panPointerId: number | null = null;
+    let lastPanPoint: { x: number; y: number } | null = null;
+    const surface = canvas.upperCanvasEl;
+    const handlePanKeyDown = (event: KeyboardEvent) => {
+      if (event.code !== "Space" || event.repeat) return;
+      const target = event.target as HTMLElement | null;
+      if (target?.matches("input, textarea, select, [contenteditable='true']")) return;
+      spaceHeld = true;
+      surface.style.cursor = "grab";
+    };
+    const handlePanKeyUp = (event: KeyboardEvent) => {
+      if (event.code !== "Space") return;
+      spaceHeld = false;
+      if (panPointerId === null) surface.style.cursor = "";
+    };
+    const handlePanPointerDown = (event: PointerEvent) => {
+      if (!spaceHeld || event.button !== 0) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      panPointerId = event.pointerId;
+      lastPanPoint = { x: event.clientX, y: event.clientY };
+      surface.setPointerCapture(event.pointerId);
+      surface.style.cursor = "grabbing";
+    };
+    const handlePanPointerMove = (event: PointerEvent) => {
+      if (panPointerId !== event.pointerId || !lastPanPoint) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      const dx = event.clientX - lastPanPoint.x;
+      const dy = event.clientY - lastPanPoint.y;
+      const transform = [...canvas.viewportTransform] as [number, number, number, number, number, number];
+      transform[4] += dx;
+      transform[5] += dy;
+      canvas.setViewportTransform(transform);
+      canvas.requestRenderAll();
+      setViewportTransform(transform);
+      lastPanPoint = { x: event.clientX, y: event.clientY };
+    };
+    const finishPan = (event: PointerEvent) => {
+      if (panPointerId !== event.pointerId) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      if (surface.hasPointerCapture(event.pointerId)) surface.releasePointerCapture(event.pointerId);
+      panPointerId = null;
+      lastPanPoint = null;
+      surface.style.cursor = spaceHeld ? "grab" : "";
+    };
+    const resetPan = () => {
+      spaceHeld = false;
+      panPointerId = null;
+      lastPanPoint = null;
+      surface.style.cursor = "";
+    };
+    window.addEventListener("keydown", handlePanKeyDown);
+    window.addEventListener("keyup", handlePanKeyUp);
+    window.addEventListener("blur", resetPan);
+    surface.addEventListener("pointerdown", handlePanPointerDown, true);
+    surface.addEventListener("pointermove", handlePanPointerMove, true);
+    surface.addEventListener("pointerup", finishPan, true);
+    surface.addEventListener("pointercancel", finishPan, true);
+
     const observer = new ResizeObserver(fit);
     observer.observe(stage);
     fit();
@@ -246,6 +309,15 @@ export function EditorCanvas({
     return () => {
       observer.disconnect();
       canvas.upperCanvasEl.removeEventListener("wheel", handleWheelZoom);
+
+      window.removeEventListener("keydown", handlePanKeyDown);
+      window.removeEventListener("keyup", handlePanKeyUp);
+      window.removeEventListener("blur", resetPan);
+      surface.removeEventListener("pointerdown", handlePanPointerDown, true);
+      surface.removeEventListener("pointermove", handlePanPointerMove, true);
+      surface.removeEventListener("pointerup", finishPan, true);
+      surface.removeEventListener("pointercancel", finishPan, true);
+      surface.style.cursor = "";
       canvas.off("selection:created", onSelection);
       canvas.off("selection:updated", onSelection);
       canvas.off("selection:cleared", onSelection);
