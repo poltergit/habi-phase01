@@ -118,6 +118,10 @@ export type DocumentObjectPatch = Partial<ObjectTransform> & {
   textAlign?: "left" | "center" | "right";
   fontStyle?: "normal" | "italic";
   underline?: boolean;
+  cropLeft?: number;
+  cropTop?: number;
+  cropWidth?: number;
+  cropHeight?: number;
 };
 
 export type RepeatPatternKind = "dots" | "stripes" | "checker" | "grid" | "confetti";
