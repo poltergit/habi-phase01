@@ -406,6 +406,32 @@ export function SideDock({
                 </>
               )}
             </div>
+            {selectedObject.type === "image" && (
+              <div className="border-t border-line pt-2">
+                <div className="mb-2 flex items-center justify-between"><span className="font-medium">Image crop</span><button type="button" onClick={() => onObjectUpdate(selectedObject.id, { cropLeft: 0, cropTop: 0, cropWidth: 1, cropHeight: 1 })} className="rounded border border-line px-2 py-1 hover:bg-raised">Reset</button></div>
+                <p className="mb-2 text-[10px] leading-relaxed text-muted">Crop is non-destructive. The original image stays intact; adjust the visible source area.</p>
+                <div className="grid grid-cols-2 gap-2">
+                  {([
+                    ["Left", "cropLeft", selectedObject.cropLeft ?? 0],
+                    ["Top", "cropTop", selectedObject.cropTop ?? 0],
+                    ["Width", "cropWidth", selectedObject.cropWidth ?? 1],
+                    ["Height", "cropHeight", selectedObject.cropHeight ?? 1],
+                  ] as const).map(([label, key, value]) => (
+                    <label key={key} className="space-y-1"><span className="text-muted">{label} · %</span><input aria-label="Crop value" type="number" min={key === "cropWidth" || key === "cropHeight" ? 1 : 0} max={100} step={1} value={Math.round(value * 100)} onChange={(event) => {
+                      const nextValue = Math.max(key === "cropWidth" || key === "cropHeight" ? 0.01 : 0, Math.min(1, Number(event.target.value) / 100));
+                      const currentLeft = selectedObject.cropLeft ?? 0;
+                      const currentTop = selectedObject.cropTop ?? 0;
+                      const currentWidth = selectedObject.cropWidth ?? 1;
+                      const currentHeight = selectedObject.cropHeight ?? 1;
+                      if (key === "cropLeft") onObjectUpdate(selectedObject.id, { cropLeft: Math.min(nextValue, 1 - currentWidth) });
+                      else if (key === "cropTop") onObjectUpdate(selectedObject.id, { cropTop: Math.min(nextValue, 1 - currentHeight) });
+                      else if (key === "cropWidth") onObjectUpdate(selectedObject.id, { cropWidth: Math.min(nextValue, 1 - currentLeft) });
+                      else onObjectUpdate(selectedObject.id, { cropHeight: Math.min(nextValue, 1 - currentTop) });
+                    }} className="w-full rounded border border-line bg-canvas px-2 py-1.5 text-ink" /></label>
+                  ))}
+                </div>
+              </div>
+            )}
             {selectedObject.type === "text" && (
  <div className="border-t border-line pt-2">
   <span className="mb-2 block font-medium">Typography Composition</span>
