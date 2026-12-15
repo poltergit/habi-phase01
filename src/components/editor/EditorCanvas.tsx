@@ -183,6 +183,18 @@ export function EditorCanvas({
       canvas.requestRenderAll();
     };
 
+    // Mouse-wheel zoom follows the pointer so the detail under the cursor stays in place.
+    const handleWheelZoom = (event: WheelEvent) => {
+      event.preventDefault();
+      const currentZoom = canvas.getZoom();
+      const nextZoom = Math.min(4, Math.max(0.1, currentZoom * Math.exp(-event.deltaY * 0.0015)));
+      if (Math.abs(nextZoom - currentZoom) < 0.0001) return;
+      canvas.zoomToPoint(new Point(event.offsetX, event.offsetY), nextZoom);
+      canvas.requestRenderAll();
+      setViewportTransform([...canvas.viewportTransform] as [number, number, number, number, number, number]);
+    };
+    element.addEventListener("wheel", handleWheelZoom, { passive: false });
+
     const observer = new ResizeObserver(fit);
     observer.observe(stage);
     fit();
@@ -233,6 +245,7 @@ export function EditorCanvas({
 
     return () => {
       observer.disconnect();
+      element.removeEventListener("wheel", handleWheelZoom);
       canvas.off("selection:created", onSelection);
       canvas.off("selection:updated", onSelection);
       canvas.off("selection:cleared", onSelection);
