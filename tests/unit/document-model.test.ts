@@ -108,6 +108,15 @@ describe("document model", () => {
     expect(() => serializeDocument({ ...assigned, objects: assigned.objects.map((object) => ({ ...object, panelId: "missing" })) })).toThrow(DocumentFormatError);
   });
 
+  it("round-trips non-destructive image crop bounds and rejects out-of-range crops", () => {
+    const document = createDocument(input, { id: "crop-doc", layerId: "crop-layer", now: 123 });
+    const image = { id: "crop-image", layerId: "crop-layer", name: "Logo", type: "image" as const, x: 10, y: 20, width: 300, height: 200, rotation: 0, opacity: 1, visible: true, locked: false, assetId: "asset-1", mimeType: "image/png", sourceWidth: 1000, sourceHeight: 800, cropLeft: 0.1, cropTop: 0.2, cropWidth: 0.7, cropHeight: 0.6 };
+    const cropped = { ...document, objects: [image] };
+    expect(deserializeDocument(serializeDocument(cropped))).toEqual(cropped);
+    expect(() => serializeDocument({ ...cropped, objects: [{ ...image, cropLeft: 0.5, cropWidth: 0.7 }] })).toThrow(DocumentFormatError);
+    expect(() => serializeDocument({ ...cropped, objects: [{ ...image, cropHeight: 0 }] })).toThrow(DocumentFormatError);
+  });
+
   it("round-trips flipped artwork and rejects invalid flip values", () => {
     const document = createDocument(input, { id: "flip-doc", layerId: "flip-layer", now: 123 });
     const object = { id: "flip-art", layerId: "flip-layer", name: "Mirrored logo", type: "rectangle" as const, x: 10, y: 20, width: 100, height: 80, rotation: 0, flipX: true, flipY: false, opacity: 1, visible: true, locked: false, fill: "#ffffff", stroke: null, strokeWidth: 0, cornerRadius: 0 };
