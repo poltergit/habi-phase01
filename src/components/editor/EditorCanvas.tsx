@@ -322,6 +322,26 @@ export function EditorCanvas({
         }
         return;
       }
+      const nudge = ({
+        ArrowLeft: [-1, 0],
+        ArrowRight: [1, 0],
+        ArrowUp: [0, -1],
+        ArrowDown: [0, 1],
+      } as const)[event.key];
+      if (nudge) {
+        const selectedObject = canvas.getActiveObject();
+        if (!selectedObject) return;
+        event.preventDefault();
+        const distance = event.shiftKey ? 10 : 1;
+        selectedObject.set({
+          left: (selectedObject.left ?? 0) + nudge[0] * distance,
+          top: (selectedObject.top ?? 0) + nudge[1] * distance,
+        });
+        selectedObject.setCoords();
+        canvas.requestRenderAll();
+        canvas.fire("object:modified", { target: selectedObject });
+        return;
+      }
       if (event.key !== "Delete" && event.key !== "Backspace") return;
       const selected = canvas.getActiveObjects() as FabricObject[];
       if (!selected.length) return;
