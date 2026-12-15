@@ -90,6 +90,11 @@ export interface ImageObject extends BaseDocumentObject {
   mimeType: string;
   sourceWidth: number;
   sourceHeight: number;
+  /** Non-destructive crop rectangle, normalized to the original image bounds. */
+  cropLeft?: number;
+  cropTop?: number;
+  cropWidth?: number;
+  cropHeight?: number;
 }
 
 export type DocumentObject = RectangleObject | EllipseObject | TextObject | ImageObject;
