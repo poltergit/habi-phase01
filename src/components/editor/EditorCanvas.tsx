@@ -193,7 +193,7 @@ export function EditorCanvas({
       canvas.requestRenderAll();
       setViewportTransform([...canvas.viewportTransform] as [number, number, number, number, number, number]);
     };
-    element.addEventListener("wheel", handleWheelZoom, { passive: false });
+    canvas.upperCanvasEl.addEventListener("wheel", handleWheelZoom, { passive: false });
 
     const observer = new ResizeObserver(fit);
     observer.observe(stage);
@@ -245,7 +245,7 @@ export function EditorCanvas({
 
     return () => {
       observer.disconnect();
-      element.removeEventListener("wheel", handleWheelZoom);
+      canvas.upperCanvasEl.removeEventListener("wheel", handleWheelZoom);
       canvas.off("selection:created", onSelection);
       canvas.off("selection:updated", onSelection);
       canvas.off("selection:cleared", onSelection);
