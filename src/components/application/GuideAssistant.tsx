@@ -55,7 +55,7 @@ export function GuideAssistant({ editor }: { editor: boolean }) {
             <div>
               <p className="text-xs font-semibold uppercase tracking-[0.16em] text-accent">HABI guide</p>
               <h2 className="mt-1 text-lg font-semibold">{editor ? "Your design workspace" : "Getting started"}</h2>
-              <p className="mt-1 text-sm leading-5 text-muted">{editor ? "A quick explanation of the tools around your garment layout." : "Choose a starting point. You can switch tasks at any time."}</p>
+              <p className="mt-1 text-sm leading-5 text-muted">{editor ? "A quick explanation of the tools in your design workspace." : "Create graphics, logos, posters, print layouts, apparel artwork, and more. You can switch tasks at any time."}</p>
             </div>
             <button type="button" onClick={() => setOpen(false)} aria-label="Close guide" className="min-h-9 min-w-9 rounded-full border border-line text-muted hover:bg-raised hover:text-ink">×</button>
           </div>
@@ -82,13 +82,13 @@ export function GuideAssistant({ editor }: { editor: boolean }) {
           ) : (
             mode === "beginner" ? (
               <ol className="mt-4 space-y-3">
-                {step(1, "Design a garment", "Create a project to arrange artwork on a canvas and prepare garment panels.")}
+                {step(1, "Create a design", "Start a canvas for a logo, poster, social graphic, website visual, or apparel artwork.")}
                 {step(2, "Prepare an image", "Use Image Lab to crop artwork or try removing a plain background. Always review the result.")}
-                {step(3, "Return to your project", "Saved projects and image assets stay in this browser on this device.")}
+                {step(3, "Continue your work", "Your projects and image assets stay in this browser on this device. Export and backup options are still being expanded.")}
               </ol>
             ) : (
               <div className="mt-4 space-y-3">
-                <div><h3 className="text-sm font-semibold">Project browser</h3><p className="mt-0.5 text-xs leading-5 text-muted">Create and reopen garment layouts. Project records and image assets are stored locally in this browser.</p></div>
+                <div><h3 className="text-sm font-semibold">Project browser</h3><p className="mt-0.5 text-xs leading-5 text-muted">Create and reopen general design canvases or apparel layouts. Project records and image assets are stored locally in this browser.</p></div>
                 <div><h3 className="text-sm font-semibold">Image Lab</h3><p className="mt-0.5 text-xs leading-5 text-muted">Automatic region suggestions are contrast-based, not semantic object recognition. Crops preserve source pixels; background removal is experimental.</p></div>
                 <div><h3 className="text-sm font-semibold">Production readiness</h3><p className="mt-0.5 text-xs leading-5 text-muted">HABI does not infer missing garment measurements. Enter approved measurements and verify output before cutting or printing.</p></div>
               </div>
