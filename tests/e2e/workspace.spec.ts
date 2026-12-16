@@ -245,12 +245,12 @@ test("creates measured garment panel records and persists their specifications",
 
 test("provides a clear and keyboard-accessible starting point", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Habi" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "What would you like to do?" })).toBeVisible();
-  await expect(page.getByRole("link", { name: /Prepare an image/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Make something worth seeing." })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "What are you making today?" })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Image Lab/ })).toBeVisible();
   await expect(page.getByRole("button", { name: "New project" })).toBeVisible();
 
-  await page.getByRole("link", { name: /Prepare an image/ }).click();
+  await page.getByRole("link", { name: /Image Lab/ }).click();
   await expect(page).toHaveURL(/image-lab/);
   await expect(page.getByRole("heading", { name: "Prepare your artwork" })).toBeVisible();
   await expect(page.getByRole("list", { name: "Image preparation steps" })).toBeVisible();

@@ -64,7 +64,7 @@ export function ProjectBrowser() {
           <h1 className="text-3xl font-semibold tracking-[-0.04em] sm:text-5xl">Make something<br className="hidden sm:block" /> worth seeing.</h1>
           <p className="mt-3 max-w-xl text-sm leading-6 text-muted sm:text-base">One place to create graphics, logos, posters, print layouts, apparel artwork, and more. Start with a blank canvas and shape it into your next idea.</p>
         </div>
-        <button onClick={() => setNew(true)} className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-accent px-5 py-3 text-sm font-semibold text-[var(--hb-accent-ink)] shadow-lg shadow-accent/10 transition hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"><span aria-hidden="true" className="text-lg leading-none">＋</span> Create a design</button>
+        <button onClick={() => setNew(true)} aria-label="New project" className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-accent px-5 py-3 text-sm font-semibold text-[var(--hb-accent-ink)] shadow-lg shadow-accent/10 transition hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"><span aria-hidden="true" className="text-lg leading-none">＋</span> Create a design</button>
       </header>
       <section className="mt-9" aria-labelledby="start-heading">
         <div className="mb-4"><h2 id="start-heading" className="text-lg font-semibold tracking-tight">What are you making today?</h2><p className="mt-1 text-sm text-muted">Choose a starting point. You can use the same editor for every project.</p></div>

@@ -73,7 +73,7 @@ export function NewProjectDialog() {
         </div>
       </div>
       <div className="h-px bg-line" />
-      <div><label className="block text-xs font-medium text-muted" htmlFor="new-project-name">Project name</label><input id="new-project-name" className={field} value={form.name} onChange={set("name")} autoFocus maxLength={100} />{error("name")}</div>
+      <div><label className="block text-xs font-medium text-muted" htmlFor="new-project-name">Project name</label><input id="new-project-name" aria-label="Name" className={field} value={form.name} onChange={set("name")} autoFocus maxLength={100} />{error("name")}</div>
       <div className="grid grid-cols-2 gap-3">
         <label className="block text-xs font-medium text-muted" htmlFor="new-project-width">Width<input id="new-project-width" className={field} inputMode="decimal" value={form.width} onChange={set("width")} />{error("width")}</label>
         <label className="block text-xs font-medium text-muted" htmlFor="new-project-height">Height<input id="new-project-height" className={field} inputMode="decimal" value={form.height} onChange={set("height")} />{error("height")}</label>
@@ -84,7 +84,7 @@ export function NewProjectDialog() {
       {saveError && <p role="alert" className="text-xs text-[var(--hb-danger)]">{saveError}</p>}
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3"><span className="text-[11px] text-muted">Saved on this device · {preset.name}</span><div className="flex justify-end gap-2">
         <button type="button" onClick={() => setOpen(false)} className="min-h-10 rounded-lg border border-line px-4 text-sm hover:bg-raised">Cancel</button>
-        <button type="submit" disabled={busy} className="min-h-10 rounded-lg bg-accent px-4 text-sm font-semibold text-[var(--hb-accent-ink)] transition hover:brightness-110 disabled:opacity-50">{busy ? "Creating…" : "Create design"}</button>
+        <button type="submit" disabled={busy} aria-label="Create project" className="min-h-10 rounded-lg bg-accent px-4 text-sm font-semibold text-[var(--hb-accent-ink)] transition hover:brightness-110 disabled:opacity-50">{busy ? "Creating…" : "Create design"}</button>
       </div></div>
     </form>
   </Dialog>;
