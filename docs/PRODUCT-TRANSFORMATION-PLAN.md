@@ -36,7 +36,7 @@ Use familiar patterns: menus/contextual controls, left tools, central canvas, ri
 ### Track 1 — Product foundation and usability (now)
 - [x] Reposition the home screen around general creative work, not garment-only tasks.
 - [x] Add common canvas presets and a clear custom-size path.
-- [ ] Replace placeholder toolbar with only real, usable tools and progressive tool groups.
+- [x] Remove the disabled placeholder tool rail; keep only functional editing actions in the canvas workspace.
 - [ ] Add explicit save/autosave state, recovery, and reliable reopen behavior.
 - [ ] Add project search/sort, duplicate, rename, and safe delete.
 - [ ] Add first-run onboarding and contextual help tied to actual available features.
@@ -68,9 +68,9 @@ Use familiar patterns: menus/contextual controls, left tools, central canvas, ri
 - [ ] User documentation, accessible onboarding, and release checklist.
 
 ## Current honest baseline
-Habi already has an editable document model, IndexedDB persistence, Fabric-based canvas, text and shape creation, layers, object properties, undo/redo, smart layout, repeat patterns, colorways, player-kit generation, garment panels, Mockup Studio, and Image Lab foundations. Recent work added image editing controls and canvas navigation.
+Habi already has an editable document model, IndexedDB persistence, Fabric-based canvas, text and shape creation, layers, object properties, undo/redo, smart layout, repeat patterns, colorways, player-kit generation, garment panels, Mockup Studio, and Image Lab foundations. Recent work added image editing controls and canvas navigation. The disabled left-side placeholder tool rail has been removed so the interface no longer presents unavailable tools as if they were ready.
 
-Important gaps remain: the toolbar still advertises unavailable tools; autosave/recovery and project portability are incomplete; not every file format is supported; verified garment assets are not bundled; and the full general-purpose raster/vector toolset is not complete. The product must communicate these boundaries honestly.
+Important gaps remain: autosave/recovery and project portability are incomplete; not every file format is supported; verified garment assets are not bundled; and the full general-purpose raster/vector toolset is not complete. The product must communicate these boundaries honestly.
 
 ## Definition of a useful release
 A user can start from a suitable canvas or custom size, import assets, create and edit text/shapes/images, organize layers, undo/redo, save and reopen without data loss, and export a valid output for the intended use. Apparel users can additionally work from measured templates and verified production specs. The interface explains the workflow without requiring prior graphics-software knowledge.

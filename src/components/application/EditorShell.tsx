@@ -4,7 +4,6 @@ import { useAppCommands } from "@/editor/shortcuts/useAppCommands";
 import { useWorkspace } from "@/state/workspace-store";
 import { MenuBar } from "@/components/navigation/MenuBar";
 import { DocumentTabs } from "@/components/navigation/DocumentTabs";
-import { ToolBar } from "@/components/panels/ToolBar";
 import { SideDock } from "@/components/panels/SideDock";
 import { NewProjectDialog } from "@/components/dialogs/NewProjectDialog";
 import { ShortcutsDialog } from "@/components/dialogs/ShortcutsDialog";
@@ -35,7 +34,6 @@ export function AppShell({
       <MenuBar />
       {editor && <DocumentTabs />}
       <div className="flex min-h-0 flex-1">
-        {editor && <ToolBar />}
         <main id="main-content" tabIndex={-1} className="min-w-0 flex-1 overflow-auto bg-canvas">{children}</main>
         {editor && <SideDock document={document} onDocumentChange={onDocumentChange} activeLayerId={activeLayerId} onActiveLayerChange={onActiveLayerChange} selectedObject={selectedObject} onObjectUpdate={onObjectUpdate} />}
       </div>
