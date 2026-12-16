@@ -52,6 +52,9 @@ Prioritize actual functionality, accuracy, usability, and reliability over visua
 
 ## Core concept
 
+**Expanded product direction (approved 2026-12-16):** Habi is a general-purpose personal creative editing platform, not an apparel-only layout tool. It must support everyday design intentions including logos, brand identity, posters, flyers, social graphics, website visuals, banners/tarpaulins, illustrations, image compositions, and apparel production. Apparel remains a specialist studio within the broader product. The same editable document, asset, history, and export foundations should serve all workflows. See docs/PRODUCT-TRANSFORMATION-PLAN.md for the staged transformation and UX requirements.
+
+
 Habi is a personal creative workstation that makes professional graphic design and apparel production more accessible, organized, and efficient. It should feel familiar to users of Photoshop and Illustrator while offering a more straightforward workflow for apparel design.
 
 Three interconnected environments:
@@ -793,6 +796,7 @@ UI exposure rule: a category is shown only when **Flat = verified** and **Mockup
 ## Session log
 
 | Date | Phase | What was done | Tests actually run | Next step |
+| 2026-12-16 | Product transformation / UX | Repositioned Habi as a general creative editing platform alongside apparel; redesigned the project hub around broad creative intentions, added project search, and introduced common canvas presets plus custom sizing with production-spec caveats. | CI run #310 passed before this transformation; verify the new commit's CI before marking these UI changes validated. | Replace placeholder toolbar with implemented general-purpose tools; establish save/autosave/recovery and a reliable import-edit-export round trip. |
 |---|---|---|---|---|
 | 2026-12-02 | 00 | Scaffolded Next 16, TS strict, Tailwind 4, Zustand, Fabric 7, Vitest, Playwright, tokens, brand.ts, docs | tsc, eslint, vitest (2 pass), next build | Phase 01 workspace shell; install Playwright browsers 
 | 2026-12-02 | 01 | Command registry, shortcut matcher, workspace store, menu bar, tabs, toolbar (tools disabled until their phase), resizable/collapsible dock, project browser, New project dialog with validation, IndexedDB project records, /editor/[id] route | tsc, eslint, vitest (15 pass), next build, curl smoke test (pages return 200). Playwright e2e written but NOT run: browser download blocked in sandbox | Run `npx playwright install chromium` locally, then `npm run test:e2e`; then Phase 02 |
