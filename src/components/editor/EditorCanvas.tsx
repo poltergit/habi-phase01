@@ -204,11 +204,13 @@ export function EditorCanvas({
       if (event.code !== "Space" || event.repeat) return;
       const target = event.target as HTMLElement | null;
       if (target?.matches("input, textarea, select, [contenteditable='true']")) return;
+      event.preventDefault();
       spaceHeld = true;
       surface.style.cursor = "grab";
     };
     const handlePanKeyUp = (event: KeyboardEvent) => {
       if (event.code !== "Space") return;
+      event.preventDefault();
       spaceHeld = false;
       if (panPointerId === null) surface.style.cursor = "";
     };
@@ -347,6 +349,27 @@ export function EditorCanvas({
       }
       const canvas = fabricRef.current;
       if (!canvas) return;
+      // Familiar editor zoom shortcuts; keep them on the canvas rather than browser zoom.
+      if (command && (key === "0" || key === "1" || key === "=" || key === "+" || key === "-")) {
+        event.preventDefault();
+        if (key === "0") {
+          const stage = stageRef.current;
+          if (stage) {
+            const width = Math.max(1, stage.clientWidth);
+            const height = Math.max(1, stage.clientHeight);
+            const scale = Math.max(0.02, Math.min((width - 96) / documentRef.current.pixelWidth, (height - 96) / documentRef.current.pixelHeight, 1));
+            const transform: [number, number, number, number, number, number] = [scale, 0, 0, scale, (width - documentRef.current.pixelWidth * scale) / 2, (height - documentRef.current.pixelHeight * scale) / 2];
+            canvas.setViewportTransform(transform);
+            setViewportTransform(transform);
+          }
+        } else {
+          const nextZoom = key === "1" ? 1 : Math.min(4, Math.max(0.1, canvas.getZoom() * (key === "-" ? 1 / 1.2 : 1.2)));
+          canvas.zoomToPoint(new Point(canvas.getWidth() / 2, canvas.getHeight() / 2), nextZoom);
+          setViewportTransform([...canvas.viewportTransform] as [number, number, number, number, number, number]);
+        }
+        canvas.requestRenderAll();
+        return;
+      }
       const active = canvas.getActiveObject();
       if ((active as (typeof active & { isEditing?: boolean }) | null)?.isEditing) return;
 
