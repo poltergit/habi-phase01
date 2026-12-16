@@ -25,8 +25,10 @@ export function ProjectBrowser() {
   const [query, setQuery] = useState("");
 
   const refresh = useCallback(() => {
-    setError(null);
-    listProjects().then(setProjects).catch((reason: unknown) => {
+    listProjects().then((items) => {
+      setError(null);
+      setProjects(items);
+    }).catch((reason: unknown) => {
       setError(reason instanceof Error ? reason.message : "We could not load your projects.");
       setProjects([]);
     });
