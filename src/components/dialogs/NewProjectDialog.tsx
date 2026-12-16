@@ -26,7 +26,8 @@ export function NewProjectDialog() {
   const router = useRouter();
   const setOpen = useWorkspace((s) => s.setNewProjectOpen);
   const openDocument = useWorkspace((s) => s.openDocument);
-  const [presetId, setPresetId] = useState<string>("graphic");
+  const requestedPreset = useWorkspace((s) => s.newProjectPreset);
+  const [presetId, setPresetId] = useState<string>(requestedPreset ?? "graphic");
   const [form, setForm] = useState({ name: "Untitled design", width: "1920", height: "1080", unit: "px" as Unit, dpi: "150" });
   const [errors, setErrors] = useState<Partial<Record<keyof NewDocumentInput, string>>>({});
   const [saveError, setSaveError] = useState<string | null>(null);

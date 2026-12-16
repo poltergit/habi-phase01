@@ -8,10 +8,10 @@ import { useWorkspace } from "@/state/workspace-store";
 import type { ProjectRecord } from "@/types/project";
 
 const starts = [
-  { title: "Graphic design", detail: "Create graphics, compositions, and visual assets.", mark: "Aa", tone: "from-indigo-500/20 to-sky-500/5" },
-  { title: "Logo & identity", detail: "Build wordmarks, symbols, and brand elements.", mark: "◈", tone: "from-amber-500/20 to-orange-500/5" },
-  { title: "Poster & print", detail: "Prepare posters, flyers, banners, and print layouts.", mark: "▤", tone: "from-emerald-500/20 to-teal-500/5" },
-  { title: "Apparel design", detail: "Create garment artwork and production layouts.", mark: "✳", tone: "from-fuchsia-500/20 to-violet-500/5" },
+  { title: "Graphic design", preset: "graphic", detail: "Create graphics, compositions, and visual assets.", mark: "Aa", tone: "from-indigo-500/20 to-sky-500/5" },
+  { title: "Logo & identity", preset: "logo", detail: "Build wordmarks, symbols, and brand elements.", mark: "◈", tone: "from-amber-500/20 to-orange-500/5" },
+  { title: "Poster & print", preset: "poster", detail: "Prepare posters, flyers, banners, and print layouts.", mark: "▤", tone: "from-emerald-500/20 to-teal-500/5" },
+  { title: "Apparel design", preset: "apparel", detail: "Create garment artwork and production layouts.", mark: "✳", tone: "from-fuchsia-500/20 to-violet-500/5" },
 ];
 
 export function ProjectBrowser() {
@@ -72,7 +72,7 @@ export function ProjectBrowser() {
         <div className="mb-4"><h2 id="start-heading" className="text-lg font-semibold tracking-tight">What are you making today?</h2><p className="mt-1 text-sm text-muted">Choose a starting point. You can use the same editor for every project.</p></div>
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           {starts.map((item) => (
-            <button key={item.title} type="button" onClick={() => setNew(true)} className={`group min-h-36 rounded-2xl border border-line bg-gradient-to-br ${item.tone} p-4 text-left transition duration-200 hover:-translate-y-0.5 hover:border-accent/60 hover:shadow-xl hover:shadow-black/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transform-none motion-reduce:transition-none`}>
+            <button key={item.title} type="button" onClick={() => setNew(true, item.preset)} className={`group min-h-36 rounded-2xl border border-line bg-gradient-to-br ${item.tone} p-4 text-left transition duration-200 hover:-translate-y-0.5 hover:border-accent/60 hover:shadow-xl hover:shadow-black/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent motion-reduce:transform-none motion-reduce:transition-none`}>
               <span aria-hidden="true" className="flex h-10 w-10 items-center justify-center rounded-xl border border-line/80 bg-panel/80 text-lg font-semibold text-accent">{item.mark}</span>
               <span className="mt-4 flex items-center justify-between gap-2 font-semibold">{item.title}<span aria-hidden="true" className="text-muted transition-transform group-hover:translate-x-1">→</span></span>
               <span className="mt-1 block text-xs leading-5 text-muted">{item.detail}</span>

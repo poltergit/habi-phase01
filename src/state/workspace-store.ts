@@ -11,13 +11,14 @@ interface WorkspaceState {
   dockVisible: boolean;
   dockWidth: number;
   newProjectOpen: boolean;
+  newProjectPreset: string | null;
   shortcutsOpen: boolean;
   openDocs: OpenDocument[];
   activeDocId: string | null;
   toggleDock: () => void;
   setDockWidth: (w: number) => void;
   resetLayout: () => void;
-  setNewProjectOpen: (v: boolean) => void;
+  setNewProjectOpen: (v: boolean, preset?: string) => void;
   setShortcutsOpen: (v: boolean) => void;
   openDocument: (d: OpenDocument) => void;
   closeDocument: (id: string) => string | null;
@@ -32,13 +33,14 @@ export const useWorkspace = create<WorkspaceState>()(
       dockVisible: true,
       dockWidth: DOCK_DEFAULT,
       newProjectOpen: false,
+      newProjectPreset: null,
       shortcutsOpen: false,
       openDocs: [],
       activeDocId: null,
       toggleDock: () => set((s) => ({ dockVisible: !s.dockVisible })),
       setDockWidth: (w) => set({ dockWidth: clamp(w) }),
       resetLayout: () => set({ dockVisible: true, dockWidth: DOCK_DEFAULT }),
-      setNewProjectOpen: (v) => set({ newProjectOpen: v }),
+      setNewProjectOpen: (v, preset) => set({ newProjectOpen: v, newProjectPreset: v ? preset ?? null : null }),
       setShortcutsOpen: (v) => set({ shortcutsOpen: v }),
       openDocument: (d) =>
         set((s) => ({
