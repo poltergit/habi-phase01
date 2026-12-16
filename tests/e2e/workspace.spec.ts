@@ -247,10 +247,10 @@ test("provides a clear and keyboard-accessible starting point", async ({ page })
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Make something worth seeing." })).toBeVisible();
   await expect(page.getByRole("heading", { name: "What are you making today?" })).toBeVisible();
-  await expect(page.getByRole("link", { name: /Image Lab/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Image Lab", exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "New project" })).toBeVisible();
 
-  await page.getByRole("link", { name: /Image Lab/ }).click();
+  await page.getByRole("link", { name: "Image Lab", exact: true }).click();
   await expect(page).toHaveURL(/image-lab/);
   await expect(page.getByRole("heading", { name: "Prepare your artwork" })).toBeVisible();
   await expect(page.getByRole("list", { name: "Image preparation steps" })).toBeVisible();

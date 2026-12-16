@@ -6,7 +6,7 @@ test("provides beginner and advanced guidance and remembers the selected level",
 
   const guide = page.getByRole("region", { name: "HABI workspace guide" });
   await expect(guide.getByRole("heading", { name: "Getting started" })).toBeVisible();
-  await expect(guide.getByRole("heading", { name: "Design a garment" })).toBeVisible();
+  await expect(guide.getByRole("heading", { name: "Create a design" })).toBeVisible();
   await expect(guide.getByRole("button", { name: "Beginner" })).toHaveAttribute("aria-pressed", "true");
 
   await guide.getByRole("button", { name: "Advanced" }).click();
